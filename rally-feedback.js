@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const V=window.KR_RALLY_VIEW;
-  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
+  let reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;
   function createFeedback(){
     let previous=null,events=[],trail=[],lastBall=null;
     const add=(kind,at,x,y,text='')=>{events.push({kind,at,x,y,text});events=events.slice(-16);};
@@ -49,7 +49,7 @@
       }
       ctx.restore();
     }
-    return {reset,observe,draw,snapshot:()=>({events:events.map(e=>({...e})),trailLength:trail.length})};
+    return {reset,observe,draw,setReduced(value){reduced=!!value;},snapshot:()=>({events:events.map(e=>({...e})),trailLength:trail.length})};
   }
   function createSound(){
     let context=null,enabled=false,last=-Infinity;
