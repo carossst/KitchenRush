@@ -322,7 +322,7 @@ void function () {
       var actionEl = t.closest("[data-action]");
       if (actionEl) {
         e.preventDefault();
-        self._dispatchAction(String(actionEl.getAttribute("data-action") || "").trim());
+        self._dispatchAction(String(actionEl.getAttribute("data-action") || "").trim(), actionEl);
         return;
       }
 
@@ -362,6 +362,7 @@ void function () {
     if (!window.KR_DUEL || this._duel) return;
     var self = this;
     this._duel = window.KR_DUEL.start({
+      entry: window.KR_DUEL.entry ? window.KR_DUEL.entry() : "",
       wording: this.wording,
       appName: (this.config.identity && this.config.identity.appName) || "",
       sound: function (name) { self._playSound(name); },
@@ -374,7 +375,7 @@ void function () {
   // ============================================
   // Action dispatch
   // ============================================
-  UI.prototype._dispatchAction = function (action) {
+  UI.prototype._dispatchAction = function (action, actionEl) {
     switch (action) {
       case "play-duel":         this._startDuel(); break;
       case "play":              this._handlePlay("classic"); break;
@@ -388,8 +389,14 @@ void function () {
       case "checkout-standard": this.checkout("standard"); break;
       case "share":             this.copyShareText(); break;
       case "share-email":       this.sendShareViaEmail(); break;
-      case "lang":              location.href = location.pathname + "?lang=" + (window.KR_LANG === "fr" ? "en" : "fr"); break;
+      case "lang": {
+        var languageUrl = new URL(location.href);
+        languageUrl.searchParams.set("lang", window.KR_LANG === "fr" ? "en" : "fr");
+        location.href = languageUrl.href;
+        break;
+      }
       case "howto":             this.openHowToModal(); break;
+      case "player-profile":    this.openPlayerProfile(actionEl.getAttribute("data-player-id")); break;
       case "redeem":            this.openRedeemModal(); break;
       case "support":           this.openSupportModal(); break;
       case "install":           this.promptInstall(); break;

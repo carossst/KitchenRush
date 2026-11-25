@@ -31,8 +31,14 @@
   }
 
   var FR = {
+    footer: {
+      contact: "Contact",
+      privacy: "Confidentialité",
+      terms: "Conditions"
+    },
     system: {
       close: "Fermer",
+      skipToContent: "Aller au contenu principal",
       home: "Accueil",
       monthsShort: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
       updateAvailable: "Mise à jour disponible.",
@@ -64,15 +70,15 @@
     landing: {
       tagline: "L'arcade du pickleball.",
       subtitle: "Visez vos coups, maîtrisez la cuisine, grimpez l'échelle.",
-      ctaDuel: "Jouer au Duel",
-      duelExplain: "Simple ou double contre six adversaires.",
+      ctaDuel: "Jouer un match",
+      duelExplain: "Choisissez votre joueur et votre terrain, puis renvoyez la balle pour battre six adversaires.",
       arcadeLabel: "Modes arcade",
       dailyBadge: "Défi du jour",
       dailyExplain: "Un défi partagé chaque jour.",
       classicUnlockHint: "Le Classique est toujours disponible.",
       ctaPlayDaily: "Jouer le défi du jour",
       ctaPlay: "Jouer en Classique",
-      ctaPlayAfterFirstRun: "Rejouer en Classique",
+      ctaPlayAfterFirstRun: "Rejouer",
       bestLabel: "Record",
       bestAriaTemplate: "Record personnel : {best} frappes",
       bestTargetTemplate: "Pouvez-vous atteindre {target} ?",

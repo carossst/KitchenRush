@@ -659,3 +659,49 @@ npm run build:fr       # regenerate fr.html and manifest.fr.json after changing 
   US: Bon Jonesy, JW Jetson, Anna Leigh Watermelon, Tyra Bullseye, Hayden Patty-Melt, Anna Bright-Whisk. Alternatives the owner liked: see chat history (not stored).
 - Tests: `tests/duel-rules.mjs` covers the cast (same stats per edition, neutral by default, one super per character, looks per edition), capsules and the shop.
 - Not done: a dedicated fighting-game style selection screen (the Players tab is the selection for now), distinct portraits, a second look pass by a designer.
+- **Inspired looks (prepared, empty):** a character may carry `lookFun: { fr, en }` (hair style, hair colour, skin), used only when `duelNames` is `"fun"`; otherwise (and while a
+  `lookFun` is missing) `look` is used (`_plook`). Generic cartoon traits only, no portraits, no accessories yet (the renderer has none). The owner must supply the traits per
+  character and edition (hair, skin tone, distinguishing sign); do not guess a real person's appearance. Preferably each player validates their own drawing once approached.
+- **Inspired looks (filled 2026-11-18, from the owner's research via Claude; sources not stored here):** `lookFun` now holds hair style/colour and skin for 11 of the 12 slots; a trait
+  the research marked "unverified" is left out and falls back to the generic `look` (Cyril Peltier: skin only; Laura Rocchi's traits came later from a photo the owner sent: ponytail, light brown hair, light skin; her headphones were a video call, not a match accessory).
+  Accessories (headband, cap, glasses) were found for several players but the renderer has none: open item. The research itself says publishing such looks without the player's
+  written agreement is potentially sensitive for all 12; photographs seen are references, not reproducible. Keep `duelNames: "neutral"` until the legal check and the players' agreement.
+- **Beard:** `characters.js` supports `pal.beard = true` (hair-coloured cap on the lower face, front view; the mouth is redrawn in the skin colour on top). Used for the French Sprint
+  character's inspired look (owner's information, not from the research); cap and glasses are drawn since the accessories change below.
+- **Accessories and portrait (added before merging PR #13):** `characters.js` draws `pal.acc` = `cap` | `capBack` | `glasses` (cap colour `pal.capColor`, default the shirt colour; colours were not
+  verified, only the presence of the cap or glasses). The Players tab now shows a front-view portrait (`_drawPortrait`) of the previewed character. Cyril Peltier's slot: short dark hair, light skin,
+  beard, backwards cap (from a photo the owner sent). The "headband" of the research is the existing coloured band every character already wears.
+
+## State after PR #13 (version 19, merged to main as 6ee8cd7)
+- Everything above is in `main`; no unmerged work of this session remains. The Players tab shows a front-view portrait; the cast, names switch, inspired looks, beard, cap and glasses are live in code
+  but names and looks stay generic until `KR_CONFIG.duelNames` is set to `"fun"` (do that only after the legal check and the players' agreement).
+- A second AI reviewed the Duel menu and added three accessibility fixes on the PR (version 18 -> 19): arrow keys, Home and End switch tabs and each tab is linked to its panel
+  (`tests/a11y.test.mjs` covers it); keyboard focus stays on the selected or equipped character, also after court or mode changes; on short screens the top of the menu scrolls into reach.
+  Its report says mobile checks were done in a desktop browser only: a real-phone test is still open.
+- To verify after a deploy: open the game normally, reload once more (the service worker updates on the second load), then check the Players tab shows a portrait.
+- Branches: `main` is the only live branch; `improve/pickleball-rally` is kept as a read-only reference (PR #1 closed). Do not port its `players.js` (real names).
+
+## Fighting-game screens (version 20)
+- **Character select** (`_showSelect`, actions `sel-<id>`, `selact-<id>`, `selok`, `select`): a roster of 6 tiles (portrait, name, price or star), a large preview with the super power line (`superLine`),
+  buy or equip, then Continue. It opens first on a player's first visit (`save.picked`), and from the Players tab ("Open the select screen"). Portraits are drawn by `_paintPortraits`
+  (`canvas[data-portrait]` for a character, `canvas[data-opp]` for the opponent).
+- **Versus screen** (`_showVersus`, action `versus-go`): before every match (and the Daily), you vs the opponent with the court name; a tap, Enter or Space skips it, otherwise the match starts
+  after 1.9 s (0.9 s with reduced motion). `go` and `daily` now lead here, not straight to `_startMatch`.
+- **Victory splash** (`_showSplash`, action `splash-go`): after a match, "VICTORY!" / "BOSS DEFEATED!" / a gentle defeat line with the character, the score and the coins, then the menu.
+- Copy: `selectTitle`, `selectOk`, `selectOpen`, `superLine`, `versusVs`, `versusTap`, `splashWin`, `splashBoss`, `splashLose` (EN base + `duelFr`). Tests: 3 new rule tests; `duel-smoke` and `a11y` click through the new screens.
+- Not done: character voice or announcer sounds, a "press start" intro, animated victory poses, a screen to compare characters side by side. Those are the next steps toward the fighting-game feel.
+- Research gap: no dedicated research on Street Fighter or Hearthstone was done for this (general knowledge and the owner's description only). Validate the flow with real players.
+
+## Real scoring, missions, streak, endings, mastery (ported onto the drills/shop work of PR #17)
+Two sessions worked on this branch at the same time; this block is the work of the second one, re-applied on top of the first one's drills, Rush Tokens,
+power shop, difficulty levels and selection screens (those stay as they were). Work on this branch from ONE session at a time.
+- **Scoring, the owner's "mixed" formula** (`_fmt`): first guided match first to 5; Daily and ladder steps 1-4 rally scoring to 7, win by 2; steps 5-6 rally scoring to 11,
+  win by 2; the final boss, or every match with the "Official match" toggle on (`save.official`, play tab): real side-out scoring to 11, win by 2 (only the serving side
+  scores; doubles starts "0-0-2", server 1, then server 2, then side out). The call ("4-2-1") shows under the score and in the serve banner (`_scoreCall`).
+  Simplification: servers do not swap court sides after a point. Boss rage now starts at 55% of the target (6 points of 11).
+- **Retention**: 3 daily missions from `MISSIONS` (same for everyone each UTC day, +15 Rush Tokens each, not in drills); day streak (`_checkStreak`: +5 tokens per day in a row,
+  max +35, a gap restarts); "next unlock" line; mastery (wins per character: 3 = gold band, 10 = gold trim, shown in the Progress tab); character endings
+  (beating the boss with a character shows its ending on the result screen, `wording.duel.endings`, Progress shows n/6).
+- **Feel**: announcer through the browser's speech voice (`_announce`, only with sound on): "Play!", "Final boss!", the result title. Victory pose on the result portrait (`_animatePose`, off with reduced motion).
+- Save fields added (sanitised): `official`, `endings`, `mastery`, `streak`, `missions`. Tests: 9 new rule tests (65); the smoke test allows 4 minutes per match.
+- To measure: match length under the new formats (`sec` in the exported playtest log) before tuning `_fmt`.
