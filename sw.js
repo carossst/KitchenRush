@@ -1,7 +1,7 @@
 // Kitchen Rush application shell. Versioned registration prevents stale JS/CSS after deploys.
 const VERSION = new URL(self.location.href).searchParams.get("v") || "1";
 const CACHE = "kr-shell-" + VERSION;
-const FILES = ["./","./index.html","./fr.html","./manifest.json","./manifest.fr.json","./style.css","config.js","wording.js","wording-fr.js","wording-dom.js","config-boot.js","analytics.js","storage.js","storage-ux.js","storage-premium.js","storage-runs.js","game.js","audio.js","fx.js","characters.js","share-card.js","duel.js","ui-overlays.js","ui-modals.js","ui-sharing.js","ui-screens.js","ui.js","pwa.js","email.js","main.js","./rally-progress.js","./manifest-us.json","./rally.css","./rally-config.js","./rally-rules.js","./rally-view.js","./rally-app.js","./rally-feedback.js","./icons/kr-favicon.svg","./icons/kr-icon-192x192.png","./icons/kr-icon-512x512.png"];
+const FILES = ["./","./index.html","./fr.html","./manifest.json","./manifest.fr.json","./style.css","./config.js","./wording.js","./wording-fr.js","./wording-dom.js","./config-boot.js","./analytics.js","./storage.js","./storage-ux.js","./storage-premium.js","./storage-runs.js","./game.js","./audio.js","./fx.js","./characters.js","./share-card.js","./duel.js","./ui-overlays.js","./ui-modals.js","./ui-sharing.js","./ui-screens.js","./ui.js","./pwa.js","./email.js","./main.js","./rally-progress.js","./manifest-us.json","./rally.css","./rally-config.js","./rally-rules.js","./rally-view.js","./rally-app.js","./rally-feedback.js","./icons/kr-favicon.svg","./icons/kr-icon-192x192.png","./icons/kr-icon-512x512.png"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
 });
