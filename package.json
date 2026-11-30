@@ -13,5 +13,9 @@
     "test:browser": "node tests/pages-browser.test.mjs",
     "test:a11y": "node tests/a11y.test.mjs",
     "test:smoke": "node tests/duel-smoke.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "playwright": "^1.65.1"
   }
 }
