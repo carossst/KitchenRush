@@ -767,3 +767,13 @@ and the rally tests) were removed in version 24 on the owner's word; `improve/pi
 - Kept on purpose: storage key `kitchen_rush_v1` (renaming it would wipe progress; `gameId` inside the save is a label, never checked on load),
   export id `kitchen-rush-duel`, file names `kr-*` and `kitchen-rush-share.jpg`, npm package name, repo and GitHub Pages address, `kitchenrush.app`
   contact address (domain decision pending), code comments and console logs. Rush Tokens and the Rush mode keep their names.
+
+## Clear returns (version 29)
+- Owner feedback (2026-12-14): returning felt random, no rules seemed to apply, the partner missed a lot, and the clock icon on the court was unclear.
+- Hit cue: `_hittable()` is true when a swing now would hit legally; `_drawHitCue` draws a green ring at the player's feet (no pulse under reduced motion). The slow-motion label is now "HIT!" / "FRAPPEZ !". The shrinking yellow ring around the ball (read as a clock) is gone.
+- Forgiving timing: `_forgiving()` is true below level 3, in Relaxed, and in relaxed drills; never in the Daily. The swing window is 0.6 s instead of 0.26 s, an illegal early volley is not played (coach line `shotBounce` / `shotKitchen`), and the swing waits for a closer contact while the ball still comes in.
+- Points: `_point(team, reason, by)` takes the actor at fault; `b.lastHitter` is set on every launch. The banner shows a reason line naming you, your partner or them (`pointWhy` in EN and FR), then the point. The first time each reason happens (`save.rulesSeen`) the coach line shows the rule (`pointRules`) and the point pause is 3.2 s instead of 1.35 s.
+- Partner: `allySkill(level)` blends from a steady helper at level 0 (err 0.45, react 0.15, safe targets within 5 ft of the centre and 12 to 16.5 ft deep, no lobs) to the old `ALLY` values at level 5.
+- Capsules show "+1" instead of a power icon (the "touch" icon was a clock); the first one shows `capsuleHint` (`save.capsTip`).
+- Still open: choosing the shot type (drop, top spin) and power by finger waits for the owner's choice between three schemes (one gesture per shot, unlockable buttons, a power gauge).
+- Tests: 8 new checks in tests/duel-rules.mjs (forgiving timing and its limits, waiting for contact, hit cue, point reason and who, rule shown once, steady partner over 150 shots, capsule hint). Existing rule checks run with strict timing through `fresh()`.

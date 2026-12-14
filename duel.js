@@ -111,6 +111,12 @@
   var DAILY_PLAYER = { id: "base", sup: "", cost: 0, pal: {}, stats: {}, look: null };
   var ALLY = { name: "Partner", speed: 12.5, react: 0.25, err: 1.6, aggr: 0.5, lobP: 0.08, dinkP: 0.25, volley: true, judge: 0.8, pace: 0.95,
     pal: { jerseyA: "#ffb3c7", jerseyB: "#ff5d8f", shorts: "#ffffff", hair: "#6b3a1e", band: "#3fd0ff", paddle: "#3fd0ff" } };
+  // The partner is a steady helper early on (few errors, safe targets, quick to react), then plays like a club player.
+  function allySkill(lv) {
+    var k = clamp((Number(lv) || 0) / 5, 0, 1);
+    return Object.assign({}, ALLY, { err: lerp(0.45, ALLY.err, k), react: lerp(0.15, ALLY.react, k), speed: lerp(14, ALLY.speed, k),
+      aggr: lerp(0.25, ALLY.aggr, k), lobP: lerp(0, ALLY.lobP, k), dinkP: lerp(0.1, ALLY.dinkP, k), safe: k < 0.6 });
+  }
   // Player looks: varied hair and skin so everyone can find themselves. Cycled from the match menu.
   var LOOKS = [
     { hairStyle: "ponytail", hair: "#4a2c17", skin: "#f4c7a1" },
@@ -204,6 +210,10 @@
     // Placement help: on by default for a brand-new player, then whatever the player chose.
     d.assist = d.assist === true || (d.assist !== false && !d.history.length && !(Number(d.stage) > 0) && d.coached !== true);
     d.spinTip = d.spinTip === true;
+    d.capsTip = d.capsTip === true;
+    var rs = {};
+    if (d.rulesSeen && typeof d.rulesSeen === "object") ["out", "net", "twoBounce", "kitchen", "serveShort", "winner"].forEach(function (k) { if (d.rulesSeen[k] === true) rs[k] = true; });
+    d.rulesSeen = rs;
     var stars = {};
     if (d.stars && typeof d.stars === "object") Object.keys(d.stars).forEach(function (k) {
       var i = Math.floor(Number(k)), n = Math.floor(Number(d.stars[k]));
@@ -817,11 +827,12 @@
       else if (this.phase === "rally" && b && b.lastHitTeam === 0) key = "coachNice";
     }
     if (this.phase === "rally" && this.now < this._shotFeedbackUntil && this._shotFeedback) key = this._shotFeedback;
+    if (this.phase === "point" && this._ruleText) key = "rule";
     if (this.phase === "rally" && this.now < (this._coachSuccessUntil || 0)) key = "coachFirstReturn";
     if (key === this._coachKey) return;
     this._coachKey = key;
     if (!key) { el.hidden = true; return; }
-    el.textContent = t[key + (this._isTouch ? "Touch" : "Keys")] || t[key] || "";
+    el.textContent = key === "rule" ? this._ruleText : (t[key + (this._isTouch ? "Touch" : "Keys")] || t[key] || "");
     el.hidden = !el.textContent;
   };
 
@@ -1554,7 +1565,7 @@
     var allyLook = LOOKS[(this.look + 3) % LOOKS.length];
     this.human = actor(0, true, hx, -15, null, humanPal, dbl ? (hx < 0 ? [-99, 0] : [0, 99]) : [-99, 99]);
     A.push(this.human);
-    if (dbl) A.push(actor(0, false, -hx, -15, ALLY, Object.assign({}, ALLY.pal, allyLook), hx < 0 ? [0, 99] : [-99, 0]));
+    if (dbl) A.push(actor(0, false, -hx, -15, allySkill(this._lv()), Object.assign({}, ALLY.pal, allyLook), hx < 0 ? [0, 99] : [-99, 0]));
     if (dbl) {
       var partner = opp.boss ? LADDER[5] : opp;
       var pal2 = Object.assign({}, partner.pal, { band: partner.pal.paddle }, LOOKS[(partner.look + 2) % LOOKS.length]);
@@ -1742,12 +1753,19 @@
     return { x: (this.keys.r ? 1 : 0) - (this.keys.l ? 1 : 0), y: (this.keys.u ? 1 : 0) - (this.keys.d ? 1 : 0) };
   };
 
+  // Early levels forgive timing: a swing waits for the ball (longer window, no fault for hitting before the bounce).
+  Duel.prototype._forgiving = function () {
+    if (this.daily) return false;
+    if (this.drill) return DRILLS[this.drill.id].difficulty === "relaxed";
+    return this._lv() < 3 || this.save.difficulty === "relaxed";
+  };
+
   Duel.prototype._swing = function (ax, ay, spin) {
     var h = this.human;
     if (this.phase !== "serve" && this.phase !== "rally") return;
     h.aimX = ax; h.aimY = ay; h.spin = clamp(Number(spin) || 0, -1, 1);
     h.shotStyle = this.drill && this.drill.style;
-    h.swingUntil = this.now + 0.26;
+    h.swingUntil = this.now + (this.phase === "rally" && this._forgiving() ? 0.6 : 0.26);
     h.swingAnim = this.now + 0.3;
     h.swung = false;
     this._shotFeedback = "";
@@ -1805,7 +1823,7 @@
     var spin = clamp(Number(shot.spin) || 0, -1, 1), wind = this._wind || 0, comp = spin * SPIN_ACC + (shot.special ? wind : 0);
     b.spin = spin; b.ax = spin * SPIN_ACC + wind;
     b.vx = (dx - 0.5 * comp * T * T) / T; b.vy = dy / T; b.vz = (0.5 * G * T * T - b.z) / T;
-    b.live = true; b.held = false; b.lastHitTeam = a.team; b.bounces = 0; b.hits += 1; b.id = ++this.ballId;
+    b.live = true; b.held = false; b.lastHitTeam = a.team; b.lastHitter = a; b.bounces = 0; b.hits += 1; b.id = ++this.ballId;
     b.special = shot.special || ""; b.from = { x: b.x, y: b.y, z: b.z };
     if (a.human && spin && this._m) this._m.spins = (this._m.spins || 0) + 1;
     b.rate = (1 + clamp(Math.max(0, b.hits - 1) * 0.035, 0, 0.3)) * (this._twist() === "fast" ? 1.12 : 1);
@@ -1854,8 +1872,18 @@
     var d = Math.hypot(b.x - a.x, b.y - a.y);
     if (d > reach || b.z > 8.6) return false;
     var volley = b.bounces === 0;
-    if (volley && b.hits < 3) { this._point(1 - a.team, "twoBounce"); return true; }
-    if (volley && Math.abs(a.y) < KIT && !(a.human && this._pw("pass"))) { this._point(1 - a.team, "kitchen"); return true; }
+    if (a.human && this._forgiving()) {
+      // An illegal volley is not played: the swing keeps waiting for the bounce, and the coach says why.
+      if (volley && (b.hits < 3 || (Math.abs(a.y) < KIT && !this._pw("pass")))) {
+        this._shotFeedback = b.hits < 3 ? "shotBounce" : "shotKitchen"; this._shotFeedbackUntil = this.now + 1.4;
+        return false;
+      }
+      // While the ball is still coming closer, wait for a cleaner contact.
+      var nd = Math.hypot(b.x + b.vx * 0.05 - a.x, b.y + b.vy * 0.05 - a.y);
+      if (nd < d - 0.02 && d > 2.2 && this.now < a.swingUntil - 0.08) return false;
+    }
+    if (volley && b.hits < 3) { this._point(1 - a.team, "twoBounce", a); return true; }
+    if (volley && Math.abs(a.y) < KIT && !(a.human && this._pw("pass"))) { this._point(1 - a.team, "kitchen", a); return true; }
     var badness = clamp((d - 1.4) / (reach - 1.4), 0, 1);
     // A charged special fires by itself on the next decent hit, so it never asks for an extra button.
     var kind = a.human ? this._specialKind() : "", fired = "";
@@ -1961,6 +1989,7 @@
     if (atNet && rand() < k.lobP) return { tx: (rand() - 0.5) * 12, ty: dir * 18, speed: 30, loft: true };
     var best = null, bestS = -1;
     var xs = [-7.6, -4, 0, 4, 7.6], ds = [3.8, 13, 18.6];
+    if (k.safe) { xs = [-5, -2.5, 0, 2.5, 5]; ds = [12, 14, 16.5]; }   // a safe partner keeps the ball well inside the lines
     for (var i = 0; i < xs.length; i++) for (var j = 0; j < ds.length; j++) {
       var tx = xs[i], ty = dir * ds[j];
       var open = Math.min.apply(null, foes.map(function (f) { return Math.hypot(f.x - tx, (f.y - ty) * 0.8); }));
@@ -2008,9 +2037,24 @@
   };
 
   // ───────────────────────── Rules ─────────────────────────
-  Duel.prototype._point = function (team, reason) {
+  // Who lost the point, for the banner: "you", "partner", "team" (your side, no single culprit) or "them".
+  Duel.prototype._pointWho = function (team, reason, by) {
+    if (team === 0) return "them";
+    var b = this.ball, a = by || ((reason === "out" || reason === "net" || reason === "serveShort") && b ? b.lastHitter : null);
+    if (a) return a.human ? "you" : "partner";
+    return this.mode === "doubles" && !this.daily ? "team" : "you";
+  };
+
+  // The short reason shown on every point, then the rule behind it the first time it happens.
+  Duel.prototype._pointText = function (team, reason, by) {
+    var t = this.t, who = this._pointWho(team, reason, by), lines = (t.pointWhy || {})[reason] || {};
+    return lines[who] || lines.you || "";
+  };
+
+  Duel.prototype._point = function (team, reason, by) {
     if (this.phase === "point" || this.phase === "menu") return;
     if (this.drill) { this._drillAttempt(false, reason); return; }
+    var whyText = this._pointText(team, reason, by);
     var b = this.ball; if (b) b.live = false;
     this.phase = "point";
     this._pointTeam = team;
@@ -2037,8 +2081,12 @@
     this._updateScore();
     var t = this.t, mine = team === 0;
     if (!mine) this._lastFault = reason;
-    var why = { out: t.out || "Out!", net: t.net || "Net!", twoBounce: t.twoBounce || "It had to bounce!", kitchen: t.kitchen || "Kitchen fault!", serveShort: t.serveShort || "Serve too short!", winner: "" }[reason] || "";
-    this._banner((why ? why + " " : "") + (scored ? (mine ? (t.yourPoint || "Your point") : (t.theirPoint || "Their point")) : (t.sideOut || "Side out")), 1300, mine ? "good" : "bad");
+    var why = whyText || { out: t.out || "Out!", net: t.net || "Net!", twoBounce: t.twoBounce || "It had to bounce!", kitchen: t.kitchen || "Kitchen fault!", serveShort: t.serveShort || "Serve too short!", winner: "" }[reason] || "";
+    // The first time each kind of point happens, the coach line explains the rule and the pause is longer to read it.
+    var seen = this.save.rulesSeen || (this.save.rulesSeen = {}), rule = (t.pointRules || {})[reason];
+    this._ruleText = ""; this._pointHold = 1.35;
+    if (rule && !seen[reason] && !this.daily) { seen[reason] = true; writeSave(this.save); this._ruleText = rule; this._pointHold = 3.2; }
+    this._banner((why ? why + "\n" : "") + (scored ? (mine ? (t.yourPoint || "Your point") : (t.theirPoint || "Their point")) : (t.sideOut || "Side out")), this._pointHold * 1000 - 50, mine ? "good" : "bad");
     if (!mine && this._opp().boss && !this._rage && this.score[1] >= Math.round(fmt.to * 0.55)) { this._rage = true; this.shakeUntil = this.now + 0.4; this._banner(t.bossRage || "RAGE!", 1500, "bad"); }
     this._sound(mine ? "milestone" : "fault");
     if (!mine) this._buzz("fault");
@@ -2196,7 +2244,7 @@
     }
     if (this._shotAttempt != null && (h.swung || this.now >= h.swingUntil)) {
       if (this.phase === "rally" && b.id === this._shotAttempt && !h.swung) {
-        this._shotFeedback = b.lastHitTeam !== 1 || b.y > 0.6 ? "shotEarly" : "shotReach";
+        if (!(this._shotFeedback && this.now < this._shotFeedbackUntil)) this._shotFeedback = b.lastHitTeam !== 1 || b.y > 0.6 ? "shotEarly" : "shotReach";
         this._shotFeedbackUntil = this.now + 1;
       }
       this._shotAttempt = null;
@@ -2206,7 +2254,7 @@
     var steps = 4; for (var i = 0; i < steps; i++) this._stepBall(dt / steps);
     // Watchdog: a rally whose ball is no longer live must end, otherwise the match would hang.
     if (this.phase === "rally" && this.ball && !this.ball.live) this._point(1 - this.ball.lastHitTeam, "out");
-    if (this.phase === "point" && this.now - this.phaseAt > 1.35) this._afterPoint();
+    if (this.phase === "point" && this.now - this.phaseAt > (this._pointHold || 1.35)) this._afterPoint();
   };
 
   // ───────────────────────── Camera ─────────────────────────
@@ -2755,6 +2803,24 @@
   };
 
   // A faint ring where the placement help is taking you, so the movement never looks like the game playing by itself.
+  // True when a swing now would hit the incoming ball legally: the "hit now" moment.
+  Duel.prototype._hittable = function () {
+    var b = this.ball, h = this.human;
+    if (this.phase !== "rally" || !b || !b.live || b.dead || b.lastHitTeam !== 1 || b.y > 0.6 || !h) return false;
+    if (b.bounces === 0 && (b.hits < 3 || (Math.abs(h.y) < KIT && !this._pw("pass")))) return false;
+    return Math.hypot(b.x - h.x, b.y - h.y) <= this._hitReach(h) && b.z <= 8.6;
+  };
+
+  // A green ring at your feet while the ball can be hit: the cue for when to swing.
+  Duel.prototype._drawHitCue = function (g) {
+    var h = this.human; if (!h || !this._hittable()) return;
+    var p = this._project(h.x, h.y, 0), pulse = reducedMotion() ? 1 : 1 + Math.sin(this.now * 14) * 0.06;
+    g.save(); g.translate(p.x, p.y); g.scale(1, 0.5);
+    g.fillStyle = "rgba(60,230,140,0.22)"; g.strokeStyle = "rgba(60,230,140,0.95)"; g.lineWidth = 4;
+    g.beginPath(); g.arc(0, 0, 1.5 * p.s * pulse, 0, 7); g.fill(); g.stroke();
+    g.restore();
+  };
+
   Duel.prototype._drawAssist = function (g) {
     var a = this._aGoal, h = this.human;
     if (!a || a.home || !h || Math.hypot(a.x - h.x, a.y - h.y) < 0.6) return;
@@ -2812,6 +2878,7 @@
   Duel.prototype._spawnCapsule = function () {
     var h = this.human, lo = Math.max(-8, h.zone[0] + 1), hi = Math.min(8, h.zone[1] - 1);
     if (lo >= hi) { lo = -8; hi = 8; }
+    if (!this.save.capsTip) { this.save.capsTip = true; writeSave(this.save); this._banner(this.t.capsuleHint || "Catch the falling capsules: each gives +1 super charge.", 2600); }
     this.capsule = { x: lo + rand() * (hi - lo), y: -(9 + rand() * 8), kind: this._equippedKey() || POWERS[Math.floor(rand() * POWERS.length)], born: this.now, until: this.now + CAPSULE_LIFE * (this._player().lucky ? 1.3 : 1) };
   };
 
@@ -2842,17 +2909,6 @@
     if (this.fx) { this.fx.burst(p.x, p.y, ["rgb(" + POWER_RGB[c.kind] + ")", "#ffffff"], 14, { speed: 280, up: 70 }); this.fx.ring(p.x, p.y, "rgb(" + POWER_RGB[c.kind] + ")", 56); }
   };
 
-  function capIcon(g, kind, r) {
-    g.save(); g.strokeStyle = "#0b1026"; g.fillStyle = "#0b1026"; g.lineWidth = Math.max(1.6, r * 0.24); g.lineCap = "round"; g.lineJoin = "round"; g.beginPath();
-    if (kind === "reach") { g.moveTo(-r, 0); g.lineTo(r, 0); g.moveTo(-r, 0); g.lineTo(-r * 0.5, -r * 0.45); g.moveTo(-r, 0); g.lineTo(-r * 0.5, r * 0.45); g.moveTo(r, 0); g.lineTo(r * 0.5, -r * 0.45); g.moveTo(r, 0); g.lineTo(r * 0.5, r * 0.45); g.stroke(); }
-    else if (kind === "touch") { g.arc(0, 0, r * 0.9, 0, 7); g.moveTo(0, -r * 0.55); g.lineTo(0, 0); g.lineTo(r * 0.45, r * 0.25); g.stroke(); }
-    else if (kind === "power") { for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g[i ? "lineTo" : "moveTo"](Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); }
-    else if (kind === "precision") { g.arc(0, 0, r * 0.7, 0, 7); g.moveTo(-r, 0); g.lineTo(-r * 0.35, 0); g.moveTo(r, 0); g.lineTo(r * 0.35, 0); g.moveTo(0, -r); g.lineTo(0, -r * 0.35); g.moveTo(0, r); g.lineTo(0, r * 0.35); g.stroke(); }
-    else if (kind === "sprint") { g.moveTo(-r, -r * 0.6); g.lineTo(-r * 0.2, 0); g.lineTo(-r, r * 0.6); g.moveTo(r * 0.1, -r * 0.6); g.lineTo(r * 0.9, 0); g.lineTo(r * 0.1, r * 0.6); g.stroke(); }
-    else { g.rect(-r * 0.8, -r * 0.55, r * 1.6, r * 1.1); g.moveTo(-r * 0.8, 0); g.lineTo(r * 0.8, 0); g.stroke(); }
-    g.restore();
-  }
-
   Duel.prototype._drawCapsule = function (g) {
     var c = this.capsule; if (!c) return;
     var age = this.now - c.born, t = Math.min(1, age / 0.9);
@@ -2871,7 +2927,9 @@
     g.beginPath();
     if (g.roundRect) g.roundRect(p.x - w / 2, p.y - h / 2, w, h, h / 2); else g.rect(p.x - w / 2, p.y - h / 2, w, h);
     g.fillStyle = gr; g.fill(); g.lineWidth = 2; g.strokeStyle = "#ffffff"; g.stroke();
-    g.translate(p.x, p.y); capIcon(g, c.kind, h * 0.32);
+    g.translate(p.x, p.y);
+    g.font = "900 " + Math.max(10, Math.round(h * 0.78)) + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = "#0b1026"; g.fillText("+1", 0, h * 0.04);
     g.restore();
   };
 
@@ -3000,13 +3058,7 @@
     v.addColorStop(0, "rgba(8,12,40,0)");
     v.addColorStop(1, "rgba(8,12,40," + (0.62 * k).toFixed(3) + ")");
     g.fillStyle = v; g.fillRect(0, 0, W, H);
-    // Remaining focus time, drawn as a shrinking ring around the ball
-    var p = this._ballScreen;
-    if (p) {
-      var frac = clamp(this.slowLeft / this._slowBudget(), 0, 1);
-      g.strokeStyle = "rgba(255,214,10," + (0.95 * k).toFixed(3) + ")"; g.lineWidth = 4; g.lineCap = "round";
-      g.beginPath(); g.arc(p.x, p.y, Math.max(18, 1.5 * p.s), -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); g.stroke();
-    }
+    // (The shrinking ring that used to count down the slow motion read as a clock; the green ring at your feet says "hit now" instead.)
     g.globalAlpha = k;
     g.font = "800 " + Math.round(Math.min(W, H) * 0.045) + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     g.lineWidth = 5; g.strokeStyle = "rgba(8,12,40,0.8)"; g.fillStyle = "#ffd60a"; g.lineJoin = "round";
@@ -3077,6 +3129,7 @@
       this._drawDrillBounce(g);
     }
     this._drawAssist(g);
+    this._drawHitCue(g);
     this._drawAim(g);
     this._drawPowerFx(g);
     this._drawCapsule(g);

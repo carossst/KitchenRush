@@ -4,7 +4,13 @@
 
 La moitié gauche du terrain sert au déplacement. La moitié droite sert à frapper. Un toucher bref vise le milieu. Un glissement horizontal vise les côtés. Vers le haut, la balle part plus loin et plus vite. Vers le bas, elle reste plus courte et plus lente. Relâchez pour frapper. Le rôle du doigt est fixé dès qu’il touche l’écran et reste le même pendant le ralenti. Un geste annulé par le système ne déclenche aucun coup.
 
-Le joueur doit amener sa raquette à portée. Le ralenti aide à choisir une cible lorsque la balle est jouable. Le cercle de visée s’élargit en extension pour signaler une plus grande dispersion. Le texte distingue une tentative trop tôt d’une balle hors de portée. Si la raquette touche avant un rebond obligatoire, le point est jugé selon la règle du terrain. Le premier Duel guide le retour avec un service centré et un repère de rebond.
+Le joueur doit amener sa raquette à portée. Un anneau vert apparaît à ses pieds dès que la balle peut être frappée légalement : c’est le signal pour frapper (il ne pulse pas quand le système demande moins d’animations). Le ralenti affiche « FRAPPEZ ! » au même moment. Le cercle de visée s’élargit en extension pour signaler une plus grande dispersion. Le texte distingue une tentative trop tôt d’une balle hors de portée.
+
+Aux trois premiers niveaux, et en Détente à tout niveau, le moment de frappe est tolérant : le geste reste actif 0,6 s au lieu de 0,26 s, attend une prise de balle plus proche tant que la balle arrive encore, et une frappe avant un rebond obligatoire (ou une volée dans la cuisine) n’est pas jouée : le texte explique d’attendre le rebond. Ensuite, et toujours dans le Duel quotidien, la règle du terrain s’applique et la faute est sifflée.
+
+Chaque point affiche sa raison et qui l’a perdu (vous, votre partenaire ou l’adversaire). La première fois qu’un type de point arrive, une ligne explique la règle et la pause est plus longue pour la lire. Le premier Duel guide le retour avec un service centré et un repère de rebond.
+
+En double, le partenaire est fiable aux premiers niveaux (peu d’erreurs, cibles au centre du terrain, réaction rapide), puis joue comme avant à partir du niveau 6. Les capsules portent « +1 » : passer dessus donne une charge de super. La première capsule est expliquée par un bandeau.
 
 ## Difficulté du Duel classique
 

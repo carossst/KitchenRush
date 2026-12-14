@@ -19,7 +19,9 @@ const results = await page.evaluate(() => {
   const out = [], d0 = window.__ui._duel, T = KR_DUEL._test;
   const t = (name, fn) => { try { const r = fn(); out.push([name, r === true, r === true ? "" : String(r)]); } catch (e) { out.push([name, false, "threw " + e.message]); } };
   const d = d0;
-  const fresh = () => { d.save.coached = true; d._startMatch(); d.paused = true; d.phase = "rally"; d.power = null; d.charge = 0; d.score = [0, 0]; };
+  // Rule checks run with strict timing (later levels); the forgiving early-level timing has its own checks below.
+  const fresh = () => { d.save.coached = true; d._startMatch(); d.paused = true; d.phase = "rally"; d.power = null; d.charge = 0; d.score = [0, 0]; d._forgiving = () => false; };
+  const forgiving = () => { delete d._forgiving; };
   const ball = (o) => Object.assign({ x: 0, y: 0, z: 1, vx: 0, vy: 0, vz: 0, live: true, held: false, dead: false, lastHitTeam: 0, bounces: 0, hits: 2, isServe: false, id: ++d.ballId }, o);
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b) || ("got " + JSON.stringify(a) + " expected " + JSON.stringify(b));
   const hitter = (x, y) => { d.human.x = x; d.human.y = y; return d.human; };
@@ -543,6 +545,71 @@ const results = await page.evaluate(() => {
     d.tab = "play"; d._showMenu(); const sw = d.panelEl.querySelector('[data-duel="assist"]'), tabs = d.panelEl.querySelectorAll(".kr-duel-tab").length;
     const before = sw.getAttribute("aria-checked"); d._panelAction("assist"); const after = d.panelEl.querySelector('[data-duel="assist"]').getAttribute("aria-checked"); d._panelAction("assist");
     return eq([tabs, before !== after], [5, true]);
+  });
+  t("early levels forgive timing: no fault for a swing before the bounce, the coach says why", () => {
+    d.stage = 0; d.level = null; d.save.difficulty = "standard"; fresh(); forgiving();
+    const on = d._forgiving(); const h = hitter(0, -12);
+    d.ball = ball({ x: 0, y: -12.5, z: 2, lastHitTeam: 1, hits: 1 });
+    const r = d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0);
+    return eq([on, r, d.score, d.phase, d._shotFeedback], [true, false, [0, 0], "rally", "shotBounce"]);
+  });
+  t("from level 4 on standard, timing is strict again; Daily is always strict", () => {
+    d.stage = 3; d.level = null; d.save.difficulty = "standard"; fresh(); forgiving(); const strict = d._forgiving();
+    d.save.difficulty = "relaxed"; const relaxed = d._forgiving(); d.save.difficulty = "standard";
+    d.stage = 0; const daily0 = d.daily; d.daily = { key: "x" }; const daily = d._forgiving(); d.daily = daily0;
+    return eq([strict, relaxed, daily], [false, true, false]);
+  });
+  t("a forgiving swing waits for a closer contact while the ball still comes in", () => {
+    d.stage = 0; d.level = null; fresh(); forgiving(); const h = hitter(0, -12); h.swingUntil = d.now + 0.5;
+    d.ball = ball({ x: 0, y: -8, z: 1.5, vy: -20, lastHitTeam: 1, bounces: 1, hits: 4 }); const waits = d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0);
+    d.ball = ball({ x: 0, y: -8, z: 1.5, vy: 20, lastHitTeam: 1, bounces: 1, hits: 4 }); const goes = d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0);
+    return eq([waits, goes], [false, true]);
+  });
+  t("the hit cue is on only when a swing would hit legally", () => {
+    fresh(); hitter(0, -12);
+    d.ball = ball({ x: 0.5, y: -12, z: 1, lastHitTeam: 1, bounces: 1, hits: 4 }); const ok = d._hittable();
+    d.ball = ball({ x: 0.5, y: -12, z: 2, lastHitTeam: 1, bounces: 0, hits: 1 }); const mustBounce = d._hittable();
+    d.ball = ball({ x: 0, y: 8, z: 1, lastHitTeam: 1, bounces: 0, hits: 4 }); const far = d._hittable();
+    return eq([ok, mustBounce, far], [true, false, false]);
+  });
+  t("every point says why and who: you, your partner or them", () => {
+    fresh(); const P = d.t.pointWhy;
+    d.ball = ball({ lastHitTeam: 0, lastHitter: d.human }); d._point(1, "out"); const you = d.bannerEl.textContent.indexOf(P.out.you) === 0;
+    d.phase = "rally"; d.ball = ball({ lastHitTeam: 0, lastHitter: { human: false, team: 0 } }); d._point(1, "net"); const partner = d.bannerEl.textContent.indexOf(P.net.partner) === 0;
+    d.phase = "rally"; d.ball = ball({ lastHitTeam: 1, lastHitter: d.actors[1] }); d._point(0, "out"); const them = d.bannerEl.textContent.indexOf(P.out.them) === 0;
+    d.phase = "rally"; const h = hitter(0, -3); d.ball = ball({ x: 0, y: -3.5, z: 2, lastHitTeam: 1, hits: 3 }); d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); const kitchen = d.bannerEl.textContent.indexOf(P.kitchen.you) === 0;
+    return eq([you, partner, them, kitchen], [true, true, true, true]);
+  });
+  t("the rule behind a point is explained once, with a longer pause to read it", () => {
+    fresh(); d.save.rulesSeen = {};
+    d.ball = ball({}); d._point(1, "net"); const first = [d._ruleText === d.t.pointRules.net, d._pointHold];
+    d.phase = "rally"; d.ball = ball({}); d._point(1, "net"); const again = [d._ruleText, d._pointHold];
+    return eq([first, again, d.save.rulesSeen.net], [[true, 3.2], ["", 1.35], true]);
+  });
+  t("the partner is steady at the first levels and keeps the ball in", () => {
+    const run = (stage) => {
+      d.stage = stage; d.level = null; d.mode = "doubles"; d.side = "left"; fresh();
+      const ally = d.actors.find((a) => a.team === 0 && !a.human); let faults = 0, safe = true;
+      for (let i = 0; i < 150; i++) {
+        d.phase = "rally"; d.score = [0, 0]; ally.x = 5; ally.y = -14;
+        d.ball = ball({ x: 5.3, y: -14.2, z: 1.2, lastHitTeam: 1, bounces: 1, hits: 4 });
+        const shot = d._aiShot(ally); if (stage === 0 && (Math.abs(shot.tx) > 5 || Math.abs(shot.ty) < 12 || Math.abs(shot.ty) > 16.5)) safe = false;
+        d._tryHit(ally, shot, ally.skill.err);
+        let n = 0; while (d.phase === "rally" && d.ball.bounces < 1 && n++ < 3000) d._stepBall(1 / 240);
+        if (d.score[1] > 0) faults++;
+      }
+      return { err: ally.skill.err, faults, safe };
+    };
+    const early = run(0), late = run(6); d.stage = 0; d.mode = "singles";
+    if (!(early.err < 0.6 && early.safe && early.faults <= 6)) return "early partner " + JSON.stringify(early);
+    return late.err > early.err ? true : "late partner " + JSON.stringify(late);
+  });
+  t("a capsule shows +1 and is explained the first time it falls", () => {
+    fresh(); d.save.capsTip = false; d._banner("", 0); d._spawnCapsule();
+    const hint = d.bannerEl.textContent === d.t.capsuleHint, saved = d.save.capsTip;
+    d._banner("", 0); d.capsule = null; d._spawnCapsule(); const once = d.bannerEl.textContent === "";
+    d.capsule = null;
+    return eq([hint, saved, once], [true, true, true]);
   });
   t("corrupted saved data is sanitised", () => {
     d.destroy();

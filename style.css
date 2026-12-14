@@ -1829,7 +1829,7 @@ a:focus-visible {
   font-size: var(--fs-lg);
   font-weight: 700;
   text-align: center;
-  white-space: normal;
+  white-space: pre-line;
   max-width: 88vw;
   opacity: 0;
   pointer-events: none;
