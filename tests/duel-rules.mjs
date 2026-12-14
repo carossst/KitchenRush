@@ -185,6 +185,23 @@ const results = await page.evaluate(() => {
     d.stage = 0; d.save.venue = "auto";
     return eq(r, ["park", "beach", "garden", "park", "park", "beach", "garden"]);
   });
+  t("body language: the point winner cheers, the loser slumps, the ball's target waits ready", () => {
+    fresh(); const C = window.KR_CHARACTERS, orig = C.draw, seen = []; C.draw = (g, o) => seen.push(o.state);
+    try {
+      const g = d.canvas.getContext("2d");
+      d.ball = ball({ y: 10, z: 3, vy: -20, lastHitTeam: 1, hits: 3 }); d.human.vx = d.human.vy = 0; d.human.swingAnim = 0;
+      d._drawActor(g, d.human); const ready = seen.pop();
+      d._point(1, "out"); d.phaseAt = d.now - 0.5; d.actors.forEach((a) => { a.vx = a.vy = 0; a.swingAnim = 0; });
+      d._drawActor(g, d.human); d._drawActor(g, d.actors[1]);
+      return eq([ready, seen[0], seen[1]], ["ready", "slump", "cheer"]);
+    } finally { C.draw = orig; }
+  });
+  t("a clean hit (well placed) is marked, a stretched one is not", () => {
+    fresh(); const h = hitter(0, -12);
+    d.ball = ball({ x: 0.3, y: -12.4, z: 1.5, lastHitTeam: 1, bounces: 1, hits: 4 }); d._clean = null; d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); const near = !!d._clean;
+    d.ball = ball({ x: 4.4, y: -12, z: 1.5, lastHitTeam: 1, bounces: 1, hits: 4 }); d._clean = null; d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); const far = !!d._clean;
+    return eq([near, far], [true, false]);
+  });
   t("every venue renders", () => { d.stage = 6; for (const id of ["park", "beach", "rooftop", "garden"]) { d.save.venue = id; d._bg = null; d._drawBackground(); if (d._bgVenue !== id) return "venue not applied: " + id; } d.stage = 0; d.save.venue = "auto"; d._bg = null; return true; });
   t("every capsule kind renders", () => { fresh(); for (const key of T.POWERS) { d.capsule = { x: 0, y: -12, kind: key, born: d.now - 2, until: d.now + 5 }; d._drawCapsule(d.ctx); } d.capsule = null; d.ball = ball({ hits: 8 }); d._drawRally(d.ctx); return true; });
   t("every power renders without errors", () => {

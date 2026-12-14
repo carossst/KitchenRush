@@ -69,22 +69,22 @@
     }
   };
   var PLAYERS = [
-    { id: "touch",     sup: "touch",     cost: 0,   pal: { jerseyA: "#d5b4ff", jerseyB: "#7b4dff", shorts: "#2b1a5c" }, stats: { focus: 1.4 },
+    { id: "touch",     sup: "touch",     cost: 0,   pal: { jerseyA: "#d5b4ff", jerseyB: "#7b4dff", shorts: "#2b1a5c", paddle: "#ffd60a", band: "#ffffff" }, stats: { focus: 1.4 },
       look: { fr: { hairStyle: "short", hair: "#20182e", skin: "#e2ab82" }, en: { hairStyle: "short", hair: "#4a2c17", skin: "#f4c7a1" } },
       lookFun: { fr: { hairStyle: "curly", hair: "#352820", skin: "#c68c5e" }, en: { hairStyle: "short", hair: "#79553f", skin: "#f4c7a1", acc: "cap" } } },
-    { id: "sprint",    sup: "sprint",    cost: 120, pal: { jerseyA: "#9af0c4", jerseyB: "#22b07d", shorts: "#0e4f3a" }, stats: { speed: 1.12 },
+    { id: "sprint",    sup: "sprint",    cost: 120, pal: { jerseyA: "#9af0c4", jerseyB: "#22b07d", shorts: "#0e4f3a", paddle: "#ff8a3d", band: "#ffffff", build: { w: 0.93, h: 0.98 } }, stats: { speed: 1.12 },
       look: { fr: { hairStyle: "curly", hair: "#1d1512", skin: "#c68c5e" }, en: { hairStyle: "short", hair: "#1d1512", skin: "#a8734d" } },
       lookFun: { fr: { hairStyle: "curly", hair: "#29221e", skin: "#e2ab82", beard: true }, en: { hairStyle: "short", hair: "#382b25", skin: "#f4c7a1", acc: "cap" } } },
-    { id: "reach",     sup: "reach",     cost: 160, pal: { jerseyA: "#ffe27a", jerseyB: "#f5a524", shorts: "#7a4b12" }, stats: { reach: 1.15 },
+    { id: "reach",     sup: "reach",     cost: 160, pal: { jerseyA: "#ffe27a", jerseyB: "#f5a524", shorts: "#7a4b12", paddle: "#3fd0ff", band: "#ff5d8f", build: { w: 0.97, h: 1.08 } }, stats: { reach: 1.15 },
       look: { fr: { hairStyle: "short", hair: "#c9632b", skin: "#f7d7bd" }, en: { hairStyle: "ponytail", hair: "#e8c66a", skin: "#f1c9a5" } },
       lookFun: { fr: { hairStyle: "short", hair: "#4a3a2c", skin: "#f4c7a1", beard: true, acc: "capBack", capColor: "#f1efe6" }, en: { hairStyle: "ponytail", hair: "#d5b56a", skin: "#f4c7a1" } } },
-    { id: "precision", sup: "precision", cost: 200, pal: { jerseyA: "#8ad8ff", jerseyB: "#0f6fd6", shorts: "#06254d" }, stats: {}, startCharge: 1,
+    { id: "precision", sup: "precision", cost: 200, pal: { jerseyA: "#8ad8ff", jerseyB: "#0f6fd6", shorts: "#06254d", paddle: "#ff5d8f", band: "#ffffff" }, stats: {}, startCharge: 1,
       look: { fr: { hairStyle: "bob", hair: "#4a2c17", skin: "#f1c9a5" }, en: { hairStyle: "curly", hair: "#15131c", skin: "#6b4226" } },
       lookFun: { fr: { hairStyle: "ponytail", hair: "#705342", skin: "#f4c7a1" }, en: { hairStyle: "ponytail", hair: "#29211f", skin: "#a8734d" } } },
-    { id: "power",     sup: "power",     cost: 240, pal: { jerseyA: "#ff9d8a", jerseyB: "#e2452f", shorts: "#6b1408" }, stats: {}, smash: true,
+    { id: "power",     sup: "power",     cost: 240, pal: { jerseyA: "#ff9d8a", jerseyB: "#e2452f", shorts: "#6b1408", paddle: "#1f2340", paddleEdge: "#ffd60a", band: "#1f2340", build: { w: 1.1, h: 1 } }, stats: {}, smash: true,
       look: { fr: { hairStyle: "long", hair: "#c9632b", skin: "#f7d7bd" }, en: { hairStyle: "short", hair: "#d9d9e3", skin: "#f4c7a1" } },
       lookFun: { fr: { hairStyle: "bun", hair: "#c6ae83", skin: "#f4c7a1" }, en: { hairStyle: "short", hair: "#896647", skin: "#f4c7a1" } } },
-    { id: "pass",      sup: "pass",      cost: 280, pal: { jerseyA: "#ffb3c7", jerseyB: "#ff5d8f", shorts: "#ffffff" }, stats: {}, lucky: true,
+    { id: "pass",      sup: "pass",      cost: 280, pal: { jerseyA: "#ffb3c7", jerseyB: "#ff5d8f", shorts: "#ffffff", paddle: "#9af0c4", band: "#9af0c4" }, stats: {}, lucky: true,
       look: { fr: { hairStyle: "bun", hair: "#101018", skin: "#e2ab82" }, en: { hairStyle: "ponytail", hair: "#6b3a1e", skin: "#f4c7a1" } },
       lookFun: { fr: { hairStyle: "ponytail", hair: "#a07c52", skin: "#f4c7a1" }, en: { hairStyle: "ponytail", hair: "#604537", skin: "#f4c7a1", acc: "cap" } } }
   ];
@@ -767,11 +767,12 @@
   };
 
   // Front-view portraits: canvases with data-portrait="<player id>" (a character) or data-opp="1" (the current opponent).
-  function paintPortrait(cv, pal, role) {
+  function paintPortrait(cv, pal, role, state) {
     if (!window.KR_CHARACTERS) return;
     var g = cv.getContext("2d"); if (!g) return;
     g.clearRect(0, 0, cv.width, cv.height);
-    window.KR_CHARACTERS.draw(g, { x: cv.width * 0.45, y: cv.height * 0.75, scale: cv.width / 62, now: 0, state: "idle", side: 1, facing: "front", role: role, palette: pal, lookX: 0 });
+    var up = state === "cheer";   // arms up: a little smaller and lower so the paddle stays in the frame
+    window.KR_CHARACTERS.draw(g, { x: cv.width * 0.45, y: cv.height * (up ? 0.8 : 0.75), scale: cv.width / (up ? 72 : 62), now: 0, state: state || "idle", side: 1, facing: "front", role: role, palette: pal, lookX: 0 });
   }
 
   Duel.prototype._paintPortraits = function () {
@@ -784,7 +785,7 @@
       } else {
         var id = cv.getAttribute("data-portrait");
         var player = PLAYERS.find(function (p) { return p.id === id; }) || (id === DAILY_PLAYER.id ? DAILY_PLAYER : PLAYERS[0]);
-        paintPortrait(cv, Object.assign({}, HUMAN_PAL, LOOKS[self.look], player.pal, self._plook(player) || {}, self._masteryPal(player)), "player");
+        paintPortrait(cv, Object.assign({}, HUMAN_PAL, LOOKS[self.look], player.pal, self._plook(player) || {}, self._masteryPal(player)), "player", cv.getAttribute("data-pose") || "");
       }
     });
   };
@@ -1112,7 +1113,7 @@
         esc((t.drillRecommended || "Practise: {name}").replace("{name}", (t.drillNames || {})[drill] || drill)) + '</button>' : '') +
       '<button class="kr-btn ' + (daily && !canShare ? 'kr-btn--primary' : 'kr-btn--ghost') + '" data-duel="splash-go">' +
       esc(t.resultMenu || "Duel menu") + '</button>' +
-      '<canvas class="kr-duel-result-portrait" width="120" height="132" aria-hidden="true" data-portrait="' + me.id + '"></canvas></div>';
+      '<canvas class="kr-duel-result-portrait" width="120" height="132" aria-hidden="true" data-portrait="' + me.id + '" data-pose="' + (won ? "cheer" : "slump") + '"></canvas></div>';
     this._panelOn();
     this._paintPortraits();
     if (won) this._animatePose(this.panelEl.querySelector(".kr-duel-result-portrait"), me);
@@ -1131,16 +1132,15 @@
       '<p class="kr-muted">' + esc((t.endingsLine || "Endings unlocked: {n}/{m}").replace("{n}", Object.keys(this.save.endings || {}).length).replace("{m}", PLAYERS.length)) + '</p></div>';
   };
 
-  // Victory pose: the character swings in a loop for a moment (skipped with reduced motion).
+  // Victory pose: the character jumps for joy for a moment (skipped with reduced motion).
   Duel.prototype._animatePose = function (cv, P) {
     if (!cv || !P || !P.look || !window.KR_CHARACTERS || (this.fx && this.fx.reduced)) return;
     var g = cv.getContext("2d"); if (!g) return;
     var pal = Object.assign({}, HUMAN_PAL, LOOKS[this.look], P.pal, this._plook(P) || {}, this._masteryPal(P)), t0 = performance.now(), self = this;
     (function frame(now) {
       if (!cv.isConnected || !self.root || now - t0 > 2000) return;
-      var k = ((now - t0) % 650) / 650;
       g.clearRect(0, 0, cv.width, cv.height);
-      window.KR_CHARACTERS.draw(g, { x: cv.width * 0.45, y: cv.height * 0.75 - Math.abs(Math.sin(k * Math.PI)) * 6, scale: cv.width / 62, now: now, state: "swing", swingT: k, side: 1, facing: "front", role: "player", palette: pal, lookX: 0 });
+      window.KR_CHARACTERS.draw(g, { x: cv.width * 0.45, y: cv.height * 0.8, scale: cv.width / 72, now: now, state: "cheer", side: 1, facing: "front", role: "player", palette: pal, lookX: 0 });
       requestAnimationFrame(frame);
     })(t0);
   };
@@ -1673,7 +1673,7 @@
     this.phase = "rally";
     if (a.human && this.bannerEl.textContent) this._banner("", 0);
     this._sound("smash");
-    if (a.human && smash) this._buzz("smash");
+    if (a.human) this._buzz(smash ? "smash" : "hit");
     var p = this._project(b.x, b.y, b.z);
     this._hitPulse = { x: p.x, y: p.y, t: this.now, smash: !!smash };
     if (this.fx) {
@@ -1702,6 +1702,12 @@
     if (volley && Math.abs(a.y) < KIT && !(a.human && this._pw("pass"))) { this._point(1 - a.team, "kitchen"); return true; }
     var badness = clamp((d - 1.4) / (reach - 1.4), 0, 1);
     this._launch(a, shot, sigma + badness * 2.6, badness);
+    // A clean hit (well placed under the ball) gets its own small reward, so good footwork feels good.
+    if (a.human && !this.drill && b.hits > 2 && badness < 0.2 && this.fx && !this.fx.reduced) {
+      var cp = this._project(b.x, b.y, b.z);
+      this._clean = { t: this.now, x: cp.x, y: cp.y };
+      this.fx.ring(cp.x, cp.y, "#ffd60a", 46);
+    } else if (a.human && b.hits > 2 && badness < 0.2) this._clean = { t: this.now, x: 0, y: 0, still: true };
     return true;
   };
 
@@ -1776,6 +1782,7 @@
     if (this.drill) { this._drillAttempt(false, reason); return; }
     var b = this.ball; if (b) b.live = false;
     this.phase = "point";
+    this._pointTeam = team;
     this._guidedReturn = false;
     this._coachSuccessUntil = 0;
     this.phaseAt = this.now;
@@ -2338,6 +2345,10 @@
     var p = this._project(a.x, a.y, 0), sc = p.s * (this.H / this.W > 1.25 ? 0.142 : 0.112) * (a.skill && a.skill.boss ? 1.3 : 1), sp = Math.hypot(a.vx, a.vy), b = this.ball;
     var state = this.now < a.swingAnim ? "swingForehand" : (sp > 1.5 ? (Math.abs(a.vx) > Math.abs(a.vy) ? (a.vx < 0 ? "runLeft" : "runRight") : "running") : "idle");
     if (this.now >= a.swingAnim && b) a.side = b.x >= a.x ? 1 : -1;
+    // Body language: celebrate or slump after a point, crouch ready while the ball is coming.
+    var since = this.now - this.phaseAt;
+    if (this.phase === "point" && this._pointTeam != null && since > 0.2 && since < 1.3 && this.now >= a.swingAnim && sp < 1.5) state = a.team === this._pointTeam ? "cheer" : "slump";
+    else if (state === "idle" && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam !== a.team) state = "ready";
     if (a.skill && a.skill.boss) {
       var rg = !!this._rage, pu = Math.sin(this.now * (rg ? 12 : 4));
       this._ring(g, a.x, a.y, 3.2 + pu * 0.18, 0, Math.PI * 2, true);
@@ -2483,6 +2494,20 @@
     if (g.roundRect) g.roundRect(p.x - w / 2, p.y - h / 2, w, h, h / 2); else g.rect(p.x - w / 2, p.y - h / 2, w, h);
     g.fillStyle = gr; g.fill(); g.lineWidth = 2; g.strokeStyle = "#ffffff"; g.stroke();
     g.translate(p.x, p.y); capIcon(g, c.kind, h * 0.32);
+    g.restore();
+  };
+
+  // "CLEAN!" above a well placed hit: rises and fades in half a second (a short fixed label with reduced motion).
+  Duel.prototype._drawClean = function (g) {
+    var c = this._clean; if (!c) return;
+    var age = this.now - c.t; if (age > 0.6) { this._clean = null; return; }
+    var size = Math.round(Math.min(this.W, this.H) * 0.05), x = c.still ? this.W / 2 : c.x, y = c.still ? this.H * 0.14 : c.y - size * (1.2 + age * 2.2);
+    g.save(); g.globalAlpha = c.still ? 1 : clamp(1.4 - age * 2.2, 0, 1);
+    g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+    g.font = "italic 900 " + size + "px system-ui, -apple-system, 'Segoe UI', sans-serif";
+    g.lineWidth = Math.max(3, size * 0.22); g.strokeStyle = "rgba(4,8,20,0.8)";
+    var label = String(this.t.cleanHit || "CLEAN!");
+    g.strokeText(label, x, y); g.fillStyle = "#ffd60a"; g.fillText(label, x, y);
     g.restore();
   };
 
@@ -2683,6 +2708,7 @@
     g.restore();
     this._drawPowerTint(g);
     this._drawRally(g);
+    this._drawClean(g);
     this._drawFocus(g);
     this._drawTouchHints(g);
   };

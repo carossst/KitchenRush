@@ -741,3 +741,10 @@ and the rally tests) were removed in version 24 on the owner's word; `improve/pi
 - Court picker: 2x2 grid, preview drawn by the match painter with a landscape camera (`_paintCourtPreview`, cached per court and size), a glow ring in the court's own colour on the selected tile, a lock badge on locked courts, and a short mood line (`venueMoods` in EN and FR).
 - Panels that open get a short entrance (opacity and scale, 280 ms) through `_panelOn()`; re-rendering inside an open panel does not replay it. Buttons, tiles and chips scale to 0.97 on press. Reduced motion, reduced transparency and higher contrast each have their own fallback.
 - Not checked on a real phone yet: picker layout on a small screen, glow and blur cost on older Android phones, and the garden's readability in bright daylight.
+
+## Characters and feel (version 26)
+- characters.js has three new states: `ready` (knees bent, paddle up while the ball comes to you), `cheer` (hop with both arms up) and `slump` (head down, paddle low). Front view adds brows that carry the mood, eye highlights, light cheeks and a blink on each character's own clock.
+- Each playable character has its own paddle and headband colour, and a body build that matches the skill: Sprint is slimmer, Reach taller, Power broader (`pal.build`). Mastery still turns the headband gold.
+- In a match, the side that wins a point cheers and the other slumps for about a second; whoever the ball is heading to waits in the ready pose. The result screen shows the cheer (win, animated) or the slump (loss).
+- Clean hit: a return made close to the ball (badness < 0.2, from the 3rd shot) shows "CLEAN!" / "NICKEL !" with a gold ring; reduced motion gets a fixed label. Every hit by the player now sends a very short vibration (`haptic.hitPattern`, Android only).
+- README starts with the to-do before going live: planned name Dink Duel (domains to check), contact address to choose.

@@ -88,11 +88,12 @@
 
   /**
    * opts: { x, y, scale, now, state, side, facing, role, lookX, lite }
-   *   state  : idle | running | runLeft | runRight | runUp | runDown | swing | swingForehand | swingBackhand
+   *   state  : idle | ready | cheer | slump | running | runLeft | runRight | runUp | runDown | swing | swingForehand | swingBackhand
+   *            ready: knees bent, paddle up, waiting for the ball. cheer: hop with both arms up. slump: head down, paddle low.
    *   side   : +1 paddle on the right of the screen, -1 on the left
    *   facing : "back" (player) or "front" (opponent)
    *   lookX  : -1..1, where the eyes look (front view only)
-   *   palette: optional overrides merged over the role palette; also `hairStyle`:
+   *   palette: optional overrides merged over the role palette; `build` {w, h} widens or stretches the body; also `hairStyle`:
    *            short | ponytail | bob | long | bun | curly; `beard` (true); `acc`: cap | capBack | glasses (+ `capColor`)
  *   swingT : optional 0..1 swing progress
    *   lite   : skip gradients and small details (low perf tier)
@@ -106,9 +107,15 @@
     var front = opts.facing === "front";
     var running = state.indexOf("run") === 0;
     var swinging = state.indexOf("swing") === 0;
+    var ready = state === "ready", cheer = state === "cheer", slump = state === "slump";
     var lean = state === "runLeft" ? -0.1 : (state === "runRight" ? 0.1 : 0);
     var cycle = running ? Math.sin(t * 15) : 0;
-    var bob = running ? Math.abs(Math.cos(t * 15)) * 1.6 : Math.sin(t * 3.2) * 0.9;
+    var bob = running ? Math.abs(Math.cos(t * 15)) * 1.6 : cheer ? Math.abs(Math.sin(t * 8)) * 4.5 : ready ? -2.2 + Math.sin(t * 9) * 0.5 : slump ? -1 : Math.sin(t * 3.2) * 0.9;
+    // Each character blinks on its own clock, so a crowd never blinks in sync.
+    var seed = 0, sk = String(pal.jerseyB || "") + String(pal.hair || "");
+    for (var si = 0; si < sk.length; si++) seed = (seed * 31 + sk.charCodeAt(si)) % 997;
+    var blink = !swinging && !cheer && ((t + seed * 0.013) % 3.7) < 0.13;
+    var build = pal.build || {};
     // Swing: fast ease-out sweep across the body.
     // swingT (0..1) lets the caller drive the swing; otherwise it loops on a 300 ms clock.
     var sp = swinging ? (opts.swingT != null ? Math.max(0, Math.min(1, opts.swingT)) : ((opts.now || 0) % 300) / 300) : 0;
@@ -132,20 +139,24 @@
     }
 
     ctx.translate(0, -bob);
-    ctx.rotate(lean);
+    ctx.rotate(lean + (slump ? 0.06 * side : 0));
+    if (build.w || build.h) ctx.scale(build.w || 1, build.h || 1);
 
     // ── Legs ──
-    var stance = running ? 4 : 6.2;
+    var stance = running ? 4 : ready ? 8 : cheer ? 4.6 : 6.2;
     var lf = { x: -stance + cycle * 4.5, y: 21 - Math.max(0, cycle) * 5 + bob };
     var rf = { x: stance - cycle * 4.5, y: 21 - Math.max(0, -cycle) * 5 + bob };
-    limb(ctx, -4, 6, lf.x, lf.y - 2, 5, pal.skin, [-1.5, running ? -1 : 1]);
-    limb(ctx, 4, 6, rf.x, rf.y - 2, 5, pal.skin, [1.5, running ? -1 : 1]);
+    if (ready) { lf.y += 2.2; rf.y += 2.2; }
+    limb(ctx, -4, 6, lf.x, lf.y - 2, 5, pal.skin, ready ? [-3.2, -1] : [-1.5, running ? -1 : 1]);
+    limb(ctx, 4, 6, rf.x, rf.y - 2, 5, pal.skin, ready ? [3.2, -1] : [1.5, running ? -1 : 1]);
     shoe(ctx, lf.x, lf.y, -1, pal);
     shoe(ctx, rf.x, rf.y, 1, pal);
 
     // ── Off arm (behind torso) ──
     var offSwing = running ? -cycle * 4 : 0;
-    limb(ctx, -side * 8.5, -9, -side * (13.5 + (swinging ? 3 : 0)), -1 + offSwing - (swinging ? 4 : 0), 4.2, pal.skin, [-side * 2, 1]);
+    if (cheer) limb(ctx, -side * 8.5, -9, -side * 13, -26 - Math.abs(Math.sin(t * 8)) * 2, 4.2, pal.skin, [-side * 3, 0]);
+    else if (slump) limb(ctx, -side * 8.5, -9, -side * 10.5, 5, 4.2, pal.skin, [-side * 1.5, 0]);
+    else limb(ctx, -side * 8.5, -9, -side * (13.5 + (swinging ? 3 : 0) + (ready ? 1.5 : 0)), -1 + offSwing - (swinging ? 4 : 0) - (ready ? 3 : 0), 4.2, pal.skin, [-side * 2, 1]);
 
     // ── Torso: jersey + shorts ──
     var twist = swinging ? side * (1 - sweep) * 2.2 : 0;
@@ -192,7 +203,7 @@
     }
 
     // ── Head ──
-    var hy = -23 + (swinging ? 0.6 : 0);
+    var hy = -23 + (swinging ? 0.6 : 0) + (slump ? 2.4 : 0) + (ready ? 0.8 : 0);
     var hx = twist * 0.5;
     var style = String(pal.hairStyle || (front ? "short" : "ponytail"));
     var sway = running ? cycle * 2.4 : Math.sin(t * 3.2) * 0.8;
@@ -248,12 +259,39 @@
         else { ctx.fillStyle = "rgba(11,16,38,0.35)"; ctx.fillRect(hx - 1, hy - 10.4, 2, 4.6); }
       }
       // Eyes follow the ball
-      var look = Math.max(-1, Math.min(1, Number(opts.lookX) || 0)) * 1.5;
+      var look = slump ? 0 : Math.max(-1, Math.min(1, Number(opts.lookX) || 0)) * 1.5;
+      var eyeY = hy + 1.6 + (slump ? 1 : 0);
       ctx.fillStyle = OUTLINE;
-      ctx.beginPath();
-      ctx.ellipse(hx - 3.6 + look, hy + 1.6, 1.25, swinging ? 0.9 : 1.7, 0, 0, Math.PI * 2);
-      ctx.ellipse(hx + 3.6 + look, hy + 1.6, 1.25, swinging ? 0.9 : 1.7, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (cheer || blink) {
+        // Happy arcs when cheering, a short line when blinking.
+        ctx.lineWidth = 1.2; ctx.lineCap = "round"; ctx.strokeStyle = OUTLINE;
+        ctx.beginPath();
+        if (cheer) { ctx.arc(hx - 3.6, eyeY + 0.8, 1.6, Math.PI * 1.1, Math.PI * 1.9); ctx.moveTo(hx + 5.2, eyeY + 0.8 - 0.5); ctx.arc(hx + 3.6, eyeY + 0.8, 1.6, Math.PI * 1.1, Math.PI * 1.9); }
+        else { ctx.moveTo(hx - 4.9 + look, eyeY); ctx.lineTo(hx - 2.3 + look, eyeY); ctx.moveTo(hx + 2.3 + look, eyeY); ctx.lineTo(hx + 4.9 + look, eyeY); }
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(hx - 3.6 + look, eyeY, 1.25, swinging ? 0.9 : 1.7, 0, 0, Math.PI * 2);
+        ctx.ellipse(hx + 3.6 + look, eyeY, 1.25, swinging ? 0.9 : 1.7, 0, 0, Math.PI * 2);
+        ctx.fill();
+        if (!opts.lite) {
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(hx - 3.3 + look, eyeY - 0.6, 0.45, 0, Math.PI * 2); ctx.arc(hx + 3.9 + look, eyeY - 0.6, 0.45, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      // Brows carry the mood: focused when ready or swinging, raised when cheering, sad after a lost point.
+      if (!opts.lite) {
+        var bin = swinging || ready ? 1.1 : slump ? -1.2 : cheer ? -0.4 : 0, by = eyeY - 3.6 - (cheer ? 0.8 : 0);
+        ctx.strokeStyle = OUTLINE; ctx.lineWidth = 1; ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(hx - 5.4 + look, by - bin * 0.2); ctx.lineTo(hx - 2 + look, by + bin * 0.7);
+        ctx.moveTo(hx + 5.4 + look, by - bin * 0.2); ctx.lineTo(hx + 2 + look, by + bin * 0.7);
+        ctx.stroke();
+        // A touch of colour on the cheeks.
+        ctx.fillStyle = "rgba(255,110,120,0.22)";
+        ctx.beginPath(); ctx.ellipse(hx - 6, hy + 4.6, 1.9, 1.1, 0, 0, Math.PI * 2); ctx.ellipse(hx + 6, hy + 4.6, 1.9, 1.1, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = OUTLINE;
       if (pal.acc === "glasses") {
         ctx.lineWidth = 1.1; ctx.strokeStyle = OUTLINE;
         ctx.beginPath(); ctx.arc(hx - 3.6, hy + 1.6, 3.1, 0, Math.PI * 2); ctx.moveTo(hx + 6.7, hy + 1.6); ctx.arc(hx + 3.6, hy + 1.6, 3.1, 0, Math.PI * 2);
@@ -272,6 +310,8 @@
       ctx.lineCap = "round";
       ctx.beginPath();
       if (swinging) ctx.ellipse(hx + look * 0.5, hy + 5.6, 1.6, 1.3, 0, 0, Math.PI * 2);
+      else if (cheer) { ctx.moveTo(hx - 3.2, hy + 4.4); ctx.quadraticCurveTo(hx, hy + 9.2, hx + 3.2, hy + 4.4); ctx.closePath(); ctx.fillStyle = "#7a2433"; ctx.fill(); }
+      else if (slump) ctx.arc(hx, hy + 8.4, 2.4, 1.25 * Math.PI, 1.75 * Math.PI);
       else ctx.arc(hx + look * 0.5, hy + 4.2, 2.4, 0.25 * Math.PI, 0.75 * Math.PI);
       ctx.stroke();
       if (pal.beard) { ctx.strokeStyle = pal.skin; ctx.lineWidth = 1.1; ctx.beginPath(); if (swinging) ctx.ellipse(hx + look * 0.5, hy + 5.6, 1.6, 1.3, 0, 0, Math.PI * 2); else ctx.arc(hx + look * 0.5, hy + 4.2, 2.4, 0.25 * Math.PI, 0.75 * Math.PI); ctx.stroke(); ctx.strokeStyle = OUTLINE; }
@@ -322,6 +362,15 @@
       handX = sx + side * Math.cos(a) * 12.5;
       handY = sy - 3 - Math.sin(a) * 9 + 6 * (1 - sweep);
       padAngle = side * (1.15 - sweep * 2.1);
+    } else if (cheer) {
+      // Paddle raised high in celebration.
+      handX = sx + side * 4; handY = sy - 17 - Math.abs(Math.sin(t * 8)) * 2; padAngle = side * (0.15 + Math.sin(t * 8) * 0.15);
+    } else if (slump) {
+      // Paddle hanging low.
+      handX = sx + side * 2.5; handY = sy + 14; padAngle = side * 2.7;
+    } else if (ready) {
+      // Ready to block: paddle high and in front.
+      handX = sx + side * 4; handY = sy + 1.5 + Math.sin(t * 9) * 0.4; padAngle = side * 0.12;
     } else {
       // Ready position: paddle up in front, slight idle float.
       handX = sx + side * (5.5 + (running ? cycle * 1.5 : 0));

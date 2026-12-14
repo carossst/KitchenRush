@@ -2732,7 +2732,7 @@ void function () {
     if (this._store("getHapticsEnabled") === false) return;
     var cfg = this.config.haptic || {};
     if (!cfg.enabled) return;
-    var pattern = (type === "smash") ? cfg.smashPattern : cfg.faultPattern;
+    var pattern = (type === "smash") ? cfg.smashPattern : (type === "hit") ? cfg.hitPattern : cfg.faultPattern;
     if (!pattern || !Array.isArray(pattern)) return;
     try { navigator.vibrate(pattern); } catch (_) { }
   };
