@@ -1977,7 +1977,7 @@ a:focus-visible {
 .kr-duel-power {
   /* Top right, under the sound button: at the bottom it covered the player's feet and the green ring. */
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 4rem);
+  top: calc(env(safe-area-inset-top, 0px) + 6rem);
   right: var(--gap-2);
   min-height: 44px;
   padding: var(--space-6) var(--gap-3);
