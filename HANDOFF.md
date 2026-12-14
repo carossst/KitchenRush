@@ -733,3 +733,11 @@ and the rally tests) were removed in version 24 on the owner's word; `improve/pi
   at `kitchenrush.app`, which does not reach the owner; she has to choose the contact address.
 - **Cleanup**: unused variables removed in `duel.js`, `game.js`, `ui.js` (config values are still validated). `ui-screens.js` still builds
   `nextPowerHtml` and `weeklyPowerHtml` without showing them: show them or remove them, a product choice.
+
+## Beauty pass: courts and court picker (version 25)
+- Four courts now: park, beach, rooftop and a new night "garden" (unlocks at opponent 6, stage 5). AUTO follows the ladder: park, park, beach, rooftop, park, garden, garden.
+- Each venue carries its own court palette (`court: {apron, court, kitN, kitF, line, rim}`), a floor texture (grass, sand, deck, moss) and optional night touches: stars, aurora, moon, fairy lights on the grandstand, lights along the apron (rim courts), and fireflies outside the sidelines (garden only, static under reduced motion).
+- Everything is painted once into the cached background; only the fireflies are drawn per frame (16 small dots). The menu frame stays throttled.
+- Court picker: 2x2 grid, preview drawn by the match painter with a landscape camera (`_paintCourtPreview`, cached per court and size), a glow ring in the court's own colour on the selected tile, a lock badge on locked courts, and a short mood line (`venueMoods` in EN and FR).
+- Panels that open get a short entrance (opacity and scale, 280 ms) through `_panelOn()`; re-rendering inside an open panel does not replay it. Buttons, tiles and chips scale to 0.97 on press. Reduced motion, reduced transparency and higher contrast each have their own fallback.
+- Not checked on a real phone yet: picker layout on a small screen, glow and blur cost on older Android phones, and the garden's readability in bright daylight.

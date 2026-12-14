@@ -2278,7 +2278,7 @@ body:has(.kr-duel) #update-toast {
 @keyframes kr-duel-pop { from { transform: scale(0.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .kr-duel-vs-side--l, .kr-duel-vs-side--r, .kr-duel-vs-mid, .kr-duel-splash-title { animation: none; } }
 
-.kr-duel-court-roster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.kr-duel-court-roster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .kr-duel-court-roster button { overflow-wrap: anywhere; }
 .kr-duel-court-roster canvas { width: 100%; height: auto; display: block; border-radius: var(--r-card); }
 .kr-duel-court-roster .kr-duel-tile:disabled { cursor: default; }
@@ -2331,8 +2331,9 @@ body:has(.kr-duel) #update-toast {
   position: relative;
   margin: 0;
   overflow: hidden;
-  border-radius: var(--r-md);
-  border: 1px solid rgb(var(--accent-warm));
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / .18);
+  box-shadow: 0 12px 32px rgb(6 10 30 / .45), inset 0 1px 0 rgb(255 255 255 / .2);
 }
 
 .kr-duel-court-hero canvas { display: block; width: 100%; height: auto; }
@@ -2340,11 +2341,15 @@ body:has(.kr-duel) #update-toast {
 .kr-duel-court-hero figcaption {
   position: absolute;
   inset: auto 0 0;
-  padding: var(--space-2);
+  display: grid;
+  gap: 2px;
+  padding: var(--space-6) var(--space-3) var(--space-2);
   color: white;
-  background: #11172b;
-  font-weight: 800;
+  text-align: left;
+  background: linear-gradient(180deg, rgb(10 14 32 / 0), rgb(10 14 32 / .82) 55%);
 }
+.kr-duel-court-hero figcaption strong { font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.1; }
+.kr-duel-court-hero figcaption span { font-size: .8rem; font-weight: 600; opacity: .88; }
 
 .kr-duel-vs-action { grid-column: 1 / -1; }
 
@@ -2506,3 +2511,70 @@ body:has(.kr-duel) #update-toast {
 @media (prefers-reduced-motion: reduce) { .kr-duel-tile--on canvas { animation: none; } }
 
 .kr-duel-new-record { color: rgb(var(--accent-warm)); font-weight: 900; letter-spacing: .03em; }
+
+
+/* ── Beauty pass (version 25): court picker, press feedback, panel entrance ── */
+.kr-duel-court-tile {
+  position: relative;
+  gap: 4px;
+  padding: 6px 6px 8px;
+  border-radius: 16px;
+  border: 1px solid rgb(255 255 255 / .12);
+  background: linear-gradient(180deg, rgb(255 255 255 / .07), rgb(255 255 255 / .02)), rgb(var(--bg) / var(--kr-a-40));
+  transition: transform 100ms ease-out, box-shadow 200ms ease-out, border-color 200ms ease-out;
+}
+.kr-duel-court-tile canvas { border-radius: 11px; }
+.kr-duel-court-tile .kr-duel-tile-name { font-size: .86rem; font-weight: 800; letter-spacing: -0.005em; }
+.kr-duel-court-tile .kr-duel-tile-sub { font-size: .72rem; line-height: 1.25; opacity: .8; text-align: center; }
+.kr-duel-court-tile.kr-duel-tile--on {
+  border-color: var(--court-glow, rgb(var(--accent-warm)));
+  box-shadow: 0 0 0 2px var(--court-glow, rgb(var(--accent-warm))), 0 0 22px -2px var(--court-glow, rgb(var(--accent-warm)));
+}
+.kr-duel-court-tile.kr-duel-tile--on canvas { animation: none; }
+.kr-duel-tile--locked { opacity: .78; }
+.kr-duel-tile--locked .kr-duel-tile-name { opacity: .75; }
+.kr-duel-tile-lock {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: .8rem;
+  background: rgb(10 14 32 / .72);
+  box-shadow: 0 2px 6px rgb(0 0 0 / .35);
+}
+
+/* Feedback on press, not on release. */
+.kr-btn:active,
+.kr-duel-tile:not(:disabled):active,
+.kr-duel-chip:active { transform: scale(0.97); transition: transform 100ms ease-out; }
+.kr-btn--primary:active { transform: translateY(3px) scale(0.97); }
+
+/* A panel that appears arrives as a material: a little scale with the fade. */
+.kr-duel-panel--enter { animation: kr-duel-panel-in 220ms ease-out both; }
+.kr-duel-panel--enter .kr-duel-card { animation: kr-duel-card-in 280ms cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes kr-duel-panel-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kr-duel-card-in { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+
+/* Headings: tighter tracking as they grow, calmer leading on body copy. */
+.kr-duel-name { letter-spacing: -0.02em; }
+.kr-duel-splash-title, .kr-duel-vs-mid { letter-spacing: -0.02em; line-height: 1.05; }
+.kr-duel-card p { line-height: 1.45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kr-duel-panel--enter, .kr-duel-panel--enter .kr-duel-card { animation: kr-duel-panel-in 200ms ease both; }
+  .kr-btn:active, .kr-duel-tile:not(:disabled):active, .kr-duel-chip:active, .kr-btn--primary:active { transform: none; }
+  .kr-duel-court-tile { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .kr-duel-panel { background: rgb(var(--court-bg)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .kr-duel-card { background: rgb(var(--surface)); }
+}
+@media (prefers-contrast: more) {
+  .kr-duel-card { background: rgb(var(--surface)); border: 2px solid rgb(var(--text-strong)); }
+  .kr-duel-court-tile { border-color: rgb(var(--text-strong) / .6); }
+  .kr-duel-court-hero figcaption { background: rgb(10 14 32); }
+}

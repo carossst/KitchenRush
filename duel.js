@@ -42,14 +42,20 @@
       pal: { jerseyA: "#ffd66e", jerseyB: "#b8860b", shorts: "#1a1a1a", hair: "#101018", band: "#ff3b3b", paddle: "#ff3b3b", trim: "#ff3b3b" } }
   ];
   // Courts ("levels" you can also pick from the menu). `unlock` = opponent index you must have reached.
-  var VENUE_ORDER = ["park", "beach", "rooftop"];
-  var AUTO = ["park", "park", "beach", "rooftop", "park", "rooftop", "rooftop"];   // venue per ladder step (same length as LADDER)
+  var VENUE_ORDER = ["park", "beach", "rooftop", "garden"];
+  var AUTO = ["park", "park", "beach", "rooftop", "park", "garden", "garden"];   // venue per ladder step (same length as LADDER)
+  // Each court has its own surface colors (the kitchen always stays the warm zone) and its own ground and lights.
+  // Everything except the fireflies is painted once into a cached image, so a richer court costs nothing per frame.
   var VENUES = {
-    park:    { unlock: 0, sky: ["#2f8cff", "#aee4ff"], glow: [0.82, 0.25, "255,240,170", 0.5], clouds: true, scene: "park", stand: ["#24407a", "#16264f"], crowd: ["#ff5d8f", "#ffd60a", "#3fd0ff", "#ffffff", "#9bffb0", "#ff8a3d", "#c9a6ff"], ground: ["#2fa862", "#37b36b"], board: ["#0e1b3d", "#ffd60a"] },
-    beach:   { unlock: 0, sky: ["#ff8a5c", "#ffe0a8"], glow: [0.5, 0.62, "255,214,140", 0.7], scene: "sea", stand: ["#7a4b2a", "#5a361d"], crowd: ["#ffffff", "#ffcf6b", "#ff6b6b", "#2ec4b6", "#ffe8b0"], ground: ["#dcbc78", "#e6c98a"], board: ["#2a1a10", "#ffcf6b"] },
-    rooftop: { unlock: 3, sky: ["#3a1c71", "#ff9f68"], glow: [0.7, 0.8, "255,180,120", 0.6], scene: "skyline", stand: ["#1e1b3a", "#14122b"], crowd: ["#ffffff", "#ff9f68", "#c9a6ff", "#ff7a9c"], ground: ["#6b6f80", "#737788"], board: ["#14122b", "#ff7a9c"] },
+    park:    { unlock: 0, sky: ["#2f8cff", "#aee4ff"], glow: [0.82, 0.25, "255,240,170", 0.5], clouds: true, scene: "park", stand: ["#24407a", "#16264f"], crowd: ["#ff5d8f", "#ffd60a", "#3fd0ff", "#ffffff", "#9bffb0", "#ff8a3d", "#c9a6ff"], ground: ["#2fa862", "#3cba70"], floor: "grass", board: ["#0e1b3d", "#ffd60a"],
+      court: { apron: "#1f7fd1", court: "#2f6fed", kitN: "#ff7a45", kitF: "#ff8d5c", line: "#ffffff", rim: "" }, bloom: ["#ffffff", "#ffd60a", "#ff8fb1"] },
+    beach:   { unlock: 0, sky: ["#ff7e5f", "#ffd8a0"], glow: [0.62, 0.62, "255,214,140", 0.75], scene: "sea", stand: ["#7a4b2a", "#5a361d"], crowd: ["#ffffff", "#ffcf6b", "#ff6b6b", "#2ec4b6", "#ffe8b0"], ground: ["#e2c286", "#ecd29a"], floor: "sand", board: ["#2a1a10", "#ffcf6b"],
+      court: { apron: "#1b8aa6", court: "#14a9b5", kitN: "#ff7f66", kitF: "#ff957e", line: "#fffaf0", rim: "" }, lights: "#ffe2a8" },
+    rooftop: { unlock: 3, sky: ["#24124f", "#ff9268"], glow: [0.7, 0.85, "255,170,120", 0.6], scene: "skyline", stand: ["#1e1b3a", "#14122b"], crowd: ["#ffffff", "#ff9f68", "#c9a6ff", "#ff7a9c"], ground: ["#2c2a45", "#34314f"], floor: "deck", board: ["#14122b", "#ff7a9c"],
+      court: { apron: "#2a2470", court: "#5b47d8", kitN: "#ff5c9e", kitF: "#ff76ae", line: "#ffffff", rim: "255,92,190" }, lights: "#ffd38a" },
+    garden:  { unlock: 5, sky: ["#070b2e", "#3a2a7c"], glow: [0.24, 0.3, "200,220,255", 0.35], stars: true, aurora: true, moon: true, scene: "garden", stand: ["#1c2a4a", "#121b33"], crowd: ["#c9f7ff", "#ffe9a8", "#c9a6ff", "#9bffd9", "#ffffff"], ground: ["#16332f", "#1b3b36"], floor: "moss", board: ["#0d1630", "#9bffd9"],
+      court: { apron: "#123f46", court: "#168a7d", kitN: "#e9a23b", kitF: "#f2b552", line: "#f6fff9", rim: "120,255,214" }, lights: "#fff1b0", bloom: ["#9bffd9", "#c9a6ff", "#ffe9a8"], fireflies: true }
   };
-  var COURT_COLORS = { apron: "#1f7fd1", court: "#2f6fed", kitN: "#ff7a45", kitF: "#ff8d5c", line: "#ffffff" };
   function hasVenue(id) { return Object.prototype.hasOwnProperty.call(VENUES, id); }
   // The cast: 6 characters, identical in both editions (same stats, same super power, same unlock order and price).
   // Only the display name (and, where it matters, the drawn look) depends on the language. Soft currency only.
@@ -460,7 +466,7 @@
       '<button class="kr-btn kr-btn--ghost" data-duel="exit">' + esc(t.home || "Back to menu") + '</button>' +
       '<button class="kr-btn kr-btn--ghost kr-duel-lang" data-duel="lang" lang="' + (this.lang === "fr" ? "en" : "fr") + '">' + (this.lang === "fr" ? "English" : "Français") + '</button>' +
       '</div>';
-    this.panelEl.classList.add("kr-duel-panel--on");
+    this._panelOn();
     this.scoreEl.textContent = "";
     this._setupActors();
     this._drawPortrait();
@@ -518,7 +524,7 @@
     this._clearScreenTimers();
     this.phase = "menu";
     this.panelEl.innerHTML = '<div class="kr-duel-card kr-duel-training">' + html + '</div>';
-    this.panelEl.classList.add("kr-duel-panel--on");
+    this._panelOn();
     this.scoreEl.textContent = "";
     var target = focusAction && this.panelEl.querySelector('[data-duel="' + focusAction + '"]:enabled');
     (target || this.panelEl.querySelector("h2")).focus();
@@ -982,7 +988,7 @@
       (this.matchSetup && sv.shopPower ? this._powerLine() : '') +
       '<button class="kr-btn kr-btn--primary kr-duel-go" data-duel="selok"' + (this.matchSetup && !equipped ? ' disabled' : '') + '>' + esc(this.matchSetup ? (t.setupNextCourt || "Choose court") : (t.selectOk || "Continue")) + '</button>' +
       (this.matchSetup ? '<button class="kr-btn kr-btn--ghost" data-duel="setup-cancel">' + esc(t.home || "Back to menu") + '</button>' : '') + '</div>';
-    this.panelEl.classList.add("kr-duel-panel--on");
+    this._panelOn();
     this.scoreEl.textContent = "";
     this._setupActors();
     this._paintPortraits();
@@ -992,15 +998,28 @@
     if (target) try { target.focus({ preventScroll: true }); } catch (_) { }
   };
 
+  // Show the panel. Only a panel that was hidden gets the short "materialize" entrance, so
+  // re-rendering inside an open panel (a tab, a tile) never flashes.
+  Duel.prototype._panelOn = function () {
+    var el = this.panelEl;
+    if (!el.classList.contains("kr-duel-panel--on")) {
+      el.classList.add("kr-duel-panel--enter");
+      clearTimeout(this._enterTimer);
+      this._enterTimer = setTimeout(function () { el.classList.remove("kr-duel-panel--enter"); }, 320);
+    }
+    el.classList.add("kr-duel-panel--on");
+  };
+
   Duel.prototype._showCourtSelect = function (focusAction) {
-    var t = this.t, self = this, names = t.venues || {}, selected = this.previewVenue;
+    var t = this.t, self = this, names = t.venues || {}, moods = t.venueMoods || {}, selected = this.previewVenue;
     var cards = VENUE_ORDER.map(function (id) {
       var locked = self.stage < VENUES[id].unlock;
-      var name = names[id] || id;
-      var note = locked ? (t.venueLocked || "Reach opponent {n} to unlock").replace("{n}", VENUES[id].unlock + 1) : "";
-      return '<button class="kr-duel-tile' + (selected === id ? ' kr-duel-tile--on' : '') +
-        '" data-duel="court-' + id + '" aria-pressed="' + (selected === id) + '"' + (locked ? ' disabled' : '') + '>' +
+      var name = names[id] || id, C = VENUES[id].court;
+      var note = locked ? (t.venueLocked || "Reach opponent {n} to unlock").replace("{n}", VENUES[id].unlock + 1) : (moods[id] || "");
+      return '<button class="kr-duel-tile kr-duel-court-tile' + (selected === id ? ' kr-duel-tile--on' : '') + (locked ? ' kr-duel-tile--locked' : '') +
+        '" style="--court-glow:' + (C.rim ? "rgb(" + C.rim + ")" : C.kitN) + '" data-duel="court-' + id + '" aria-pressed="' + (selected === id) + '"' + (locked ? ' disabled' : '') + '>' +
         '<canvas width="144" height="96" aria-hidden="true" data-court-preview="' + id + '"></canvas>' +
+        (locked ? '<span class="kr-duel-tile-lock" aria-hidden="true">\uD83D\uDD12</span>' : '') +
         '<span class="kr-duel-tile-name">' + esc(name) + '</span>' +
         (note ? '<span class="kr-duel-tile-sub">' + esc(note) + '</span>' : '') + '</button>';
     }).join("");
@@ -1008,25 +1027,35 @@
       '<div class="kr-duel-card kr-duel-select">' + this._setupSteps(1) +
       '<h2 class="kr-duel-name" tabindex="-1">' + esc(t.setupCourtTitle || "Choose a court") + '</h2>' +
       '<figure class="kr-duel-court-hero"><canvas width="480" height="240" aria-hidden="true" data-court-preview="' + selected + '"></canvas>' +
-      '<figcaption>' + esc(names[selected] || selected) + '</figcaption></figure>' +
+      '<figcaption><strong>' + esc(names[selected] || selected) + '</strong>' + (moods[selected] ? '<span>' + esc(moods[selected]) + '</span>' : '') + '</figcaption></figure>' +
       '<div class="kr-duel-roster kr-duel-court-roster" role="group" aria-label="' + esc(t.venueLabel || "Court") + '">' + cards + '</div>' +
       '<button class="kr-btn kr-btn--primary" data-duel="court-ok">' + esc(t.setupNextMatch || "See the matchup") + '</button>' +
       '<button class="kr-btn kr-btn--ghost" data-duel="setup-back">' + esc(t.setupBackPlayer || "Back to player selection") + '</button></div>';
     if (!focusAction) this.panelEl.scrollTop = 0;
-    var previews = {};
     this.panelEl.querySelectorAll("[data-court-preview]").forEach(function (canvas) {
-      var id = canvas.getAttribute("data-court-preview");
-      var preview = previews[id] || (previews[id] = self._drawBackground(id));
-      var g = canvas.getContext("2d");
-      if (!g) return;
-      var ratio = Math.max(canvas.width / preview.width, canvas.height / preview.height);
-      var width = preview.width * ratio, height = preview.height * ratio;
-      var backdrop = self._project(0, CL + 16, 0).y / self.H;
-      var offset = clamp(canvas.height * 0.53 - backdrop * height, canvas.height - height, 0);
-      g.drawImage(preview, (canvas.width - width) / 2, offset, width, height);
+      self._paintCourtPreview(canvas, canvas.getAttribute("data-court-preview"));
     });
     var target = focusAction && this.panelEl.querySelector('[data-duel="' + focusAction + '"]');
     (target || this.panelEl.querySelector("h2")).focus();
+  };
+
+  // A court preview: the same painter as the match, with a landscape camera so the scenery shows,
+  // then restored. Previews are cached per size, so the picker stays cheap.
+  Duel.prototype._paintCourtPreview = function (canvas, id) {
+    var g = canvas.getContext && canvas.getContext("2d");
+    if (!g || !hasVenue(id)) return;
+    this._previewCache = this._previewCache || {};
+    var key = id + ":" + canvas.width + "x" + canvas.height, img = this._previewCache[key];
+    if (!img) {
+      var keep = { W: this.W, H: this.H, dpr: this.dpr, cam: this.cam, fit: this.fit, netScreenY: this.netScreenY, farScreenY: this.farScreenY };
+      // Room above the court for the sky and scenery; the near baseline may run off the bottom edge.
+      this._layout(canvas.width, canvas.height, 1, [canvas.height * 0.36, -canvas.height * 0.18]);
+      img = this._previewCache[key] = this._drawBackground(id);
+      this._drawNet(img.getContext("2d"));
+      for (var k in keep) this[k] = keep[k];
+    }
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(img, 0, 0, canvas.width, canvas.height);
   };
 
   // "VS" screen before every match; a tap, Enter or Space skips it, otherwise it moves on by itself.
@@ -1043,7 +1072,7 @@
       '<span class="kr-duel-vs-side kr-duel-vs-side--r"><canvas width="150" height="168" aria-hidden="true" data-opp="1"></canvas><strong>' + esc(opp.name) + '</strong></span>' +
       '<span class="kr-duel-vs-foot">' + esc(court) + '</span>' +
       '<span class="kr-btn kr-btn--primary kr-duel-vs-action">' + esc(t.start || "Start match") + '</span></button></div>';
-    this.panelEl.classList.add("kr-duel-panel--on");
+    this._panelOn();
     this._setupActors();
     this._paintPortraits();
     this._sound("milestone");
@@ -1084,7 +1113,7 @@
       '<button class="kr-btn ' + (daily && !canShare ? 'kr-btn--primary' : 'kr-btn--ghost') + '" data-duel="splash-go">' +
       esc(t.resultMenu || "Duel menu") + '</button>' +
       '<canvas class="kr-duel-result-portrait" width="120" height="132" aria-hidden="true" data-portrait="' + me.id + '"></canvas></div>';
-    this.panelEl.classList.add("kr-duel-panel--on");
+    this._panelOn();
     this._paintPortraits();
     if (won) this._animatePose(this.panelEl.querySelector(".kr-duel-result-portrait"), me);
     this._announce(title);
@@ -1254,7 +1283,7 @@
       '<button class="kr-btn kr-btn--primary" data-duel="unpause">' + esc(t.pauseResume || "Resume") + '</button>' +
       '<button class="kr-btn kr-btn--ghost" data-duel="quit-match">' + esc(t.pauseQuit || "Quit match") + '</button>' +
       '</div>';
-    this.panelEl.classList.add("kr-duel-panel--on");
+    this._panelOn();
     var go = this.panelEl.querySelector('[data-duel="unpause"]');
     try { go.focus({ preventScroll: true }); } catch (_) { }
   };
@@ -1920,20 +1949,25 @@
   // ───────────────────────── Camera ─────────────────────────
   Duel.prototype._resize = function () {
     var W = this.root.clientWidth, H = this.root.clientHeight, dpr = clamp(window.devicePixelRatio || 1, 1, 2);
-    this.W = W; this.H = H; this.dpr = dpr;
     this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr);
+    this._layout(W, H, dpr);
+    this._bg = null;
+  };
+
+  // Camera and fit for a W x H view (the match canvas, or a court preview).
+  Duel.prototype._layout = function (W, H, dpr, margins) {
+    this.W = W; this.H = H; this.dpr = dpr;
     var portrait = H / W > 1.25, pitch = (portrait ? 59 : 34) * Math.PI / 180, dist = portrait ? 78 : 70;
     this.cam = { sin: Math.sin(pitch), cos: Math.cos(pitch), y: -Math.cos(pitch) * dist, z: Math.sin(pitch) * dist };
     this.fit = { s: 1, ox: 0, oy: 0 };
     var pts = [[-CW - 1.3, -CL - 3.5, 0], [CW + 1.3, -CL - 3.5, 0], [-CW - 1.3, CL + 2, 0], [CW + 1.3, CL + 2, 0], [0, CL, 8]];
     var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (var i = 0; i < pts.length; i++) { var p = this._project(pts[i][0], pts[i][1], pts[i][2]); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
-    var top = 64, bottom = portrait ? 24 : 12;
+    var top = margins ? margins[0] : 64, bottom = margins ? margins[1] : (portrait ? 24 : 12);
     var s = Math.min(W / (x1 - x0), (H - top - bottom) / (y1 - y0));
     this.fit = { s: s, ox: W / 2 - (x0 + x1) / 2 * s, oy: top + ((H - top - bottom) - (y1 - y0) * s) / 2 - y0 * s };
     this.netScreenY = this._project(0, 0, 0).y;
     this.farScreenY = this._project(0, CL, 0).y;
-    this._bg = null;
   };
 
   Duel.prototype._project = function (x, y, z) {
@@ -1965,7 +1999,7 @@
     VENUE_ORDER.forEach(function (id) {
       var V = VENUES[id], locked = self.stage < V.unlock;
       chips += chip(id, names[id] || id, locked, locked ? (t.venueLocked || "Reach opponent {n} to unlock").replace("{n}", V.unlock + 1) : "", sel === id,
-        '<i class="kr-duel-swatch" style="background:linear-gradient(135deg,' + V.sky[0] + "," + V.ground[0] + ')"></i>');
+        '<i class="kr-duel-swatch" style="background:linear-gradient(135deg,' + V.sky[0] + " 0 35%," + V.court.court + " 35% 70%," + V.court.kitN + ' 70%)"></i>');
     });
     return '<div class="kr-duel-venues" role="group" aria-label="' + esc(t.venueLabel || "Court") + '">' + chips + "</div>" +
       '<p class="kr-muted kr-duel-venuenow">' + esc(this.venueMsg || (t.venueNow || "Playing at: {name}").replace("{name}", names[cur] || cur)) + "</p>";
@@ -1990,6 +2024,29 @@
         }
         x += width + 3;
       }
+      return;
+    }
+
+    if (V.scene === "garden") {
+      // Night hills, round trees with tiny lights, and a pale mist on the horizon.
+      g.fillStyle = "#132a45";
+      g.beginPath(); g.ellipse(W * 0.2, horizon + size * 0.08, W * 0.5, size * 0.2, 0, 0, Math.PI * 2); g.ellipse(W * 0.85, horizon + size * 0.1, W * 0.45, size * 0.24, 0, 0, Math.PI * 2); g.fill();
+      [0.06, 0.2, 0.34, 0.66, 0.8, 0.95].forEach(function (fraction, index) {
+        var tx = W * fraction, th = size * (index % 2 ? 0.17 : 0.24), base = horizon + th * 0.06;
+        g.strokeStyle = "#1a1f3a"; g.lineCap = "round"; g.lineWidth = th * 0.07;
+        g.beginPath(); g.moveTo(tx, base); g.lineTo(tx, base - th * 0.7); g.stroke();
+        g.fillStyle = index % 2 ? "#1d4a5a" : "#245a63";
+        g.beginPath(); g.arc(tx, base - th * 0.78, th * 0.34, 0, Math.PI * 2); g.fill();
+        for (var l = 0; l < 6; l++) {
+          var lx = tx + (rnd() - 0.5) * th * 0.5, ly = base - th * 0.78 + (rnd() - 0.5) * th * 0.45;
+          var lg = g.createRadialGradient(lx, ly, 0, lx, ly, th * 0.07);
+          lg.addColorStop(0, "rgba(255,241,176,0.95)"); lg.addColorStop(1, "rgba(255,241,176,0)");
+          g.fillStyle = lg; g.beginPath(); g.arc(lx, ly, th * 0.07, 0, Math.PI * 2); g.fill();
+        }
+      });
+      var mist = g.createLinearGradient(0, horizon - size * 0.08, 0, horizon + size * 0.04);
+      mist.addColorStop(0, "rgba(160,190,255,0)"); mist.addColorStop(1, "rgba(160,190,255,0.22)");
+      g.fillStyle = mist; g.fillRect(0, horizon - size * 0.08, W, size * 0.12);
       return;
     }
 
@@ -2051,20 +2108,46 @@
 
   Duel.prototype._drawBackground = function (previewId) {
     var id = previewId || this._venueId(), V = VENUES[id] || VENUES.park, W = this.W, H = this.H, dpr = this.dpr;
+    var C = V.court;
     var c = document.createElement("canvas"); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     var g = c.getContext("2d"); g.scale(dpr, dpr);
-    var horizon = this._project(0, CL + 16, 0).y, i;
+    var horizon = this._project(0, CL + 16, 0).y, i, self = this;
     var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-    // Sky (or the wall, in the gym)
+    // Sky
     var sky = g.createLinearGradient(0, 0, 0, Math.max(60, horizon));
     sky.addColorStop(0, V.sky[0]); sky.addColorStop(1, V.sky[1]);
     g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    if (V.stars) {
+      for (i = 0; i < 90; i++) {
+        var sr = rnd() < 0.12 ? 1.6 : 0.9;
+        g.globalAlpha = 0.35 + rnd() * 0.65; g.fillStyle = rnd() < 0.2 ? "#ffe9a8" : "#ffffff";
+        g.beginPath(); g.arc(rnd() * W, rnd() * horizon * 0.95, sr, 0, 7); g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+    if (V.aurora) {
+      // Soft ribbons of light: two curved bands, painted once.
+      [["120,255,214", 0.34, 0.30], ["201,166,255", 0.24, 0.52]].forEach(function (band, k) {
+        var y0 = horizon * band[2], amp = horizon * 0.10;
+        var ag = g.createLinearGradient(0, y0 - amp * 2, 0, y0 + amp * 2);
+        ag.addColorStop(0, "rgba(" + band[0] + ",0)"); ag.addColorStop(0.5, "rgba(" + band[0] + "," + band[1] + ")"); ag.addColorStop(1, "rgba(" + band[0] + ",0)");
+        g.fillStyle = ag; g.beginPath(); g.moveTo(0, y0 + amp);
+        g.bezierCurveTo(W * 0.3, y0 - amp * (2 - k), W * 0.62, y0 + amp * 1.6, W, y0 - amp * 0.6);
+        g.lineTo(W, y0 + amp * 1.4); g.bezierCurveTo(W * 0.62, y0 + amp * 3, W * 0.3, y0 + amp * 0.2, 0, y0 + amp * 2.6); g.closePath(); g.fill();
+      });
+    }
     if (V.glow) {
       var gx = W * V.glow[0], gy = horizon * V.glow[1], gl = g.createRadialGradient(gx, gy, 4, gx, gy, W * V.glow[3]);
       gl.addColorStop(0, "rgba(" + V.glow[2] + ",0.95)"); gl.addColorStop(0.12, "rgba(" + V.glow[2] + ",0.5)"); gl.addColorStop(1, "rgba(" + V.glow[2] + ",0)");
       g.fillStyle = gl; g.fillRect(0, 0, W, horizon + 10);
     }
-    if (V.stars) { g.fillStyle = "#ffffff"; for (i = 0; i < 60; i++) { g.globalAlpha = 0.3 + rnd() * 0.7; g.fillRect(rnd() * W, rnd() * horizon * 0.9, 1.4, 1.4); } g.globalAlpha = 1; }
+    if (V.moon) {
+      var mx = W * V.glow[0], my = horizon * V.glow[1], mr = Math.max(7, Math.min(W, H) * 0.035);
+      var mg = g.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
+      mg.addColorStop(0, "#fffdf0"); mg.addColorStop(1, "#e9e1c4");
+      g.fillStyle = mg; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill();
+      g.fillStyle = "rgba(190,180,150,0.35)"; g.beginPath(); g.arc(mx + mr * 0.3, my + mr * 0.15, mr * 0.22, 0, 7); g.arc(mx - mr * 0.25, my - mr * 0.3, mr * 0.14, 0, 7); g.fill();
+    }
     if (V.clouds) {
       g.fillStyle = "rgba(255,255,255,0.85)";
       [[0.18, 0.3, 1], [0.55, 0.16, 0.7], [0.36, 0.55, 0.55]].forEach(function (cl) {
@@ -2083,35 +2166,145 @@
       g.fillStyle = cols[Math.floor(rnd() * cols.length)];
       g.beginPath(); g.arc(x + (r % 2) * dot * 1.3, st0.y - sh + dot * 2 + r * (sh - dot * 3) / rows + rnd() * 2, dot, 0, 7); g.fill();
     }
-    // Ground (striped), wide enough to cover the screen edges
-    for (i = 0; i < 14; i++) { var ya = -CL - 14 + i * 5; this._quad(g, -90, ya, 90, ya + 5, V.ground[i % 2]); }
+    // Ground: a soft gradient with gentle stripes, then a texture that says grass, sand, deck or moss.
+    this._quad(g, -90, -CL - 14, 90, CL + 12, V.ground[0]);
+    for (i = 0; i < 14; i++) { var ya = -CL - 14 + i * 5; if (i % 2) this._quad(g, -90, ya, 90, ya + 5, V.ground[1]); }
+    this._floorTexture(g, V, rnd);
     // Sponsor boards
     var bd0 = this._project(-CW - 9, CL + 7, 0), bd1 = this._project(CW + 9, CL + 7, 0), bh = Math.max(12, 2.6 * bd0.s);
     g.fillStyle = V.board[0]; g.fillRect(bd0.x, bd0.y - bh, bd1.x - bd0.x, bh);
     g.fillStyle = V.board[1]; g.font = "800 " + Math.round(bh * 0.62) + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     var name = String(this.opts.appName || "KITCHEN RUSH").toUpperCase();
-    for (var bi = -1; bi <= 1; bi++) g.fillText(name, W / 2 + bi * (bd1.x - bd0.x) / 3, bd0.y - bh / 2);
-    // Court apron + playing surface
-    this._quad(g, -CW - 3, -CL - 4.5, CW + 3, CL + 4.5, COURT_COLORS.apron);
-    this._quad(g, -CW, -CL, CW, CL, COURT_COLORS.court);
-    this._quad(g, -CW, -KIT, CW, 0, COURT_COLORS.kitN);
-    this._quad(g, -CW, 0, CW, KIT, COURT_COLORS.kitF);
-    // Soft light falloff toward the far end
+    var reps = g.measureText(name).width * 3.3 < bd1.x - bd0.x ? 1 : 0;   // three names when they fit, one otherwise
+    for (var bi = -reps; bi <= reps; bi++) g.fillText(name, W / 2 + bi * (bd1.x - bd0.x) / 3, bd0.y - bh / 2);
+    if (V.lights) this._fairyLights(g, V, st0, st1, sh);
+    // Court apron + playing surface (each court has its own colors; the kitchen stays the warm zone)
+    if (C.rim) {
+      // A soft halo around the court at night.
+      g.save(); g.shadowColor = "rgba(" + C.rim + ",0.85)"; g.shadowBlur = Math.max(10, Math.min(W, H) * 0.05);
+      this._quad(g, -CW - 3, -CL - 4.5, CW + 3, CL + 4.5, C.apron); g.restore();
+    }
+    this._quad(g, -CW - 3, -CL - 4.5, CW + 3, CL + 4.5, C.apron);
+    this._quad(g, -CW, -CL, CW, CL, C.court);
+    this._quad(g, -CW, -KIT, CW, 0, C.kitN);
+    this._quad(g, -CW, 0, CW, KIT, C.kitF);
+    // Fine grain on the surface, so it reads as a real court and not a flat shape.
+    g.save(); this._quad(g, -CW - 3, -CL - 4.5, CW + 3, CL + 4.5, "rgba(0,0,0,0)"); g.clip();
+    for (i = 0; i < 260; i++) {
+      var gp = this._project(-CW - 3 + rnd() * (2 * CW + 6), -CL - 4.5 + rnd() * (2 * CL + 9), 0);
+      g.fillStyle = rnd() < 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,40,0.07)";
+      g.fillRect(gp.x, gp.y, Math.max(1, gp.s * 0.18), Math.max(1, gp.s * 0.12));
+    }
+    g.restore();
+    // Light falloff toward the far end, plus a pool of light on the near half.
     var a = this._project(0, -CL, 0), b = this._project(0, CL, 0);
     var sheen = g.createLinearGradient(0, b.y, 0, a.y);
     sheen.addColorStop(0, "rgba(10,20,60,0.22)"); sheen.addColorStop(0.5, "rgba(255,255,255,0)"); sheen.addColorStop(1, "rgba(255,255,255,0.10)");
     this._quad(g, -CW - 3, -CL - 4.5, CW + 3, CL + 4.5, sheen);
     // Lines
-    g.strokeStyle = COURT_COLORS.line; g.lineCap = "round";
+    g.strokeStyle = C.line; g.lineCap = "round";
     var L = 0.28;
     this._line(g, -CW, -CL, CW, -CL, L); this._line(g, -CW, CL, CW, CL, L);
     this._line(g, -CW, -CL, -CW, CL, L); this._line(g, CW, -CL, CW, CL, L);
     this._line(g, -CW, -KIT, CW, -KIT, L); this._line(g, -CW, KIT, CW, KIT, L);
     this._line(g, 0, -CL, 0, -KIT, L); this._line(g, 0, KIT, 0, CL, L);
+    // Night courts: small lights along the apron edges, visible even in portrait where the scenery is off screen.
+    if (C.rim) {
+      for (var ly = -CL - 4; ly <= CL + 4; ly += 2.6) [-1, 1].forEach(function (sd) {
+        var lp = self._project(sd * (CW + 2.6), ly, 0), lr = Math.max(1.2, lp.s * 0.13);
+        var lg = g.createRadialGradient(lp.x, lp.y, 0, lp.x, lp.y, lr * 5);
+        lg.addColorStop(0, "rgba(" + C.rim + ",0.55)"); lg.addColorStop(1, "rgba(" + C.rim + ",0)");
+        g.fillStyle = lg; g.beginPath(); g.arc(lp.x, lp.y, lr * 5, 0, 7); g.fill();
+        g.fillStyle = "#fffdf2"; g.beginPath(); g.arc(lp.x, lp.y, lr, 0, 7); g.fill();
+      });
+    }
     // Keep the kitchen zone readable through its court markings only; no large word on the surface.
+    // A light vignette pulls the eye to the court.
+    var vg = g.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.35, W / 2, H * 0.55, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(5,8,30,0.28)");
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
     if (previewId) return c;
     this._bgVenue = id;
     this._bg = c;
+  };
+
+  // Ground texture beside the court: mown grass with flowers, sand with shells, deck planks, or glowing moss flowers.
+  Duel.prototype._floorTexture = function (g, V, rnd) {
+    var i, p, side, x, y;
+    var spot = function (lo) { side = rnd() < 0.5 ? -1 : 1; x = side * (CW + lo + rnd() * 26); y = -CL - 10 + rnd() * (2 * CL + 15); return x; };
+    if (V.floor === "sand") {
+      for (i = 0; i < 520; i++) { p = this._project(-60 + rnd() * 120, -CL - 12 + rnd() * (2 * CL + 19), 0); g.fillStyle = rnd() < 0.5 ? "rgba(255,248,225,0.55)" : "rgba(150,110,60,0.25)"; g.fillRect(p.x, p.y, Math.max(1, p.s * 0.14), Math.max(1, p.s * 0.1)); }
+      for (i = 0; i < 14; i++) { spot(5); p = this._project(x, y, 0); g.fillStyle = rnd() < 0.5 ? "#fff3e0" : "#ffc9b5"; g.beginPath(); g.ellipse(p.x, p.y, p.s * 0.5, p.s * 0.32, 0, 0, 7); g.fill(); }
+      return;
+    }
+    if (V.floor === "deck") {
+      g.strokeStyle = "rgba(0,0,0,0.25)"; g.lineWidth = 1;
+      for (i = -60; i <= 60; i += 3) { var d0 = this._project(i, -CL - 14, 0), d1 = this._project(i, CL + 8, 0); g.beginPath(); g.moveTo(d0.x, d0.y); g.lineTo(d1.x, d1.y); g.stroke(); }
+      // Planters with small lights at the court corners.
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (k) {
+        var q = this._project(k[0] * (CW + 6), k[1] * (CL + 1), 0), w = q.s * 2.4;
+        g.fillStyle = "#3b2a4f"; g.fillRect(q.x - w / 2, q.y - w * 0.45, w, w * 0.45);
+        g.fillStyle = "#2f8a5f"; g.beginPath(); g.arc(q.x, q.y - w * 0.5, w * 0.45, Math.PI, 0); g.fill();
+      }, this);
+      return;
+    }
+    var blooms = V.bloom || ["#ffffff"], glowing = V.floor === "moss";
+    if (V.floor === "grass") {
+      for (i = 0; i < 380; i++) { p = this._project(-70 + rnd() * 140, -CL - 12 + rnd() * (2 * CL + 19), 0); g.fillStyle = rnd() < 0.5 ? "rgba(255,255,255,0.07)" : "rgba(0,60,20,0.12)"; g.fillRect(p.x, p.y, Math.max(1, p.s * 0.1), Math.max(1.5, p.s * 0.28)); }
+    } else {
+      for (i = 0; i < 300; i++) { p = this._project(-70 + rnd() * 140, -CL - 12 + rnd() * (2 * CL + 19), 0); g.fillStyle = rnd() < 0.5 ? "rgba(120,255,214,0.06)" : "rgba(0,0,0,0.15)"; g.fillRect(p.x, p.y, Math.max(1, p.s * 0.14), Math.max(1, p.s * 0.14)); }
+    }
+    // Little flowers in clusters beside the court (they glow in the enchanted garden).
+    for (i = 0; i < 22; i++) {
+      spot(4.5);
+      for (var f = 0; f < 4; f++) {
+        p = this._project(x + (rnd() - 0.5) * 2.4, y + (rnd() - 0.5) * 2.4, 0);
+        var fr = Math.max(1.4, p.s * 0.22), col = blooms[Math.floor(rnd() * blooms.length)];
+        if (glowing) {
+          var hg = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, fr * 4);
+          hg.addColorStop(0, col); hg.addColorStop(1, "rgba(0,0,0,0)");
+          g.globalAlpha = 0.45; g.fillStyle = hg; g.beginPath(); g.arc(p.x, p.y, fr * 4, 0, 7); g.fill(); g.globalAlpha = 1;
+        }
+        g.fillStyle = col; g.beginPath(); g.arc(p.x, p.y, fr, 0, 7); g.fill();
+      }
+    }
+  };
+
+  // A garland of warm bulbs draped along the top of the grandstand.
+  Duel.prototype._fairyLights = function (g, V, st0, st1, sh) {
+    var spans = 4, w = (st1.x - st0.x) / spans, bh = sh / 3, sag = Math.max(4, sh * 0.16), top = st0.y - sh - sag * 0.6, n = 9;
+    g.strokeStyle = "rgba(20,20,30,0.55)"; g.lineWidth = 1;
+    for (var s = 0; s < spans; s++) {
+      var x0 = st0.x + s * w;
+      g.beginPath(); g.moveTo(x0, top); g.quadraticCurveTo(x0 + w / 2, top + sag * 2, x0 + w, top); g.stroke();
+      for (var i = 1; i < n; i++) {
+        var t = i / n, x = x0 + w * t, y = top + sag * 2 * 2 * t * (1 - t), r = Math.max(1.3, bh * 0.12);
+        var hg = g.createRadialGradient(x, y, 0, x, y, r * 5);
+        hg.addColorStop(0, V.lights); hg.addColorStop(1, "rgba(255,220,150,0)");
+        g.globalAlpha = 0.55; g.fillStyle = hg; g.beginPath(); g.arc(x, y, r * 5, 0, 7); g.fill();
+        g.globalAlpha = 1; g.fillStyle = "#fffbe8"; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+      }
+    }
+  };
+
+  // The only moving part of the scenery: a few fireflies beside the court in the enchanted garden.
+  // They live in world space outside the sidelines and are mint, so they never look like the yellow ball.
+  Duel.prototype._drawAmbient = function (g, previewId) {
+    var V = VENUES[previewId || this._venueId()];
+    if (!V || !V.fireflies) return;
+    var t = reducedMotion() ? 0 : (this.now || 0);
+    for (var i = 0; i < 16; i++) {
+      var ph = i * 1.7, side = i % 2 ? 1 : -1;
+      var wx = side * (CW + 4.5 + ((i * 0.37) % 1) * 9 + Math.sin(t * 0.5 + ph) * 1.2);
+      var wy = -CL + ((i * 0.293 + 0.07) % 1) * (2 * CL + 6) + Math.cos(t * 0.4 + ph) * 1.5;
+      var p = this._project(wx, wy, 1.5 + ((i * 0.61) % 1) * 3 + Math.sin(t * 0.9 + ph) * 0.4);
+      if (p.x < -10 || p.x > this.W + 10) continue;
+      var a = 0.3 + 0.7 * Math.max(0, Math.sin(t * 1.3 + ph * 2)), r = Math.max(1.4, p.s * 0.16);
+      var hg = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 6);
+      hg.addColorStop(0, "rgba(150,255,220," + (0.5 * a).toFixed(2) + ")"); hg.addColorStop(1, "rgba(150,255,220,0)");
+      g.fillStyle = hg; g.beginPath(); g.arc(p.x, p.y, r * 6, 0, 7); g.fill();
+      g.fillStyle = "rgba(225,255,245," + a.toFixed(2) + ")"; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill();
+    }
   };
 
   Duel.prototype._drawNet = function (g) {
@@ -2463,6 +2656,7 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(this._bg, 0, 0);
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this._drawAmbient(g);
     g.save();
     // Screen shake is skipped when the system asks for reduced motion (the rest of the game already respects it).
     if (this.shakeUntil > this.now && !reducedMotion()) g.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7);

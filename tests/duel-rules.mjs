@@ -183,9 +183,9 @@ const results = await page.evaluate(() => {
     const at = (stage, sel) => { d.stage = stage; d.save.venue = sel; d.daily = null; return d._venueId(); };
     const r = [at(0, "auto"), at(2, "auto"), at(6, "auto"), at(7, "auto"), at(0, "rooftop"), at(5, "beach"), at(5, "constructor")];
     d.stage = 0; d.save.venue = "auto";
-    return eq(r, ["park", "beach", "rooftop", "park", "park", "beach", "rooftop"]);
+    return eq(r, ["park", "beach", "garden", "park", "park", "beach", "garden"]);
   });
-  t("every venue renders", () => { d.stage = 6; for (const id of ["park", "beach", "rooftop"]) { d.save.venue = id; d._bg = null; d._drawBackground(); if (d._bgVenue !== id) return "venue not applied: " + id; } d.stage = 0; d.save.venue = "auto"; d._bg = null; return true; });
+  t("every venue renders", () => { d.stage = 6; for (const id of ["park", "beach", "rooftop", "garden"]) { d.save.venue = id; d._bg = null; d._drawBackground(); if (d._bgVenue !== id) return "venue not applied: " + id; } d.stage = 0; d.save.venue = "auto"; d._bg = null; return true; });
   t("every capsule kind renders", () => { fresh(); for (const key of T.POWERS) { d.capsule = { x: 0, y: -12, kind: key, born: d.now - 2, until: d.now + 5 }; d._drawCapsule(d.ctx); } d.capsule = null; d.ball = ball({ hits: 8 }); d._drawRally(d.ctx); return true; });
   t("every power renders without errors", () => {
     fresh(); d.paused = true;
@@ -237,7 +237,7 @@ const results = await page.evaluate(() => {
     d._panelAction("selok"); d._panelAction("court-park"); d._panelAction("court-ok");
     const vs = [!!d.panelEl.querySelector(".kr-duel-versus"), d.phase, d.panelEl.querySelectorAll("canvas").length];
     d._panelAction("versus-go"); d.paused = true;
-    return eq([players, courts, back, d.save.venue, vs, d.panelEl.classList.contains("kr-duel-panel--on"), d.phase === "serve" || d.phase === "rally"], [6, 4, true, "park", [true, "menu", 2], false, true]);
+    return eq([players, courts, back, d.save.venue, vs, d.panelEl.classList.contains("kr-duel-panel--on"), d.phase === "serve" || d.phase === "rally"], [6, 5, true, "park", [true, "menu", 2], false, true]);
   });
   t("defeat offers immediate rematch and keeps the chosen player and court", () => {
     fresh(); d.daily = null; d.save.venue = "park"; d._lastFault = "out";
