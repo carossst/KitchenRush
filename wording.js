@@ -92,7 +92,7 @@
       copyCta: "Copy code",
       copyAgainCta: "Copy code again",
       tipNoRecover: "Keep this code safe. It can't be recovered.",
-      txtTitle: "Your Kitchen Rush activation code",
+      txtTitle: "Your Dink Duel activation code",
       txtSaveLine: "Tip: keep this code somewhere safe.",
       txtNoRecoverLine: "It can't be recovered from a server.",
 
@@ -153,7 +153,7 @@
       share: "Share",
       copied: "Copied!",
       copyFailed: "Copy failed",
-      shareText: "Kitchen Rush Daily Duel {date}: {you}\u2013{them} vs {name}",
+      shareText: "Dink Duel, Daily Duel {date}: {you}\u2013{them} vs {name}",
       powerNames: ["Reach", "Touch", "Power", "Precision", "Sprint", "Kitchen Pass"],
       powerDescs: ["Bigger reach for 10 s", "Longer slow motion for 10 s", "Harder shots, easier smashes for 10 s", "Shots land closer to your target for 10 s", "Move faster for 10 s", "Volleys in the Kitchen are legal for 10 s"],
       powerCharge: "Super: {name} {n}/{m}",
@@ -246,7 +246,7 @@
         sprint: "{name} ran to the trophy so fast that it arrived before the last point. It had to wait, politely.",
         reach: "With that kind of reach, {name} high-fived the whole stadium without leaving the court.",
         precision: "{name} landed match point on a coin at the baseline. The coin is now in a museum.",
-        power: "{name}'s last smash is still in orbit. Scientists call it the Kitchen Rush comet.",
+        power: "{name}'s last smash is still in orbit. Scientists call it the Dink Duel comet.",
         pass: "{name} took over Captain Kitchen's kitchen and cooked a victory feast for both teams."
       },
       announceGo: "Play!",
@@ -385,7 +385,7 @@
       share: "Partager",
       copied: "Copi\u00e9 !",
       copyFailed: "Copie impossible",
-      shareText: "Kitchen Rush, Duel du jour {date} : {you}\u2013{them} contre {name}",
+      shareText: "Dink Duel, Duel du jour {date} : {you}\u2013{them} contre {name}",
       powerNames: ["Allonge", "Toucher", "Puissance", "Pr\u00e9cision", "Sprint", "Passe-cuisine"],
       powerDescs: ["Port\u00e9e accrue pendant 10 s", "Ralenti plus long pendant 10 s", "Frappes plus fortes, smashs plus faciles pendant 10 s", "Vos frappes tombent plus pr\u00e8s de la cible pendant 10 s", "Courez plus vite pendant 10 s", "Les vol\u00e9es en cuisine sont permises pendant 10 s"],
       powerCharge: "Super : {name} {n}/{m}",
@@ -478,7 +478,7 @@
         sprint: "{name} a couru si vite vers le trophée qu’il a fallu attendre poliment la fin du dernier point.",
         reach: "Avec une telle allonge, {name} a tapé dans la main de tout le stade sans quitter le terrain.",
         precision: "{name} a posé la balle de match pile sur une pièce au fond du court. La pièce est aujourd’hui au musée.",
-        power: "Le dernier smash de {name} est toujours en orbite. Les scientifiques l’appellent la comète Kitchen Rush.",
+        power: "Le dernier smash de {name} est toujours en orbite. Les scientifiques l’appellent la comète Dink Duel.",
         pass: "{name} a repris la cuisine de Captain Kitchen et a préparé un festin de victoire pour les deux équipes."
       },
       announceGo: "Jouez !",
@@ -567,7 +567,7 @@
     },
 
     landing: {
-      title: "Kitchen Rush",
+      title: "Dink Duel",
       tagline: "Fast pickleball arcade.",
       subtitle: "Aim your shots, own the Kitchen, climb the ladder.",
       ctaDuel: "Play a match",
@@ -880,14 +880,14 @@
       ctaDailyLabel: "Share daily score",
       emailAria: "Share via email",
       toastCopied: "Copied!",
-      templateDefault: "Kitchen Rush \u2014 {score} Smashes {hashtag}\nCan you beat that?\n{url}",
-      templateFault: "Kitchen Rush \u2014 {score} Smashes {hashtag}\nThe Kitchen got me. Your turn.\n{url}",
-      templateNewBest: "Kitchen Rush \u2014 NEW BEST: {score} Smashes {hashtag}\nCome get me.\n{url}",
-      templateSprint: "Kitchen Rush Power Run \u2014 {score} in 20s {hashtag}\nPure speed. Beat that.\n{url}",
-      templateDaily: "Kitchen Rush Daily ({date}) {modifier}\n{score} Smashes | Streak {streak} {hashtag}\nSame challenge for everyone. Can you beat {score}?\n{url}",
+      templateDefault: "Dink Duel \u2014 {score} Smashes {hashtag}\nCan you beat that?\n{url}",
+      templateFault: "Dink Duel \u2014 {score} Smashes {hashtag}\nThe Kitchen got me. Your turn.\n{url}",
+      templateNewBest: "Dink Duel \u2014 NEW BEST: {score} Smashes {hashtag}\nCome get me.\n{url}",
+      templateSprint: "Dink Duel Power Run \u2014 {score} in 20s {hashtag}\nPure speed. Beat that.\n{url}",
+      templateDaily: "Dink Duel Daily ({date}) {modifier}\n{score} Smashes | Streak {streak} {hashtag}\nSame challenge for everyone. Can you beat {score}?\n{url}",
 
-      // Hashtag (dynamic: #KitchenRush{score})
-      hashtagPrefix: "#KitchenRush",
+      // Hashtag (dynamic: #DinkDuel{score})
+      hashtagPrefix: "#DinkDuel",
 
       // Share card modal (auto-shown after new best)
       cardModalTitle: "New personal best!",
@@ -903,7 +903,7 @@
 
 
     installPrompt: {
-      title: "Install Kitchen Rush",
+      title: "Install Dink Duel",
       body: "Play instantly and jump back in fast. On iPhone: Share > Add to Home Screen.",
       ctaPrimary: "Add to home screen",
       ctaSecondary: "Later"
@@ -913,7 +913,7 @@
     houseAd: {
       eyebrow: "",
       title: "",
-      bodyLine1: "Kitchen Rush is a standalone arcade game.",
+      bodyLine1: "Dink Duel is a standalone arcade game.",
       bodyLine2: "We make other games too.",
       ctaPrimary: "Try another game",
       ctaRemindLater: "Remind later",
@@ -936,7 +936,7 @@
       cta: "Send email",
 
       emailSubjectSuffix: "Waitlist",
-      emailBodyTemplate: "Hi!\n\nI'd like to join the Kitchen Rush waitlist.\n\nOptional idea:\n{idea}\n\nThanks!"
+      emailBodyTemplate: "Hi!\n\nI'd like to join the Dink Duel waitlist.\n\nOptional idea:\n{idea}\n\nThanks!"
     },
 
 
@@ -944,7 +944,7 @@
       sectionTitle: "Anonymous stats",
       buttonLabel: "Share anonymous stats",
 
-      promptTitle: "Help improve Kitchen Rush",
+      promptTitle: "Help improve Dink Duel",
       promptBodyTemplate: "You've completed {runCompletes} runs. Share anonymous stats to help improve the game.",
       promptBodyLastFree: "That was your last free run. Share anonymous stats to help improve the game.",
       promptCtaPrimary: "Preview & share",
@@ -972,7 +972,7 @@
       ctaCopy: "Copy email",
       ctaOpen: "Open email app",
 
-      emailBodyTemplate: "Hi!\n\nI'm writing about Kitchen Rush.\n\nMessage:\n\n\n\nThanks!"
+      emailBodyTemplate: "Hi!\n\nI'm writing about Dink Duel.\n\nMessage:\n\n\n\nThanks!"
     },
 
 

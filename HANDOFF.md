@@ -758,3 +758,12 @@ and the rally tests) were removed in version 24 on the owner's word; `improve/pi
 - Spin: a curved swipe (only the end of the swipe counts) or Q / R with Space adds side spin; the ball bends in the air and kicks at the bounce. A dashed curve shows the path while aiming. Spin Sam, Kitchen Ace and Captain Kitchen use spin too. One tip banner the first time it matters.
 - GameGene consult (2026-12-14) applied: gauge filled by clean hits, neutral name for the help with the player in control, spin read from the end of the swipe and shown during aiming, one new habit per opponent with spin from opponent 5. Not applied yet: equal power across specials is by design, not measured; there is no dedicated parry move.
 - Tests: tests/duel-rules.mjs has 12 more checks (curve lands on aim, spin kick, swipe shape, special charge and fire, every special in, help moves and gives way, help ignores balls going out, replay, twists, wind drift, levels tab, switch).
+
+## Name change: Dink Duel (version 28)
+- Displayed name is now Dink Duel everywhere a player sees it: `KR_CONFIG.identity.appName` (landing wordmark, court banner, share card, success page),
+  wording.js strings (share templates, hashtag `#DinkDuel`, install and contact texts), index.html and the generated fr.html, both manifests,
+  press, privacy, terms, success, 404 and poster pages, email subject prefixes, download file names, favicon SVG and PNG/ICO icons (DD instead of KR),
+  the share image and the two poster screenshots (text repainted with tools outside the repo, artwork unchanged).
+- Kept on purpose: storage key `kitchen_rush_v1` (renaming it would wipe progress; `gameId` inside the save is a label, never checked on load),
+  export id `kitchen-rush-duel`, file names `kr-*` and `kitchen-rush-share.jpg`, npm package name, repo and GitHub Pages address, `kitchenrush.app`
+  contact address (domain decision pending), code comments and console logs. Rush Tokens and the Rush mode keep their names.

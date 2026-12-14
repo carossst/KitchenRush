@@ -1352,7 +1352,7 @@
     var o = this._cardOpts(); if (!o) return;
     var t = this.t, self = this;
     var link = location.origin + location.pathname + "?lang=" + this.lang + "&duel=daily&src=daily-share";
-    var text = (t.shareText || "Kitchen Rush Daily Duel {date}: {you}–{them} vs {name}").replace("{date}", o.date).replace("{you}", o.you).replace("{them}", o.them).replace("{name}", o.name) + "\n" + link;
+    var text = (t.shareText || "Dink Duel, Daily Duel {date}: {you}–{them} vs {name}").replace("{date}", o.date).replace("{you}", o.you).replace("{them}", o.them).replace("{name}", o.name) + "\n" + link;
     var btn = this.panelEl.querySelector('[data-duel="share"]');
     function done(ok) { if (btn) { btn.textContent = ok ? (t.copied || "Copied!") : (t.copyFailed || "Copy failed"); setTimeout(function () { if (btn && self.root) btn.textContent = t.share || "Share"; }, 1600); } }
     function textFlow() {
@@ -2437,7 +2437,7 @@
     var bd0 = this._project(-CW - 9, CL + 7, 0), bd1 = this._project(CW + 9, CL + 7, 0), bh = Math.max(12, 2.6 * bd0.s);
     g.fillStyle = V.board[0]; g.fillRect(bd0.x, bd0.y - bh, bd1.x - bd0.x, bh);
     g.fillStyle = V.board[1]; g.font = "800 " + Math.round(bh * 0.62) + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-    var name = String(this.opts.appName || "KITCHEN RUSH").toUpperCase();
+    var name = String(this.opts.appName || "DINK DUEL").toUpperCase();
     var reps = g.measureText(name).width * 3.3 < bd1.x - bd0.x ? 1 : 0;   // three names when they fit, one otherwise
     for (var bi = -reps; bi <= reps; bi++) g.fillText(name, W / 2 + bi * (bd1.x - bd0.x) / 3, bd0.y - bh / 2);
     if (V.lights) this._fairyLights(g, V, st0, st1, sh);

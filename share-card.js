@@ -7,8 +7,8 @@
 
   var W = 1080, H = 1350;
   var COPY = {
-    en: { title: "KITCHEN RUSH", sub: "Daily Duel", vs: "vs {name}", cta: "Can you beat me?", file: "kitchen-rush-daily.png" },
-    fr: { title: "KITCHEN RUSH", sub: "Duel du jour", vs: "contre {name}", cta: "Tu fais mieux ?", file: "kitchen-rush-duel-du-jour.png" }
+    en: { title: "DINK DUEL", sub: "Daily Duel", vs: "vs {name}", cta: "Can you beat me?", file: "dink-duel-daily.png" },
+    fr: { title: "DINK DUEL", sub: "Duel du jour", vs: "contre {name}", cta: "Tu fais mieux ?", file: "dink-duel-duel-du-jour.png" }
   };
 
   function copyFor(lang) { return COPY[lang === "fr" ? "fr" : "en"]; }

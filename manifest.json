@@ -1,6 +1,6 @@
 {
-  "name": "Kitchen Rush",
-  "short_name": "Kitchen Rush",
+  "name": "Dink Duel",
+  "short_name": "Dink Duel",
   "id": "./",
   "description": "A fast arcade game inspired by pickleball. Smash balls, stay out of the Kitchen.",
   "start_url": "./index.html",
