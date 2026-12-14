@@ -413,7 +413,7 @@
     if (this.daily) return LADDER[this.daily.idx];
     var base = LADDER[this._oppIdx()], extra = this._world() - 1;   // each new world: the same six + boss, tougher
     var level = DIFFICULTIES[this.save.difficulty], o = Object.assign({}, base);
-    if (!extra && !this.save.coached && this._lv() === 0) {
+    if (!extra && this._firstGame()) {
       o.speed *= 0.8; o.err *= 1.4; o.react *= 1.4; o.aggr *= 0.6;
     } else if (extra) {
       o.speed += extra * 1.2; o.err = Math.max(0.4, o.err - extra * 0.15);
@@ -821,7 +821,8 @@
     var el = this.coachEl; if (!el) return;
     var t = this.t, key = "", b = this.ball;
     if (this.phase !== "menu" && !this.daily && !this.drill && !this.save.coached) {
-      if (this._guidedReturn && this.phase === "serve") key = "coachReturn";
+      if (this._guidedReturn && this.phase === "serve" && this._waitTouch) key = "coachStart";
+      else if (this._guidedReturn && this.phase === "serve") key = "coachReturn";
       else if (this.phase === "serve" && this.server === this.human) key = "coachServe";
       else if (this.phase === "rally" && this.timeScale < 0.7) key = "coachAim";
       else if (this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "coachMove";
@@ -976,10 +977,16 @@
   // Final boss, or every match when "Official match" is on: real side-out scoring to 11, win by 2 (only the serving side scores; doubles calls "0-0-2").
   Duel.prototype._fmt = function () {
     if (this.daily) return { id: "short", to: 7, by: 2, sideout: false };
-    if (!this.save.coached && this._lv() === 0) return { id: "first", to: 5, by: 1, sideout: false };
+    if (this._firstGame()) return { id: "first", to: 5, by: 1, sideout: false };
     var opp = LADDER[this._oppIdx()];
     if (this.save.official || opp.boss) return { id: "official", to: 11, by: 2, sideout: true };
     return this._oppIdx() >= 4 ? { id: "long", to: 11, by: 2, sideout: false } : { id: "short", to: 7, by: 2, sideout: false };
+  };
+  // The first guided match keeps its format and its easier opponent until it ends, even after the first return
+  // marks the tutorial as done (before, it switched from "first to 5" to "7, win by 2" in the middle of the match).
+  Duel.prototype._firstGame = function () {
+    if (this.daily || this.drill) return false;
+    return this._firstMatch === true || (!this.save.coached && this._lv() === 0);
   };
   Duel.prototype._fmtText = function () {
     var f = this._fmt(), t = this.t;
@@ -1201,10 +1208,11 @@
     this._clearScreenTimers();
     var t = this.t, won = result === "win", sc = this._lastScore, daily = this._lastDailyIdx != null;
     var title = won ? (this._lastBoss ? (t.splashBoss || "BOSS DEFEATED!") : (t.splashWin || "VICTORY!")) : (t.splashLose || "Not this time");
-    var matchTotal = this._lastScore ? Number(this._lastScore[0] || 0) + Number(this._lastScore[1] || 0) : 0;
-    var previousBest = Number(this.save.bestScore || 0);
-    var isNewBest = matchTotal > previousBest;
-    if (isNewBest) { this.save.bestScore = matchTotal; writeSave(this.save); }
+    // "New best score" counts your own points only (it used to add both sides, so a 0-5 loss showed a record).
+    var matchTotal = this._lastScore ? Number(this._lastScore[0] || 0) : 0;
+    var previousBest = Number(this.save.bestPoints || 0);
+    var isNewBest = matchTotal > 0 && matchTotal > previousBest;
+    if (isNewBest) { this.save.bestPoints = matchTotal; writeSave(this.save); }
     var me = daily ? DAILY_PLAYER : this._player();
     var advice = !won && !daily ? this._matchAdvice() : null;
     var drill = advice ? advice.drill : "";
@@ -1602,8 +1610,11 @@
     this.power = null;
     this.special = 0; this._cine = null; this._cineSlowUntil = 0;
     RNG = this.daily ? seeded(this.daily.seed) : Math.random;
+    this._firstMatch = false; this._firstMatch = this._firstGame();
     this._setupActors();
     this._guidedReturn = !this.drill && !this.daily && !this.save.coached;
+    // First match: the first serve waits for a first touch, so a beginner reads how to hit before the ball comes.
+    this._waitTouch = this._guidedReturn ? this.now : 0;
     this._unlockText = "";
     if (!this.drill && !this.daily) {
       var st = this.save.shotTips || (this.save.shotTips = {}), self2 = this;
@@ -1645,7 +1656,7 @@
       this._banner(message, 0);
       return;
     }
-    var instruction = this._isTouch ? (this.t.yourServeTouch || "Swipe up on the right, then release to serve.") :
+    var instruction = this._isTouch ? (this.t.yourServeTouch || "Tap the right side to serve, or swipe up to aim.") :
       (this.t.yourServe || "Press Space or click to serve.");
     var call = this._scoreCall();
     this._banner((call ? call + " \u00b7 " : "") + (srv.human ? instruction : ""), 0);
@@ -1684,6 +1695,7 @@
     if (k === "m" && down && !e.repeat) { this._toggleSound(); return; }
     if (this.paused) return;
     if (this.phase === "menu") return;
+    if (down) this._waitTouch = 0;
     if (k === " " && e.target === this.shotStyleEl) return;
     if (k === "e" && down && !e.repeat) { this._activatePower(); return; }
     if (map[k]) { this.keys[map[k]] = down; e.preventDefault(); }
@@ -1698,6 +1710,7 @@
   Duel.prototype._pDown = function (e) {
     if (this.phase === "menu") return;
     e.preventDefault();
+    this._waitTouch = 0;
     var p = this._pos(e);
     if (e.pointerType === "mouse") {
       // Click where you want the ball: map the cursor onto the far half.
@@ -1773,7 +1786,15 @@
     if (this.phase !== "serve" && this.phase !== "rally") return;
     h.aimX = ax; h.aimY = ay; h.spin = clamp(Number(spin) || 0, -1, 1);
     h.shotStyle = this.drill && this.drill.style;
-    h.swingUntil = this.now + (this.phase === "rally" && this._forgiving() ? 0.6 : 0.26);
+    // Early levels forgive timing, but only for a swing made on the green ring or just before it: a tap made
+    // while the ball is still far gets the normal short window, so tapping at random no longer wins points.
+    // A swing on the green ring hits at once (no wait for a "cleaner" contact that could come too late).
+    // A tap a split second after the ring went off still counts as on the ring (the time it takes to react).
+    var green = this.phase === "rally" && this._hittable(), b = this.ball;
+    if (!green && this.phase === "rally" && b && this._greenBall === b.id && this.now - this._greenAt < (this._forgiving() ? 0.35 : 0.2)) green = true;
+    var soon = this.phase === "rally" && !green && this._hittableSoon(0.3);
+    h.greenSwing = green;
+    h.swingUntil = this.now + ((green || soon) && this._forgiving() ? 0.6 : 0.26);
     h.swingAnim = this.now + 0.3;
     h.swung = false;
     this._shotFeedback = "";
@@ -1894,7 +1915,8 @@
     // A dead ball (point already awarded, e.g. into the net) must never be hit: that restarted the rally phase and froze the match.
     if (!b || !b.live || b.dead || b.lastHitTeam === a.team) return false;
     if (a.team === 0 ? b.y > 0.6 : b.y < -0.6) return false;
-    var reach = this._hitReach(a);
+    // A swing made on the green ring keeps a little extra reach, so the ball that was in reach when you tapped is not lost.
+    var reach = this._hitReach(a) * (a.human && a.greenSwing ? 1.35 : 1);
     var d = Math.hypot(b.x - a.x, b.y - a.y);
     if (d > reach || b.z > 8.6) return false;
     var volley = b.bounces === 0;
@@ -1906,7 +1928,7 @@
       }
       // While the ball is still coming closer, wait for a cleaner contact.
       var nd = Math.hypot(b.x + b.vx * 0.05 - a.x, b.y + b.vy * 0.05 - a.y);
-      if (nd < d - 0.02 && d > 2.2 && this.now < a.swingUntil - 0.08) return false;
+      if (!a.greenSwing && nd < d - 0.02 && d > 2.2 && this.now < a.swingUntil - 0.08) return false;
     }
     if (volley && b.hits < 3) { this._point(1 - a.team, "twoBounce", a); return true; }
     if (volley && Math.abs(a.y) < KIT && !(a.human && this._pw("pass"))) { this._point(1 - a.team, "kitchen", a); return true; }
@@ -2138,6 +2160,7 @@
       this._logMatch(won, s, isDaily);
       this._track(isDaily ? "daily-complete" : "duel-complete");
       if (!isDaily && won && !sv.coached) sv.coached = true;
+      this._firstMatch = false;
       this._lastBoss = won && !isDaily && !!this._opp().boss;
       // Coins: soft currency earned by playing (the Daily pays once a day, on the first attempt).
       var firstDaily = isDaily && (!sv.daily || sv.daily.key !== this.daily.key);
@@ -2242,7 +2265,9 @@
     // Placement help: with no stick or key held, your player walks to where the ball can be hit cleanly.
     // Any manual input wins at once, so it never fights the player.
     this._aGoal = null;
-    if (ml < 0.12 && this._assistOn() && !(this.phase === "serve" && this.server === h)) {
+    // It pauses while a swing waits to connect, so it never walks you out of reach of the ball you just swung at.
+    var swingWaits = this.phase === "rally" && this.now < h.swingUntil && !h.swung;
+    if (ml < 0.12 && this._assistOn() && !swingWaits && !(this.phase === "serve" && this.server === h)) {
       var ag = this._assistGoal();
       if (ag) {
         var adx = ag.x - h.x, ady = ag.y - h.y, ad = Math.hypot(adx, ady);
@@ -2260,6 +2285,8 @@
       var dir = srv.team === 0 ? 1 : -1;
       if (srv.human) {
         if (this.now < h.swingUntil && !h.swung) { var sh = aimToShot(h.aimX, Math.max(-0.1, h.aimY), dir); sh.ty = dir * Math.max(10.5, Math.abs(sh.ty)); if (h.spin && !this.drill) sh.spin = h.spin; this._launch(h, sh, 0.7, 0.1); }
+      } else if (this._waitTouch && this.now - this._waitTouch < 6) {
+        this.phaseAt = this.now;   // the first serve waits for a touch (or 6 seconds), then comes a moment later
       } else if (this.now - this.phaseAt > 1.1) {
         if (this.drill) {
           var cfg = DRILLS[this.drill.id];
@@ -2271,6 +2298,7 @@
       return;
     }
 
+    if (this._hittable()) { this._greenAt = this.now; this._greenBall = b.id; }
     if (this.phase === "rally" && this.now < h.swingUntil && !h.swung) {
       if (this._tryHit(h, this._returnShot(h.aimX, h.aimY, h.shotStyle, h.spin), 0.55)) h.swung = true;
     }
@@ -2843,6 +2871,19 @@
     return Math.hypot(b.x - h.x, b.y - h.y) <= this._hitReach(h) && b.z <= 8.6;
   };
 
+  // True when the incoming ball will be within reach in about `secs` seconds (a swing "just before" the green ring).
+  Duel.prototype._hittableSoon = function (secs) {
+    var b = this.ball, h = this.human;
+    if (this.phase !== "rally" || !b || !b.live || b.dead || b.lastHitTeam !== 1 || !h) return false;
+    if (b.bounces === 0 && b.hits < 3) {
+      // Serve or return: it must bounce first, so "soon" means its bounce is close.
+      var pr = this._predict && this._predict(), bt = pr && pr.bounce;
+      if (!bt || bt.t == null || bt.t > secs) return false;
+    }
+    var d = Math.hypot(b.x - h.x, b.y - h.y), v = Math.hypot(b.vx || 0, b.vy || 0);
+    return d - v * secs <= this._hitReach(h);
+  };
+
   // A green ring at your feet while the ball can be hit: the cue for when to swing.
   Duel.prototype._drawHitCue = function (g) {
     var h = this.human; if (!h || !this._hittable()) return;
@@ -3066,7 +3107,7 @@
 
   // ───────────────────────── Focus time (slow motion at contact) ─────────────────────────
   Duel.prototype._slowScale = function () { var v = clamp(0.16 + ((this.daily || this.drill) ? 0 : this._lv()) * 0.035, 0.16, 0.4); return this._pw("touch") ? v * 0.7 : v; };
-  Duel.prototype._slowBudget = function () { return clamp(1.1 - ((this.daily || this.drill) ? 0 : this._lv()) * 0.1, 0.5, 1.1) * (this._pw("touch") ? 1.8 : 1) * this._pstat("focus") * (this.daily ? 1 : DIFFICULTIES[this.drill ? DRILLS[this.drill.id].difficulty : this.save.difficulty].focus) * ((!this.daily && !this.drill && !this.save.coached && this._lv() === 0) ? 1.6 : 1); };   // real seconds per ball
+  Duel.prototype._slowBudget = function () { return clamp(1.1 - ((this.daily || this.drill) ? 0 : this._lv()) * 0.1, 0.5, 1.1) * (this._pw("touch") ? 1.8 : 1) * this._pstat("focus") * (this.daily ? 1 : DIFFICULTIES[this.drill ? DRILLS[this.drill.id].difficulty : this.save.difficulty].focus) * (this._firstGame() ? 1.6 : 1); };   // real seconds per ball
 
   Duel.prototype._wantSlow = function (realDt) {
     var b = this.ball, h = this.human;

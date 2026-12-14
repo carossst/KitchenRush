@@ -64,6 +64,20 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 30 (2026-12-14): play-test fixes
+
+From a headless play-test (bots that tap like a beginner, a hurried phone player and a club player):
+- Early levels (`_forgiving()`): the long 0.6 s swing window is only for a swing on the green ring (`_hittable()`), within
+  0.35 s after it went off (reaction time; 0.2 s at strict levels), or just before it (`_hittableSoon(0.3)`). Any other tap
+  gets the normal 0.26 s window, so tapping at random no longer wins. A swing on the green ring (`h.greenSwing`) hits at
+  once (no "wait for a cleaner contact") and keeps 35% extra reach. Placement help pauses while a swing waits to connect.
+- First match (`_firstGame()`, frozen at match start in `_firstMatch`): stays "first to 5" with the gentler opponent until
+  it ends, even after the first return sets `save.coached`. Its first serve waits for a first touch or key (`_waitTouch`,
+  6 s fallback) with the coach line `coachStartTouch/Keys`.
+- Super button (`.kr-duel-power`) moved to the top right: at the bottom it covered the player's feet and the ring.
+- "New best score" counts your own points (`save.bestPoints`); a 0-5 loss no longer shows a record.
+- Wording: the net rule no longer says a longer swipe goes higher; serve hints say a tap serves; "stayed in the net".
+
 ## What this is
 
 A static, no-build, no-backend browser game (vanilla JS, one `<canvas>`, PWA). Open

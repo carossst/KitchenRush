@@ -126,9 +126,12 @@ const results = await page.evaluate(() => {
   t("first Duel opens with a guided return and records the first legal hit", () => {
     d.daily = null; d.save.coached = false; d._startMatch(); d.paused = true;
     d._coachTick();
-    const guided = d.server.team === 1 && d._guidedReturn && !d.coachEl.hidden;
+    const guided = d.server.team === 1 && d._guidedReturn && !d.coachEl.hidden && d._coachKey === "coachStart";
     d.now += 1.2; d._update(0.016);
-    const feed = d.ball.live && d.ball.isServe && d.ball.lastHitTeam === 1;
+    const held = !(d.ball.live && d.ball.isServe && d.ball.lastHitTeam === 1);   // the first serve waits for a first touch
+    d._key({ key: "x", target: null, preventDefault() {} }, true); d._key({ key: "x", target: null, preventDefault() {} }, false);
+    d.now += 1.2; d._update(0.016);
+    const feed = held && d.ball.live && d.ball.isServe && d.ball.lastHitTeam === 1;
     d.ball = ball({ x: d.human.x, y: d.human.y, z: 2, lastHitTeam: 1, bounces: 1, hits: 1 });
     const returned = d._tryHit(d.human, { tx: 0, ty: 13, speed: 30 }, 0);
     d._coachTick();
@@ -564,6 +567,34 @@ const results = await page.evaluate(() => {
     d.ball = ball({ x: 0, y: -8, z: 1.5, vy: -20, lastHitTeam: 1, bounces: 1, hits: 4 }); const waits = d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0);
     d.ball = ball({ x: 0, y: -8, z: 1.5, vy: 20, lastHitTeam: 1, bounces: 1, hits: 4 }); const goes = d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0);
     return eq([waits, goes], [false, true]);
+  });
+  t("first match keeps 'first to 5' and its easier opponent after the first return", () => {
+    const keep = [d.stage, d.save.official]; d.save.official = false; d.stage = 0; d.level = null;
+    d.daily = null; d.save.coached = false; d._startMatch(); d.paused = true;
+    const base = KR_DUEL.ladder[0], before = [d._fmt().to, d._opp().err > base.err];
+    d.save.coached = true;   // what the first legal return does
+    const after = [d._fmt().to, d._opp().err > base.err];
+    d.phase = "rally"; d.score = [5, 1]; d._afterPoint();
+    const ended = d._fmt().to;
+    d.stage = keep[0]; d.save.official = keep[1]; fresh();
+    return eq([before, after, ended], [[5, true], [5, true], 7]);
+  });
+  t("a forgiving tap far from the ball gets the short window; a tap on the green ring hits at once", () => {
+    d.stage = 0; d.level = null; d.save.difficulty = "standard"; fresh(); forgiving(); d.save.assist = false;
+    const h = hitter(0, -12);
+    d.ball = ball({ x: 0, y: 6, z: 3, vy: -12, lastHitTeam: 1, bounces: 0, hits: 4 }); d._swing(0, 0);
+    const far = +(h.swingUntil - d.now).toFixed(2);
+    d.ball = ball({ x: 0, y: -9, z: 1.5, vy: -20, lastHitTeam: 1, bounces: 1, hits: 4 }); const green = d._hittable(); d._swing(0, 0);
+    const win = +(h.swingUntil - d.now).toFixed(2), hit = d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0);
+    return eq([far, green, h.greenSwing, win, hit], [0.26, true, true, 0.6, true]);
+  });
+  t("placement help pauses while a swing waits to connect", () => {
+    d.stage = 0; d.level = null; fresh(); forgiving(); d.save.assist = true; d.paused = false;
+    const h = hitter(-6, -14); d.ball = ball({ x: 4, y: -2, z: 3, vy: -14, lastHitTeam: 1, bounces: 0, hits: 4 });
+    h.swingUntil = d.now + 0.5; h.swung = false; const x0 = h.x; d._update(0.05); const still = Math.abs(h.x - x0) < 1e-6;
+    hitter(-6, -14); d.ball = ball({ x: 4, y: -2, z: 3, vy: -14, lastHitTeam: 1, bounces: 0, hits: 4 }); h.swingUntil = 0; d._update(0.05); const moves = Math.abs(h.x + 6) > 1e-3;
+    d.save.assist = false; d.paused = true;
+    return eq([still, moves], [true, true]);
   });
   t("the hit cue is on only when a swing would hit legally", () => {
     fresh(); hitter(0, -12);
