@@ -1,5 +1,10 @@
 # Kitchen Rush - Product and Development Principles
 
+## A faire avant la mise en ligne (note du 14 décembre 2026)
+
+- **Nouveau nom prévu : Dink Duel.** Rien n'est encore renommé dans le jeu. Aucun autre jeu de ce nom n'a été trouvé, mais les domaines dinkduel.com et dinkduel.app restent à vérifier chez un registraire avant de renommer.
+- **Lien « Nous contacter » :** dans privacy.html, terms.html et success.html, il utilise encore une adresse sur kitchenrush.app, qui n'est pas à nous. Il faut choisir une adresse de contact.
+
 ## Product direction
 
 Kitchen Rush is not a pure simulator and not a brick-breaker clone.
