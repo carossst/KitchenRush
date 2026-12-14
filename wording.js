@@ -210,6 +210,11 @@
       shotEarly: "Too early — wait for the ball to come to your side.",
       shotReach: "Out of reach — move closer to the ball.",
       shotBounce: "Wait for the bounce: the serve and the return must bounce once.",
+      shotNames: { drop: "DROP!", topspin: "TOP SPIN!" },
+      shotUnlock: {
+        drop: "New shot: the drop. Swipe down for a soft ball that lands in the kitchen. A longer swipe drops it closer to the net.",
+        topspin: "New shot: the top spin. Swipe up for a fast ball that dips, then runs on after the bounce. A longer swipe hits harder."
+      },
       shotKitchen: "Step back behind the kitchen line to volley, or let it bounce.",
       pointWhy: {
         out: { you: "Your shot landed out.", partner: "Your partner's shot landed out.", them: "Their shot landed out." },
@@ -460,6 +465,11 @@
       shotEarly: "Trop tôt. Attendez que la balle arrive de votre côté.",
       shotReach: "Hors de portée. Rapprochez-vous de la balle.",
       shotBounce: "Attendez le rebond : le service et le retour doivent rebondir une fois.",
+      shotNames: { drop: "DROP !", topspin: "TOP SPIN !" },
+      shotUnlock: {
+        drop: "Nouveau coup : le drop. Glissez vers le bas pour une balle douce qui tombe dans la cuisine. Plus le geste est long, plus elle tombe près du filet.",
+        topspin: "Nouveau coup : le top spin. Glissez vers le haut pour une balle rapide qui plonge puis file après le rebond. Plus le geste est long, plus elle part fort."
+      },
       shotKitchen: "Reculez derrière la ligne de la cuisine pour volleyer, ou laissez rebondir.",
       pointWhy: {
         out: { you: "Votre balle est sortie.", partner: "La balle de votre partenaire est sortie.", them: "Leur balle est sortie." },

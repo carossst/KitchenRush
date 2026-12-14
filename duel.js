@@ -211,6 +211,7 @@
     d.assist = d.assist === true || (d.assist !== false && !d.history.length && !(Number(d.stage) > 0) && d.coached !== true);
     d.spinTip = d.spinTip === true;
     d.capsTip = d.capsTip === true;
+    d.shotTips = { drop: !!(d.shotTips && d.shotTips.drop === true), topspin: !!(d.shotTips && d.shotTips.topspin === true) };
     var rs = {};
     if (d.rulesSeen && typeof d.rulesSeen === "object") ["out", "net", "twoBounce", "kitchen", "serveShort", "winner"].forEach(function (k) { if (d.rulesSeen[k] === true) rs[k] = true; });
     d.rulesSeen = rs;
@@ -828,11 +829,12 @@
     }
     if (this.phase === "rally" && this.now < this._shotFeedbackUntil && this._shotFeedback) key = this._shotFeedback;
     if (this.phase === "point" && this._ruleText) key = "rule";
+    if (this.phase === "serve" && this._unlockText && this.score[0] + this.score[1] === 0 && !key) key = "unlock";
     if (this.phase === "rally" && this.now < (this._coachSuccessUntil || 0)) key = "coachFirstReturn";
     if (key === this._coachKey) return;
     this._coachKey = key;
     if (!key) { el.hidden = true; return; }
-    el.textContent = key === "rule" ? this._ruleText : (t[key + (this._isTouch ? "Touch" : "Keys")] || t[key] || "");
+    el.textContent = key === "rule" ? this._ruleText : key === "unlock" ? this._unlockText : (t[key + (this._isTouch ? "Touch" : "Keys")] || t[key] || "");
     el.hidden = !el.textContent;
   };
 
@@ -1602,6 +1604,12 @@
     RNG = this.daily ? seeded(this.daily.seed) : Math.random;
     this._setupActors();
     this._guidedReturn = !this.drill && !this.daily && !this.save.coached;
+    this._unlockText = "";
+    if (!this.drill && !this.daily) {
+      var st = this.save.shotTips || (this.save.shotTips = {}), self2 = this;
+      ["topspin", "drop"].forEach(function (k) { if (!self2._unlockText && !st[k] && self2._shotOpen(k)) { st[k] = true; self2._unlockText = (self2.t.shotUnlock || {})[k] || ""; } });
+      if (this._unlockText) { writeSave(this.save); this._banner(this._unlockText, 3400, "good"); }
+    }
     this.serverTeam = this.drill || this._guidedReturn ? 1 : 0;
     this.serveTurn = [0, 0];
     this.serverNum = (!this.drill && this._fmt().sideout && this.mode === "doubles") ? 2 : 1;   // official doubles starts "0-0-2"
@@ -1780,8 +1788,23 @@
     return { tx: ax * 8.3, ty: dir * depth, speed: speed };
   }
 
+  // Shot types by swipe: a tap is a safe ball to the middle, a swipe down a drop (soft, into the kitchen, from level 2),
+  // a swipe up a top spin (fast, dips and runs on after the bounce, from level 4). The swipe's length sets the force.
+  var SHOT_AT = { drop: 1, topspin: 3 }, TOP_G = 1.45;
+  Duel.prototype._shotOpen = function (kind) {
+    if (this.daily) return true;
+    return Math.max(this.stage || 0, this._lv()) >= SHOT_AT[kind];
+  };
+  Duel.prototype._shotFor = function (ax, ay) {
+    var force = clamp((Math.abs(ay) - 0.35) / 0.65, 0, 1);
+    if (ay < -0.35 && this._shotOpen("drop")) return { tx: ax * 7, ty: lerp(7, 4, force), speed: lerp(24, 19, force), minT: 1.15, noSmash: true, kind: "drop" };
+    if (ay > 0.35 && this._shotOpen("topspin")) return { tx: ax * 8, ty: lerp(15.5, 19, force), speed: lerp(40, 50, force), top: true, kind: "topspin" };
+    // Before a shot type opens, a long swipe stays a plain shot of medium length.
+    return aimToShot(ax, clamp(ay, this._shotOpen("drop") ? -1 : -0.35, this._shotOpen("topspin") ? 1 : 0.35), 1);
+  };
+
   Duel.prototype._returnShot = function (ax, ay, style, spin) {
-    var shot = aimToShot(ax, ay, 1);
+    var shot = style ? aimToShot(ax, ay, 1) : this._shotFor(ax, ay);
     if (spin && !style) shot.spin = spin;
     if (style) {
       shot.speed = style === "touch" ? 23 : 45;
@@ -1805,15 +1828,17 @@
     var D = Math.max(1, Math.hypot(dx, dy));
     var T = D / speed;
     if (shot.loft) T = Math.max(T, 1.75);
+    if (shot.minT) T = Math.max(T, shot.minT);
+    var gr = G * (shot.top ? TOP_G : 1);   // a top spin dips: it falls faster, so a fast ball still lands in
     // Raise the arc until it clears the net. A stretched or rushed shot gets less margin, so it can clip the tape.
     var need = NET_H + 0.9 - badness * rand() * 1.7;
     // Only meaningful when the shot actually crosses the net. A ball struck just past the net toward
     // the far side never "clears" it, which used to inflate T without bound (z ~ 1000, point never ends).
     if (b.y * ty < 0 && Math.abs(dy) > 0.01) {
       for (var i = 0; i < 40 && T < 3.2; i++) {
-        var vz = (0.5 * G * T * T - b.z) / T;
+        var vz = (0.5 * gr * T * T - b.z) / T;
         var tn = (0 - b.y) / (dy / T);
-        var zn = b.z + vz * tn - 0.5 * G * tn * tn;
+        var zn = b.z + vz * tn - 0.5 * gr * tn * tn;
         if (zn >= need) break;
         T *= 1.05;
       }
@@ -1822,7 +1847,8 @@
     // was aimed; wind is not corrected (except on a special shot), so on a windy level everyone's ball drifts.
     var spin = clamp(Number(shot.spin) || 0, -1, 1), wind = this._wind || 0, comp = spin * SPIN_ACC + (shot.special ? wind : 0);
     b.spin = spin; b.ax = spin * SPIN_ACC + wind;
-    b.vx = (dx - 0.5 * comp * T * T) / T; b.vy = dy / T; b.vz = (0.5 * G * T * T - b.z) / T;
+    b.vx = (dx - 0.5 * comp * T * T) / T; b.vy = dy / T; b.vz = (0.5 * gr * T * T - b.z) / T;
+    b.top = shot.top ? 1 : 0;
     b.live = true; b.held = false; b.lastHitTeam = a.team; b.lastHitter = a; b.bounces = 0; b.hits += 1; b.id = ++this.ballId;
     b.special = shot.special || ""; b.from = { x: b.x, y: b.y, z: b.z };
     if (a.human && spin && this._m) this._m.spins = (this._m.spins || 0) + 1;
@@ -1897,6 +1923,10 @@
       this._clean = { t: this.now, x: cp.x, y: cp.y };
       this.fx.ring(cp.x, cp.y, "#ffd60a", 46);
     } else if (a.human && b.hits > 2 && badness < 0.2) this._clean = { t: this.now, x: 0, y: 0, still: true };
+    if (a.human && !fired && shot.kind) {
+      var sp = this._project(b.x, b.y, b.z), reduced = this.fx && this.fx.reduced;
+      this._clean = { t: this.now, x: sp.x, y: sp.y, still: !!reduced || !this.fx, text: (this.t.shotNames || {})[shot.kind] || shot.kind };
+    }
     return true;
   };
 
@@ -1969,14 +1999,15 @@
   // Forward-simulate the ball: first bounce, and where it is shortly after.
   Duel.prototype._predict = function () {
     var b = this.ball, s = { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz }, dt = 1 / 60, bounce = null, after = null;
-    var ax = b.bounces ? 0 : (b.ax || 0), spin = b.bounces ? 0 : (b.spin || 0);
+    var ax = b.bounces ? 0 : (b.ax || 0), spin = b.bounces ? 0 : (b.spin || 0), top = b.bounces ? 0 : (b.top || 0);
     for (var t = 0; t < 4; t += dt) {
       if (!bounce) s.vx += ax * dt;
-      s.vz -= G * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+      s.vz -= G * (top && !bounce ? TOP_G : 1) * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
       if (s.z <= 0 && s.vz < 0) {
         if (bounce) break;
         bounce = { x: s.x, y: s.y, t: t };
         s.z = 0; s.vz *= -0.62; s.vx *= 0.72; s.vy *= 0.72; s.vx += spin * SPIN_KICK;
+        if (top) { s.vy *= 1.22; s.vz *= 0.8; }
       }
       if (bounce && !after && t >= bounce.t + 0.34) after = { x: s.x, y: s.y };
     }
@@ -2161,7 +2192,7 @@
     dt *= (b.rate || 1);
     var py = b.y;
     if (!b.bounces && b.ax) b.vx += b.ax * dt;
-    b.vz -= G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+    b.vz -= G * (b.top && !b.bounces ? TOP_G : 1) * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
     if ((py < 0) !== (b.y < 0) && Math.abs(b.x) < CW + 1.5 && b.z < NET_H + BALL_R) {
       b.y = py; b.vy *= -0.12; b.vx *= 0.3; b.vz = Math.min(b.vz, 0);
       this._sound("bounce");
@@ -2172,6 +2203,7 @@
     if (b.z <= 0 && b.vz < 0) {
       b.z = 0; b.vz *= -0.62; b.vx *= 0.72; b.vy *= 0.72; b.bounces += 1;
       if (b.bounces === 1 && b.spin) { b.vx += b.spin * SPIN_KICK; b.spin = 0; }   // the spin kicks the ball sideways off the bounce
+      if (b.bounces === 1 && b.top) { b.vy *= 1.22; b.vz *= 0.8; b.top = 0; }      // a top spin runs on low and fast after the bounce
       b.ax = 0;
       if (b.dead) { if (b.bounces > 3) b.live = false; return; }
       this._sound("bounce");
@@ -2942,7 +2974,7 @@
     g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
     g.font = "italic 900 " + size + "px system-ui, -apple-system, 'Segoe UI', sans-serif";
     g.lineWidth = Math.max(3, size * 0.22); g.strokeStyle = "rgba(4,8,20,0.8)";
-    var label = String(this.t.cleanHit || "CLEAN!");
+    var label = String(c.text || this.t.cleanHit || "CLEAN!");
     g.strokeText(label, x, y); g.fillStyle = "#ffd60a"; g.fillText(label, x, y);
     g.restore();
   };

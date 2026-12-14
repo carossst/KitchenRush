@@ -611,6 +611,38 @@ const results = await page.evaluate(() => {
     d.capsule = null;
     return eq([hint, saved, once], [true, true, true]);
   });
+  t("shot by swipe: tap is safe, drop opens at level 2, top spin at level 4", () => {
+    const kinds = (stage) => { d.stage = stage; d.level = null; d.daily = null; return [d._returnShot(0, 0).kind || "plain", d._returnShot(0, -1).kind || "plain", d._returnShot(0, 1).kind || "plain"]; };
+    const l1 = kinds(0), l2 = kinds(1), l4 = kinds(3);
+    d.stage = 0; const lockedDown = Math.abs(d._returnShot(0, -1).ty), lockedUp = Math.abs(d._returnShot(0, 1).ty);
+    return eq([l1, l2, l4, lockedDown >= 9, lockedUp <= 16.5], [["plain", "plain", "plain"], ["plain", "drop", "plain"], ["plain", "drop", "topspin"], true, true]);
+  });
+  t("the swipe's length sets the force: a longer drop lands nearer the net, a longer top spin goes faster", () => {
+    d.stage = 3; d.level = null;
+    const d1 = d._returnShot(0, -0.5), d2 = d._returnShot(0, -1), t1 = d._returnShot(0, 0.5), t2 = d._returnShot(0, 1); d.stage = 0;
+    return eq([d2.ty < d1.ty, t2.speed > t1.speed], [true, true]);
+  });
+  t("clean drops and top spins clear the net and land in, the top spin arrives sooner", () => {
+    d.stage = 3; d.level = null; const times = {};
+    for (const [kind, ay] of [["drop", -0.6], ["drop", -1], ["topspin", 0.6], ["topspin", 1], ["plain", 0.35]]) for (const y0 of [-19, -12, -8]) {
+      fresh(); const h = hitter(0, y0); d.ball = ball({ x: 0, y: y0, z: 1.5, lastHitTeam: 1, bounces: 1, hits: 4 });
+      const shot = kind === "plain" ? T.aimToShot(0, ay, 1) : d._returnShot(0, ay);
+      d._launch(h, shot, 0, 0); let n = 0;
+      while (d.phase === "rally" && d.ball.bounces < 1 && n++ < 4000) d._stepBall(1 / 240);
+      if (d.phase !== "rally" || d.score[1] !== 0) return kind + " from " + y0 + " lost the point";
+      if (kind === "drop" && !(d.ball.y > 0 && d.ball.y < 7.5)) return "drop landed at " + d.ball.y;
+      if (kind === "topspin" && !(d.ball.y > 14 && d.ball.y < 22)) return "top spin landed at " + d.ball.y;
+      times[kind] = (times[kind] || 0) + n;
+    }
+    d.stage = 0;
+    return times.topspin / 6 < times.plain / 3 ? true : "top spin not faster " + JSON.stringify(times);
+  });
+  t("a newly opened shot is announced once at the start of a match", () => {
+    d.save.shotTips = { drop: false, topspin: false }; d.stage = 1; d.level = null; fresh();
+    const first = d._unlockText === d.t.shotUnlock.drop; fresh(); const again = d._unlockText;
+    d.stage = 0;
+    return eq([first, again, d.save.shotTips.drop], [true, "", true]);
+  });
   t("corrupted saved data is sanitised", () => {
     d.destroy();
     localStorage.setItem("kr:duel", JSON.stringify({ history: "x", beaten: { 99999: true, a: true, 2: true }, equipped: "hack", daily: { key: "bad" }, lang: "zz", bestMargin: 9999, venue: "../x", coached: "yes", sound: "yes", shareDay: "bad", coins: -5, owned: { sprint: true, hacker: true }, player: "hacker" }));
