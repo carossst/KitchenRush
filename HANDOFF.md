@@ -64,6 +64,15 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 32 (2026-12-14): placement help on level 1 only
+
+- Caro's choice: placement help (`_assistOn`) now works on level 1 only (`_assistHere`: `_lv() === 0`, not in the Daily
+  or drills). From level 2 the menu shows a note in place of the switch, and the "Rematch with placement help" button
+  only shows on level 1. The saved `assist` value is kept, so replaying level 1 brings the help back.
+- Why: with the help on, the player stood perfectly and the green ring stayed on for about 1.3 s, so random tapping
+  won 4 matches in 4 at levels 1, 2 and 3.
+- Simulation with the help switched on, 4 matches each: random tapping at levels 2, 3 and 4 won 1, 0 and 0 (4, 4 and 4 before).
+
 ## Version 31 (2026-12-14): orange ring, Dink Tokens
 
 - From level 4 (no timing forgiveness) an orange ring shows at your feet about 0.3 s before the green one

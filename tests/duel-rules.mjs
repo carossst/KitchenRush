@@ -515,6 +515,13 @@ const results = await page.evaluate(() => {
     const g = d._assistGoal(); d.save.assist = false;
     return eq(g, null);
   });
+  t("placement help works on level 1 only; from level 2 the menu says so", () => {
+    const keep = [d.stage, d.level]; d.save.assist = true; d.level = null;
+    d.stage = 0; const lv1 = d._assistOn(); d.stage = 2; const lv3 = d._assistOn();
+    const sw = d._assistHtml().includes('data-duel="assist"');
+    d.stage = keep[0]; d.level = keep[1]; d.save.assist = false;
+    return eq([lv1, lv3, sw], [true, false, false]);
+  });
   t("replaying a level keeps your ladder place and keeps the best stars", () => {
     d.save.official = false; d.save.stars = {}; d.stage = 3; d.save.stage = 3; d.save.coins = 0;
     d.level = 1; fresh(); const idx = d._oppIdx(); d.score = [7, 1]; d._afterPoint(); clearTimeout(d._splashT);
