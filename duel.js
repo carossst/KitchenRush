@@ -24,17 +24,20 @@
   }
   function writeStats(a) { try { localStorage.setItem(STATS_KEY, JSON.stringify(a)); } catch (_) { } }
 
+  // Opponents wear a white "away kit" with their colour on the stripe, shorts and headband,
+  // so they never look like one of the playable characters (who wear full-colour shirts).
+  // Kitchen Ace (black) and Captain Kitchen (gold) keep their own kits.
   var LADDER = [
     { name: "Rookie Rae", tag: "Just here for fun", look: 3, trait: "centre", speed: 10, react: 0.38, err: 2.6, aggr: 0.15, lobP: 0.05, dinkP: 0.15, volley: false, judge: 2, pace: 0.85,
-      pal: { jerseyA: "#ffe27a", jerseyB: "#f5a524", shorts: "#7a4b12", hair: "#c9632b", band: "#ffffff", paddle: "#3fd0ff" } },
+      pal: { jerseyA: "#ffffff", jerseyB: "#ffe9b0", trim: "#f5a524", shorts: "#f5a524", hair: "#c9632b", band: "#f5a524", paddle: "#3fd0ff" } },
     { name: "Dinking Dee", tag: "Soft hands, short balls", look: 1, trait: "tempo", speed: 11.5, react: 0.3, err: 2, aggr: 0.35, lobP: 0.05, dinkP: 0.5, volley: false, judge: 1.4, pace: 0.9,
-      pal: { jerseyA: "#9af0c4", jerseyB: "#22b07d", shorts: "#0e4f3a", hair: "#2b1d12", band: "#ffd60a", paddle: "#ff5d8f" } },
+      pal: { jerseyA: "#ffffff", jerseyB: "#c8f5df", trim: "#22b07d", shorts: "#22b07d", hair: "#2b1d12", band: "#22b07d", paddle: "#ff5d8f" } },
     { name: "Lobster Lou", tag: "Loves the high ball", look: 6, trait: "sides", speed: 12.5, react: 0.26, err: 1.7, aggr: 0.5, lobP: 0.35, dinkP: 0.2, volley: false, judge: 1, pace: 0.95,
-      pal: { jerseyA: "#ff9d8a", jerseyB: "#e2452f", shorts: "#6b1408", hair: "#f2e2c4", band: "#ffffff", paddle: "#ffd60a" } },
+      pal: { jerseyA: "#ffffff", jerseyB: "#ffd2c9", trim: "#e2452f", shorts: "#e2452f", hair: "#f2e2c4", band: "#e2452f", paddle: "#ffd60a" } },
     { name: "Banger Bo", tag: "Hits everything hard", look: 5, trait: "right", speed: 13.5, react: 0.22, err: 1.5, aggr: 0.7, lobP: 0.05, dinkP: 0.1, volley: true, judge: 0.7, pace: 1.12,
-      pal: { jerseyA: "#d5b4ff", jerseyB: "#7b4dff", shorts: "#2b1a5c", hair: "#20182e", band: "#ff5d8f", paddle: "#9bffb0" } },
+      pal: { jerseyA: "#ffffff", jerseyB: "#e2d3ff", trim: "#7b4dff", shorts: "#7b4dff", hair: "#20182e", band: "#7b4dff", paddle: "#9bffb0" } },
     { name: "Spin Sam", tag: "Finds every corner", look: 4, trait: "left", spin: 0.4, speed: 14.5, react: 0.18, err: 1.2, aggr: 0.82, lobP: 0.15, dinkP: 0.35, volley: true, judge: 0.4, pace: 1.05,
-      pal: { jerseyA: "#8ad8ff", jerseyB: "#0f6fd6", shorts: "#06254d", hair: "#101018", band: "#ffffff", paddle: "#ff8a3d" } },
+      pal: { jerseyA: "#ffffff", jerseyB: "#cfe6ff", trim: "#0f6fd6", shorts: "#0f6fd6", hair: "#101018", band: "#0f6fd6", paddle: "#ff8a3d" } },
     { name: "Kitchen Ace", tag: "Owns the line", look: 7, trait: "tempo", spin: 0.2, speed: 15.5, react: 0.14, err: 0.9, aggr: 0.95, lobP: 0.2, dinkP: 0.4, volley: true, judge: 0.2, pace: 1.12,
       pal: { jerseyA: "#3a3a4a", jerseyB: "#11111a", shorts: "#000000", hair: "#101018", band: "#ffd60a", paddle: "#ffd60a", trim: "#ffd60a" } },
     // Final boss: bigger, red aura, "rage" at 3 points (faster, harder shots). Never gives a power.
@@ -2358,7 +2361,7 @@
     var portrait = H / W > 1.25, pitch = (portrait ? 59 : 34) * Math.PI / 180, dist = portrait ? 78 : 70;
     this.cam = { sin: Math.sin(pitch), cos: Math.cos(pitch), y: -Math.cos(pitch) * dist, z: Math.sin(pitch) * dist };
     this.fit = { s: 1, ox: 0, oy: 0 };
-    var pts = [[-CW - 1.3, -CL - 3.5, 0], [CW + 1.3, -CL - 3.5, 0], [-CW - 1.3, CL + 2, 0], [CW + 1.3, CL + 2, 0], [0, CL, 8]];
+    var pts = [[-CW - 1.3, -CL - 3.5, 0], [CW + 1.3, -CL - 3.5, 0], [-CW - 1.3, CL + 2, 0], [CW + 1.3, CL + 2, 0], [0, CL + 3, portrait ? 11 : 8]];
     var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (var i = 0; i < pts.length; i++) { var p = this._project(pts[i][0], pts[i][1], pts[i][2]); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
     var top = margins ? margins[0] : 64, bottom = margins ? margins[1] : (portrait ? 24 : 12);
@@ -2733,7 +2736,7 @@
   };
 
   Duel.prototype._drawActor = function (g, a) {
-    var p = this._project(a.x, a.y, 0), sc = p.s * (this.H / this.W > 1.25 ? 0.142 : 0.112) * (a.skill && a.skill.boss ? 1.3 : 1), sp = Math.hypot(a.vx, a.vy), b = this.ball;
+    var p = this._project(a.x, a.y, 0), sc = p.s * (this.H / this.W > 1.25 ? 0.142 : 0.112) * (a.skill && a.skill.boss ? 1.35 : (a.team === 1 ? 1.2 : 1)), sp = Math.hypot(a.vx, a.vy), b = this.ball;
     var state = this.now < a.swingAnim ? "swingForehand" : (sp > 1.5 ? (Math.abs(a.vx) > Math.abs(a.vy) ? (a.vx < 0 ? "runLeft" : "runRight") : "running") : "idle");
     if (this.now >= a.swingAnim && b) a.side = b.x >= a.x ? 1 : -1;
     // Body language: celebrate or slump after a point, crouch ready while the ball is coming.
