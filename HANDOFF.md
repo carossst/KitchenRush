@@ -64,6 +64,16 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 31 (2026-12-14): orange ring, Dink Tokens
+
+- From level 4 (no timing forgiveness) an orange ring shows at your feet about 0.3 s before the green one
+  (`READY_LEAD`, `_readyCue`, `_cueState`). A tap on it is kept (`h.armedBall`) and fires the moment the ring
+  turns green, with the green swing's extra reach; it does not end the slow motion. Levels 1 to 3 are unchanged.
+- The currency is now called Dink Tokens / jetons Dink in every on-screen text, the English "coins" leftovers
+  included. Save keys and field names (`coins`) are unchanged, so balances are kept.
+- Simulation, levels 4 to 6, hurried and club players, 24 matches each side: balls returned 41% -> 62%,
+  taps made on the ring that missed 30% -> 21%. Random tapping still loses (2 wins in 12 matches, 1 before).
+
 ## Version 30 (2026-12-14): play-test fixes
 
 From a headless play-test (bots that tap like a beginner, a hurried phone player and a club player):
@@ -780,7 +790,7 @@ and the rally tests) were removed in version 24 on the owner's word; `improve/pi
   the share image and the two poster screenshots (text repainted with tools outside the repo, artwork unchanged).
 - Kept on purpose: storage key `kitchen_rush_v1` (renaming it would wipe progress; `gameId` inside the save is a label, never checked on load),
   export id `kitchen-rush-duel`, file names `kr-*` and `kitchen-rush-share.jpg`, npm package name, repo and GitHub Pages address, `kitchenrush.app`
-  contact address (domain decision pending), code comments and console logs. Rush Tokens and the Rush mode keep their names.
+  contact address (domain decision pending), code comments and console logs. The Rush mode keeps its name; the currency is Dink Tokens since version 31.
 
 ## Clear returns (version 29)
 - Owner feedback (2026-12-14): returning felt random, no rules seemed to apply, the partner missed a lot, and the clock icon on the court was unclear.
