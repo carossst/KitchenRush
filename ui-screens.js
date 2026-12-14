@@ -409,7 +409,7 @@
               var parts = name.split(" ");
               var last = parts.length > 1 ? parts.pop() : "";
               return '<h1 class="kr-wordmark">' + escapeHtml(parts.join(" ")) + (last ? ' <span class="kr-wordmark-accent">' + escapeHtml(last) + '</span>' : '') + '</h1>';
-            })(String((cfg && cfg.identity && cfg.identity.appName) || "Kitchen Rush")) +
+            })(String((cfg && cfg.identity && cfg.identity.appName) || "Dink Duel")) +
             '<p class="kr-landing-tagline">' + escapeHtml(lw.tagline || "") + '</p>' +
             (simpleLanding ? '' : '<p class="kr-subtitle">' + escapeHtml(lw.subtitle || "") + '</p>') +
             (duel && String(duelLabel || "").trim()

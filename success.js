@@ -112,7 +112,7 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "kitchen-rush-code-" + code + ".txt";
+      a.download = "dink-duel-code-" + code + ".txt";
       a.hidden = true;
       document.body.appendChild(a);
       a.click();

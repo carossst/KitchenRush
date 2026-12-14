@@ -70,7 +70,7 @@
   window.KR_CONFIG = {
 
     // Product version (UI display, logs, SW cache key)
-    version: "27",
+    version: "28",
     // Optional anonymous statistics (GoatCounter, no cookies). Empty = off. Read HANDOFF.md ("Analytics") before enabling.
     analytics: { goatcounterUrl: "" },
     // The playful roster is the only player-facing naming mode.
@@ -90,7 +90,7 @@
     // IDENTITY
     // ============================================
     identity: {
-      appName: "Kitchen Rush",
+      appName: "Dink Duel",
       appUrl: "https://carossst.github.io/KitchenRush/",   // GitHub Pages; kitchenrush.app is not the owner's domain
       parentUrl: "",
 
@@ -826,7 +826,7 @@
 
       // Obfuscated email (anti-scraping)
       toEmailObfuscated: "",     // TBD
-      subjectPrefix: "[Kitchen Rush][Waitlist]"
+      subjectPrefix: "[Dink Duel][Waitlist]"
     },
 
     // ============================================
@@ -843,7 +843,7 @@
     // ============================================
     statsSharing: {
       enabled: true,
-      emailSubject: "[Kitchen Rush][Stats] Anonymous stats",
+      emailSubject: "[Dink Duel][Stats] Anonymous stats",
       schemaVersion: "1.0",
 
       // Prompt rules (END screen only, never interrupt gameplay)
@@ -863,7 +863,7 @@
     // ============================================
     support: {
       emailObfuscated: "bonjour&#64;kitchenrush&#46;app",
-      subjectPrefix: "[Kitchen Rush][Contact]"
+      subjectPrefix: "[Dink Duel][Contact]"
     },
 
 
