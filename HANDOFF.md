@@ -64,6 +64,14 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 33 (2026-12-14): "move to the ball" coach line from level 2
+
+- Caro's choice: since placement help stops after level 1, a coach line (`moveTip`, touch and keys versions, EN and FR)
+  tells the player to move to the ball while the opponent's ball is coming, from level 2 on (`_moveTipOn`).
+- It stops once the player has returned 3 balls from level 2 on (`save.moveHits`, `MOVE_TIP_HITS`). A saved player
+  already past level 2 (stage > 1) starts at 3, so they never see it. Not shown in the Daily or drills.
+- Text only: no change to gameplay.
+
 ## Version 32 (2026-12-14): placement help on level 1 only
 
 - Caro's choice: placement help (`_assistOn`) now works on level 1 only (`_assistHere`: `_lv() === 0`, not in the Daily

@@ -246,6 +246,8 @@
         winner: "Move toward the bounce as soon as the ball crosses the net."
       },
       coachMove: "Get to the ball. Swing when the ring at your feet turns green.",
+      moveTipTouch: "No placement help from level 2: drag on the left half to get to the ball, then hit on green.",
+      moveTipKeys: "No placement help from level 2: move to the ball with the arrows or WASD, then hit on green.",
       coachAimTouch: "Swipe on the right half to aim, then release to hit.",
       coachAimKeys: "Time slows down! Hold a direction and press Space, or click where you want the ball.",
       coachNice: "Nice! Keep the rally going. Grab capsules for bonuses.",
@@ -504,6 +506,8 @@
         winner: "Déplacez-vous vers le rebond dès que la balle franchit le filet."
       },
       coachMove: "Placez-vous sur la balle. Frappez quand l'anneau \u00e0 vos pieds devient vert.",
+      moveTipTouch: "Plus d’aide au placement à partir du niveau 2 : glissez à gauche pour aller vers la balle, puis frappez au vert.",
+      moveTipKeys: "Plus d’aide au placement à partir du niveau 2 : allez vers la balle avec les flèches, puis frappez au vert.",
       coachAimTouch: "À droite, glissez pour viser puis relâchez pour frapper.",
       coachAimKeys: "Le temps ralentit ! Tenez une direction et appuyez sur Espace, ou cliquez o\u00f9 vous voulez la balle.",
       coachNice: "Bien jou\u00e9 ! Continuez l'\u00e9change. Attrapez les capsules pour des bonus.",
