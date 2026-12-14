@@ -129,7 +129,7 @@ const results = await page.evaluate(() => {
     const guided = d.server.team === 1 && d._guidedReturn && !d.coachEl.hidden && d._coachKey === "coachStart";
     d.now += 1.2; d._update(0.016);
     const held = !(d.ball.live && d.ball.isServe && d.ball.lastHitTeam === 1);   // the first serve waits for a first touch
-    d._key({ key: "x", target: null, preventDefault() {} }, true); d._key({ key: "x", target: null, preventDefault() {} }, false);
+    d.paused = false; d._key({ key: "x", target: null, preventDefault() {} }, true); d._key({ key: "x", target: null, preventDefault() {} }, false); d.paused = true;
     d.now += 1.2; d._update(0.016);
     const feed = held && d.ball.live && d.ball.isServe && d.ball.lastHitTeam === 1;
     d.ball = ball({ x: d.human.x, y: d.human.y, z: 2, lastHitTeam: 1, bounces: 1, hits: 1 });
