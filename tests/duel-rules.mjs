@@ -588,6 +588,18 @@ const results = await page.evaluate(() => {
     const win = +(h.swingUntil - d.now).toFixed(2), hit = d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0);
     return eq([far, green, h.greenSwing, win, hit], [0.26, true, true, 0.6, true]);
   });
+  t("from level 4 an orange ring shows just before the green one; a tap on it fires when it turns green", () => {
+    d.stage = 3; d.level = null; d.save.difficulty = "standard"; fresh(); forgiving(); d.save.assist = false; d.paused = false;
+    const strict = !d._forgiving(), h = hitter(0, -12), reach = d._hitReach(h);
+    d.ball = ball({ x: 0, y: -12 + reach + 1.5, z: 1.5, vy: -20, lastHitTeam: 1, bounces: 1, hits: 4 });
+    const ready = d._cueState(); d._swing(0, 0);
+    const armed = h.armedBall === d.ball.id, waiting = h.swingUntil === 0;
+    let fired = false; for (let i = 0; i < 20 && !fired; i++) { d._update(1 / 60); fired = d.ball.lastHitTeam === 0; }
+    d.stage = 0; fresh(); forgiving(); h.armedBall = null;
+    d.ball = ball({ x: 0, y: -12 + reach + 1.5, z: 1.5, vy: -20, lastHitTeam: 1, bounces: 1, hits: 4 }); const early = d._cueState();
+    d.paused = true;
+    return eq([strict, ready, armed, waiting, fired, early], [true, "ready", true, true, true, ""]);
+  });
   t("placement help pauses while a swing waits to connect", () => {
     d.stage = 0; d.level = null; fresh(); forgiving(); d.save.assist = true; d.paused = false;
     const h = hitter(-6, -14); d.ball = ball({ x: 4, y: -2, z: 3, vy: -14, lastHitTeam: 1, bounces: 0, hits: 4 });

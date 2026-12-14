@@ -72,9 +72,9 @@
 (function () {
   var T = {
     fr: { tag: "L'arcade du pickleball", sub: "Visez vos coups, maîtrisez la cuisine, grimpez l'échelle.", scan: "Scannez pour relever le défi", note: "Dans le navigateur, sur téléphone ou ordinateur.", qrAlt: "QR code pour ouvrir Dink Duel", clubLabel: "Nom du club ou du coach (facultatif)", clubGo: "Mettre \u00e0 jour le QR", by: "Propos\u00e9 par {name}", shotAlt: "Capture d'un match de Dink Duel",
-      feat: [["Duel en simple ou en double", "Choisissez votre côté et votre partenaire IA"], ["Ralenti à la frappe", "Vous choisissez où va la balle"], ["Défi de cinq balles", "Visez la zone et gagnez des jetons Rush"], ["Le duel du jour", "Un adversaire pour tout le monde, à partager"]] },
+      feat: [["Duel en simple ou en double", "Choisissez votre côté et votre partenaire IA"], ["Ralenti à la frappe", "Vous choisissez où va la balle"], ["Défi de cinq balles", "Visez la zone et gagnez des jetons Dink"], ["Le duel du jour", "Un adversaire pour tout le monde, à partager"]] },
     en: { tag: "The pickleball arcade", sub: "Aim your shots, own the Kitchen, climb the ladder.", scan: "Scan for the challenge", note: "In your browser, on phone or computer.", qrAlt: "QR code to open Dink Duel", clubLabel: "Club or coach name (optional)", clubGo: "Update the QR", by: "Offered by {name}", shotAlt: "Screenshot of a Dink Duel match",
-      feat: [["Singles or doubles Duel", "Pick your side and your AI partner"], ["Slow motion at contact", "You choose where the ball goes"], ["Five-ball challenge", "Hit the target and earn Rush Tokens"], ["The Daily Duel", "One opponent for everyone, shareable"]] }
+      feat: [["Singles or doubles Duel", "Pick your side and your AI partner"], ["Slow motion at contact", "You choose where the ball goes"], ["Five-ball challenge", "Hit the target and earn Dink Tokens"], ["The Daily Duel", "One opponent for everyone, shareable"]] }
   };
   var q = ""; try { q = new URLSearchParams(location.search).get("lang") || ""; } catch (e) { }
   var lang = (q === "en" || q === "fr") ? q : (/^fr/i.test(navigator.language || "") ? "fr" : "en");

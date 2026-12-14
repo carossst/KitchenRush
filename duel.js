@@ -179,6 +179,8 @@
     soft: { difficulty: "challenge", goal: 3, reward: 60, y: [1.5, 7], halfWidth: 6, feed: -10 }
   };
   var POWER_SECONDS = 10, CHARGE_MAX = 3;
+  // Orange "get ready" ring from level 4: how early it shows before the green one.
+  var READY_LEAD = 0.3;
   var CAPSULE_LIFE = 8;   // an uncaught capsule vanishes after 8 s
   var POWER_RGB = { reach: "63,208,255", touch: "180,140,255", power: "255,122,46", precision: "255,214,10", sprint: "60,230,140", pass: "255,93,162" };
 
@@ -470,7 +472,7 @@
     if (result === "win") head = '<p class="kr-duel-result kr-duel-result--win">' + esc((this._lastBoss && t.bossWin) || t.win || "You win!") + fin + '</p>';
     if (result === "lose") head = '<p class="kr-duel-result kr-duel-result--lose">' + esc(t.lose || "So close. Run it back.") + fin + '</p>';
     if (result === "win" && this._lastBoss && this._advanced) head += '<p class="kr-muted">' + esc((t.worldUp || "World {w} unlocked: tougher opponents").replace("{w}", this._world())) + '</p>';
-    if (result && this._lastEarn) head += '<p class="kr-duel-earn">' + esc((t.earned || "+{n} coins").replace("{n}", this._lastEarn)) + '</p>';
+    if (result && this._lastEarn) head += '<p class="kr-duel-earn">' + esc((t.earned || "+{n} Dink Tokens").replace("{n}", this._lastEarn)) + '</p>';
     var touch = this._isTouch;
     var tabs = ["play", "levels", "players", "courts", "progress"], tab = (this.tab && tabs.indexOf(this.tab) >= 0) ? this.tab : "play", tabNames = t.tabs || {};
     function tabBtn(id) {
@@ -578,7 +580,7 @@
       (again ? '<p class="kr-duel-level-best"><span class="kr-duel-level-stars" aria-hidden="true">' + starIcons(best) + '</span> ' + esc((t.starsBest || "Best: {n} of 3 stars").replace("{n}", best)) + '</p>' : '') +
       '<p class="kr-muted kr-duel-stars-rule">' + esc((t.starsRule || "3 stars: win and hold them to {n} points or fewer. 2 stars: win by 3 or more. 1 star: win.").replace("{n}", Math.floor(I.fmt.to * 0.35))) + '</p>' +
       '<button class="kr-btn kr-btn--secondary" data-duel="lvl-play">' + esc((again ? (t.levelReplay || "Replay level {n}") : (t.levelPlay || "Play level {n}")).replace("{n}", pick + 1)) + '</button>' +
-      (again ? '<p class="kr-muted">' + esc(t.replayNote || "A replay pays half the coins, plus 5 per new star.") + '</p>' : '') + '</div>';
+      (again ? '<p class="kr-muted">' + esc(t.replayNote || "A replay pays half the Dink Tokens, plus 5 per new star.") + '</p>' : '') + '</div>';
     return html;
   };
   // Result stars on the victory splash; each pops in after the last (static under reduced motion, see CSS).
@@ -661,14 +663,14 @@
   Duel.prototype._showShop = function (focusAction) {
     var t = this.t, sv = this.save, self = this;
     var html = '<h2 class="kr-duel-name" tabindex="-1">' + esc(t.shopTitle || "Power shop") + '</h2>' +
-      '<p class="kr-duel-coins">' + esc((t.coins || "Rush Tokens: {n}").replace("{n}", sv.coins)) + '</p>' +
+      '<p class="kr-duel-coins">' + esc((t.coins || "Dink Tokens: {n}").replace("{n}", sv.coins)) + '</p>' +
       '<p>' + esc(t.shopRule || "Equip one alternative super for classic Duel.") + '</p>' +
       '<button class="kr-btn kr-btn--secondary" data-duel="shop-native" aria-pressed="' + (!sv.shopPower) + '">' + esc(t.shopNative || "Character super") + '</button>';
     html += Object.keys(POWER_SHOP).map(function (id) {
       var cost = POWER_SHOP[id], owned = sv.powerLicenses[id], active = id === sv.shopPower;
       var afford = sv.coins >= cost;
       var label = active ? (t.playerEquipped || "Equipped") : owned ? (t.playerEquip || "Equip") :
-        (afford ? (t.playerBuy || "Buy for {n} Rush Tokens") : (t.playerMissing || "Need {n} more Rush Tokens"))
+        (afford ? (t.playerBuy || "Buy for {n} Dink Tokens") : (t.playerMissing || "Need {n} more Dink Tokens"))
           .replace("{n}", afford ? cost : cost - sv.coins);
       return '<article><strong>' + esc(self._powerName(id)) + '</strong><p>' + esc((t.powerDescs || [])[POWERS.indexOf(id)] || "") +
         '</p><button class="kr-btn kr-btn--secondary" data-duel="shop-power-' + id + '" aria-pressed="' + active + '"' +
@@ -789,7 +791,7 @@
     var retry = round.trialPower ? "trial-" + round.trialPower : "drill-" + round.id;
     this._openTrainingPanel('<h2 class="kr-duel-name" tabindex="-1">' + esc(title) + '</h2>' + '<p>' + esc(result) + '</p>' +
       (!round.trialPower && previous ? '<p class="kr-muted">' + esc(best) + '</p>' : '') +
-      (earn ? '<p class="kr-duel-coins">' + esc((t.earned || "+{n} Rush Tokens").replace("{n}", earn)) + '</p>' : '') +
+      (earn ? '<p class="kr-duel-coins">' + esc((t.earned || "+{n} Dink Tokens").replace("{n}", earn)) + '</p>' : '') +
       (this.drillReturn ? '<button class="kr-btn kr-btn--primary" data-duel="drill-rematch">' + esc(t.retry || "Rematch") + '</button>' : '') +
       '<button class="kr-btn ' + (this.drillReturn ? 'kr-btn--secondary' : 'kr-btn--primary') + '" data-duel="' + retry + '">' + esc(t.drillAgain || "Try again") + '</button>' +
       '<button class="kr-btn kr-btn--secondary" data-duel="practice">' + esc(t.practiceTitle || "Drills") + '</button>' +
@@ -874,8 +876,8 @@
       return '<button class="kr-duel-chip' + (cur.id === p.id ? " kr-duel-chip--eq" : "") + (P.id === p.id ? " kr-duel-chip--pick" : "") + '" data-duel="pl-' + p.id + '" aria-pressed="' + (P.id === p.id ? "true" : "false") + '"><i class="kr-duel-swatch" style="background:linear-gradient(135deg,' + a + "," + b + ')"></i>' + esc(self._pname(p)) + (owned ? "" : " · " + p.cost) + "</button>";
     }).join("");
     var owned = P.cost === 0 || !!(sv.owned && sv.owned[P.id]), equipped = cur.id === P.id, afford = coins >= P.cost;
-    var label = equipped ? (t.playerEquipped || "Equipped") : owned ? (t.playerEquip || "Equip") : afford ? (t.playerBuy || "Buy for {n} coins").replace("{n}", P.cost) : (t.playerMissing || "Need {n} more coins").replace("{n}", P.cost - coins);
-    return '<p class="kr-duel-coins">' + esc((t.coins || "Coins: {n}").replace("{n}", coins)) + "</p>" +
+    var label = equipped ? (t.playerEquipped || "Equipped") : owned ? (t.playerEquip || "Equip") : afford ? (t.playerBuy || "Buy for {n} Dink Tokens").replace("{n}", P.cost) : (t.playerMissing || "Need {n} more Dink Tokens").replace("{n}", P.cost - coins);
+    return '<p class="kr-duel-coins">' + esc((t.coins || "Dink Tokens: {n}").replace("{n}", coins)) + "</p>" +
       '<div class="kr-duel-venues" role="group" aria-label="' + esc(t.playerLabel || "My player") + '">' + chips + "</div>" +
       '<div class="kr-duel-detail"><canvas class="kr-duel-portrait" width="180" height="200" aria-hidden="true" data-portrait="' + P.id + '"></canvas><strong>' + esc(this._pname(P)) + '</strong><p class="kr-muted">' + esc(sk[P.id] || "") + '</p>' +
       '<button class="kr-btn kr-btn--secondary" data-duel="act-' + P.id + '"' + ((equipped || (!owned && !afford)) ? " disabled" : "") + ">" + esc(label) + "</button></div>";
@@ -1020,7 +1022,7 @@
       m.state.done[id] = true;
       this.save.coins = clamp((Number(this.save.coins) || 0) + MISSION_REWARD, 0, 999999);
       writeSave(this.save);
-      if (this.phase !== "menu") this._banner((this.t.missionDone || "Mission complete! +{n} Rush Tokens").replace("{n}", MISSION_REWARD), 1400, "good");
+      if (this.phase !== "menu") this._banner((this.t.missionDone || "Mission complete! +{n} Dink Tokens").replace("{n}", MISSION_REWARD), 1400, "good");
     }
   };
   Duel.prototype._missionsHtml = function () {
@@ -1042,7 +1044,7 @@
   };
   Duel.prototype._streakHtml = function () {
     var t = this.t, st = this.save.streak, out = "";
-    if (this._streakBonus && st) out = '<p class="kr-duel-earn">' + esc((t.streakBonus || "Day {n} in a row! +{c} Rush Tokens").replace("{n}", st.n).replace("{c}", this._streakBonus)) + '</p>';
+    if (this._streakBonus && st) out = '<p class="kr-duel-earn">' + esc((t.streakBonus || "Day {n} in a row! +{c} Dink Tokens").replace("{n}", st.n).replace("{c}", this._streakBonus)) + '</p>';
     else if (st && st.n > 1) out = '<p class="kr-muted">' + esc((t.streakLine || "Streak: {n} days").replace("{n}", st.n)) + '</p>';
     this._streakBonus = 0;
     return out;
@@ -1057,7 +1059,7 @@
     var t = this.t, sv = this.save, coins = sv.coins || 0, next = null;
     PLAYERS.forEach(function (p) { if (p.cost > 0 && !(sv.owned && sv.owned[p.id]) && (!next || p.cost < next.cost)) next = p; });
     if (!next) return "";
-    var txt = coins >= next.cost ? (t.nextUnlockReady || "You can unlock {name}!") : (t.nextUnlock || "{n} more Rush Tokens for {name}").replace("{n}", next.cost - coins);
+    var txt = coins >= next.cost ? (t.nextUnlockReady || "You can unlock {name}!") : (t.nextUnlock || "{n} more Dink Tokens for {name}").replace("{n}", next.cost - coins);
     return '<p class="kr-duel-unlock">' + esc(txt.replace("{name}", this._pname(next))) + '</p>';
   };
 
@@ -1092,7 +1094,7 @@
         '<span class="kr-duel-tile-sub">' + esc(cur.id === p.id ? "\u2605" : owned ? "" : "\uD83E\uDE99 " + p.cost) + '</span></button>';
     }).join("");
     var owned = P.cost === 0 || !!(sv.owned && sv.owned[P.id]), equipped = cur.id === P.id, afford = coins >= P.cost;
-    var label = equipped ? (t.playerEquipped || "Equipped") : owned ? (t.playerEquip || "Equip") : afford ? (t.playerBuy || "Buy for {n} coins").replace("{n}", P.cost) : (t.playerMissing || "Need {n} more coins").replace("{n}", P.cost - coins);
+    var label = equipped ? (t.playerEquipped || "Equipped") : owned ? (t.playerEquip || "Equip") : afford ? (t.playerBuy || "Buy for {n} Dink Tokens").replace("{n}", P.cost) : (t.playerMissing || "Need {n} more Dink Tokens").replace("{n}", P.cost - coins);
     var pi = POWERS.indexOf(P.sup);
     var sup = "⚡ " + (t.superLine || "Super: {name} \u2014 {desc}").replace("{name}", this._powerName(P.sup)).replace("{desc}", (t.powerDescs || [])[pi] || "");
     var spk = SPECIAL_KIND[P.sup] || "", spLine = spk ? (t.specialLine || "Special move: {name}. {desc}").replace("{name}", (t.specialNames || {})[spk] || spk).replace("{desc}", (t.specialDescs || {})[spk] || "") : "";
@@ -1100,7 +1102,7 @@
       '<div class="kr-duel-card kr-duel-select" role="group" aria-label="' + esc(t.selectTitle || "Choose your player") + '">' +
       (this.matchSetup ? this._setupSteps(0) : '') +
       '<h2 class="kr-duel-name" tabindex="-1">' + esc(t.selectTitle || "Choose your player") + '</h2>' +
-      '<p class="kr-duel-coins">' + esc((t.coins || "Coins: {n}").replace("{n}", coins)) + '</p>' +
+      '<p class="kr-duel-coins">' + esc((t.coins || "Dink Tokens: {n}").replace("{n}", coins)) + '</p>' +
       '<div class="kr-duel-hero" style="--duel-player-color:' + P.pal.jerseyB + '"><canvas width="240" height="260" aria-hidden="true" data-portrait="' + P.id + '"></canvas><div class="kr-duel-hero-info">' +
       '<strong class="kr-duel-hero-name">' + esc(this._pname(P)) + '</strong>' +
       '<p class="kr-duel-super">' + esc(sup) + '</p>' + (spLine ? '<p class="kr-duel-special-line" style="--sp:rgb(' + POWER_RGB[P.sup] + ')">' + esc(spLine) + '</p>' : '') + '<p class="kr-duel-shirt-slogan">“' + esc(slogans[P.id] || "") + '”</p><p class="kr-duel-weakness"><strong>' + esc(t.weaknessLabel || "Weakness") + ':</strong> ' + esc(weaknesses[P.id] || "") + '</p>' +
@@ -1223,7 +1225,7 @@
     this.panelEl.innerHTML =
       '<div class="kr-duel-card kr-duel-splash-card"><div class="kr-duel-splash kr-duel-splash--' + (won ? "win" : "lose") + '">' +
       '<span class="kr-duel-splash-title">' + esc(title) + '</span>' +
-      '<span class="kr-duel-splash-score">' + (sc ? sc[0] + '\u2013' + sc[1] : "") + (this._lastEarn ? " \u00b7 " + esc((t.earned || "+{n} coins").replace("{n}", this._lastEarn)) : "") + '</span>' +
+      '<span class="kr-duel-splash-score">' + (sc ? sc[0] + '\u2013' + sc[1] : "") + (this._lastEarn ? " \u00b7 " + esc((t.earned || "+{n} Dink Tokens").replace("{n}", this._lastEarn)) : "") + '</span>' +
       (won && !daily ? this._splashStarsHtml() : '') + (isNewBest ? '<p class="kr-duel-result-note kr-duel-new-record">' + esc(t.newRecord || "New best score!") + '</p>' : '') + '</div>' +
       (!daily && note ? '<p class="kr-duel-result-note">' + esc(note) + '</p>' : '') +
       (this._endingHtml()) +
@@ -1366,7 +1368,7 @@
     if (sv.shareDay === day) return;
     sv.shareDay = day; sv.coins = clamp((Number(sv.coins) || 0) + SHARE_BONUS, 0, 999999); writeSave(sv);
     var btn = this.panelEl.querySelector('[data-duel="share"]'), self = this;
-    if (btn) { btn.textContent = (t.shareBonus || "+{n} coins for sharing!").replace("{n}", SHARE_BONUS); setTimeout(function () { if (btn && self.root) btn.textContent = btn.closest(".kr-duel-splash-card") ? (t.shareDaily || "Share the challenge") : (t.share || "Share"); }, 2200); }
+    if (btn) { btn.textContent = (t.shareBonus || "+{n} Dink Tokens for sharing!").replace("{n}", SHARE_BONUS); setTimeout(function () { if (btn && self.root) btn.textContent = btn.closest(".kr-duel-splash-card") ? (t.shareDaily || "Share the challenge") : (t.share || "Share"); }, 2200); }
   };
 
   Duel.prototype._share = function () {
@@ -1793,11 +1795,16 @@
     var green = this.phase === "rally" && this._hittable(), b = this.ball;
     if (!green && this.phase === "rally" && b && this._greenBall === b.id && this.now - this._greenAt < (this._forgiving() ? 0.35 : 0.2)) green = true;
     var soon = this.phase === "rally" && !green && this._hittableSoon(0.3);
+    // From level 4 an orange ring warns just before the green one: a tap made on it waits a little longer for the ball.
+    // A tap on it is kept and fires the moment the ring turns green, without ending the slow motion.
+    var ready = !green && this.phase === "rally" && b && this._readyCue();
     h.greenSwing = green;
-    h.swingUntil = this.now + ((green || soon) && this._forgiving() ? 0.6 : 0.26);
     h.swingAnim = this.now + 0.3;
     h.swung = false;
     this._shotFeedback = "";
+    if (ready) { h.armedBall = b.id; h.swingUntil = 0; this._shotAttempt = null; return; }
+    h.armedBall = null;
+    h.swingUntil = this.now + ((green || soon) && this._forgiving() ? 0.6 : 0.26);
     this._shotAttempt = this.phase === "rally" && this.ball && this.ball.live && !this.ball.dead ? this.ball.id : null;
   };
 
@@ -2299,6 +2306,11 @@
     }
 
     if (this._hittable()) { this._greenAt = this.now; this._greenBall = b.id; }
+    // A tap kept from the orange ring fires as soon as the ring turns green; it is dropped if that ball never gets there.
+    if (h.armedBall != null) {
+      if (this.phase !== "rally" || !b || b.id !== h.armedBall || b.lastHitTeam !== 1 || !b.live || b.dead) h.armedBall = null;
+      else if (this._hittable()) { h.armedBall = null; h.greenSwing = true; h.swung = false; h.swingUntil = this.now + 0.26; this._shotAttempt = b.id; }
+    }
     if (this.phase === "rally" && this.now < h.swingUntil && !h.swung) {
       if (this._tryHit(h, this._returnShot(h.aimX, h.aimY, h.shotStyle, h.spin), 0.55)) h.swung = true;
     }
@@ -2884,11 +2896,27 @@
     return d - v * secs <= this._hitReach(h);
   };
 
-  // A green ring at your feet while the ball can be hit: the cue for when to swing.
+  // From level 4 (no timing forgiveness) the green ring can be shorter than a reaction, so an orange ring
+  // warns about READY_LEAD seconds before it: get ready, the ball is coming into reach.
+  Duel.prototype._readyCue = function () {
+    return !this._forgiving() && !this._hittable() && this._hittableSoon(READY_LEAD);
+  };
+  // What the ring at your feet shows: "green" (hit now), "ready" (orange, get ready) or "".
+  Duel.prototype._cueState = function () {
+    return this._hittable() ? "green" : this._readyCue() ? "ready" : "";
+  };
+  Duel.prototype._cueOn = function () { return this._cueState() !== ""; };
+
+  // A green ring at your feet while the ball can be hit: the cue for when to swing. Orange just before it, from level 4.
   Duel.prototype._drawHitCue = function (g) {
-    var h = this.human; if (!h || !this._hittable()) return;
+    var h = this.human, st = h ? this._cueState() : ""; if (!st) return;
     var p = this._project(h.x, h.y, 0), pulse = reducedMotion() ? 1 : 1 + Math.sin(this.now * 14) * 0.06;
     g.save(); g.translate(p.x, p.y); g.scale(1, 0.5);
+    if (st === "ready") {
+      g.strokeStyle = "rgba(255,159,28,0.95)"; g.lineWidth = 3;
+      g.beginPath(); g.arc(0, 0, 1.5 * p.s, 0, 7); g.stroke();
+      g.restore(); return;
+    }
     g.fillStyle = "rgba(60,230,140,0.22)"; g.strokeStyle = "rgba(60,230,140,0.95)"; g.lineWidth = 4;
     g.beginPath(); g.arc(0, 0, 1.5 * p.s * pulse, 0, 7); g.fill(); g.stroke();
     g.restore();
