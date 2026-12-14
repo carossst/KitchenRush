@@ -90,8 +90,11 @@ const hud = await page.locator(".kr-duel-controls").evaluate((el) => {
   power.hidden = false;
   power.textContent = "Toucher 1/3";
   const text = coach.getBoundingClientRect(), button = power.getBoundingClientRect();
+  const bar = document.querySelector(".kr-duel-hud").getBoundingClientRect();
   [coach.hidden, coach.textContent, power.hidden, power.textContent] = old;
-  return { separate: text.bottom <= button.top, fits: text.left >= 0 && text.right <= 320 };
+  const apart = (a, b) => a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left;
+  // The Super button sits top right, under the top bar: clear of the coach text, the bar and the player's feet (lower half).
+  return { separate: apart(text, button) && button.top >= bar.bottom && button.bottom <= 568 / 2, fits: text.left >= 0 && text.right <= 320 && button.right <= 320 };
 });
 assert.deepEqual(hud, { separate: true, fits: true });
 await page.setViewportSize({ width: 390, height: 844 });
