@@ -503,6 +503,7 @@ a:focus-visible {
    ============================================ */
 .kr-screen {
   min-height: 100vh;
+  min-height: 100dvh; /* mobile: the visible height, without the browser bars (older browsers keep 100vh) */
   display: flex;
   flex-direction: column;
 }

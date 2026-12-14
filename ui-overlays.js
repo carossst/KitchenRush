@@ -322,8 +322,15 @@
     };
   }
 
+  function hideToast() {
+    if (toastTimerId) { clearTimeout(toastTimerId); toastTimerId = null; }
+    const node = document.getElementById("kr-toast");
+    if (node) node.classList.remove("kr-toast--visible");
+  }
+
   window.KR_UI_OVERLAYS = {
     install: install,
+    hideToast: hideToast,
     toastNow: function (cfg, message, opts) {
       if (!sharedEl || typeof sharedRequiredConfigNumber !== "function") {
         throw new Error("KR_UI_OVERLAYS.toastNow(): install must run first");

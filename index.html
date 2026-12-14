@@ -50,11 +50,6 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/kr-icon-180x180.png">
   <link rel="apple-touch-icon" sizes="152x152" href="./icons/kr-icon-152x152.png">
 
-  <!-- Preconnect for Stripe (performance) -->
-  <link rel="preconnect" href="https://buy.stripe.com" crossorigin>
-  <link rel="preconnect" href="https://checkout.stripe.com" crossorigin>
-  <link rel="preconnect" href="https://js.stripe.com" crossorigin>
-
   <!-- Styles -->
   <link rel="preload" href="./style.css" as="style">
   <link rel="stylesheet" href="./style.css">
@@ -121,6 +116,7 @@
   <div id="update-toast" class="kr-toast" role="status" aria-live="polite">
     <div class="kr-row kr-row--spaced kr-row--tight">
       <span data-kr-update-text data-kr-wording="system.updateAvailable"></span>
+      <button class="kr-btn kr-btn--secondary" data-action="apply-update" data-kr-wording="system.reloadCta"></button>
       <button class="kr-btn kr-btn--ghost" data-action="dismiss-update" data-kr-aria-label="system.dismiss"
         data-kr-wording="system.closeIcon"></button>
     </div>

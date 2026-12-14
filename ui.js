@@ -334,8 +334,22 @@ void function () {
     var toastEl = el("kr-toast");
     if (toastEl && this.config?.ui?.toastDismissOnTap) {
       toastEl.addEventListener("click", function () {
-        toastEl.classList.remove("kr-toast--visible");
-        if (_toastTimerId) { clearTimeout(_toastTimerId); _toastTimerId = null; }
+        // The toast timer lives in ui-overlays.js. Referencing an undefined timer variable here threw a
+        // ReferenceError on every tap, and the global error handler then replaced the game with the error screen.
+        if (window.KR_UI_OVERLAYS && typeof window.KR_UI_OVERLAYS.hideToast === "function") window.KR_UI_OVERLAYS.hideToast();
+        else toastEl.classList.remove("kr-toast--visible");
+      });
+    }
+
+    // Update notice: it sits outside #app, so the delegated handler above never saw its buttons
+    // (the close button did nothing and the notice could not be dismissed).
+    var updateToastEl = el("update-toast");
+    if (updateToastEl) {
+      updateToastEl.addEventListener("click", function (e) {
+        var b = e.target && e.target.closest ? e.target.closest("[data-action]") : null;
+        if (!b) return;
+        e.preventDefault();
+        self._dispatchAction(String(b.getAttribute("data-action") || "").trim(), b);
       });
     }
 
@@ -402,6 +416,7 @@ void function () {
       case "install":           this.promptInstall(); break;
       case "home":              this.setState(STATES.LANDING); break;
       case "dismiss-update":    this.dismissUpdateToast(); break;
+      case "apply-update":      this.applyUpdate(); break;
       case "house-ad-open":     this.openHouseAd(); break;
       case "house-ad-later":    this.remindHouseAdLater(); break;
       case "waitlist":          this.openWaitlistModal(); break;
@@ -3265,10 +3280,19 @@ void function () {
     if (this.pwa && typeof this.pwa.promptInstall === "function") this.pwa.promptInstall(this.storage);
   };
 
+  // The close button only closes the notice (it used to reload the page, which surprised players).
   UI.prototype.dismissUpdateToast = function () {
     var node = el("update-toast");
     if (node) node.classList.remove("kr-toast--visible");
-    if (window.__KR_SW_UPDATE_READY__) try { location.reload(); } catch (_) { }
+  };
+
+  // "Reload" on the update notice: let the new service worker take over, then reload once (see main.js).
+  UI.prototype.applyUpdate = function () {
+    this.dismissUpdateToast();
+    try {
+      if (typeof window.KR_SW_APPLY_UPDATE === "function") window.KR_SW_APPLY_UPDATE();
+      else location.reload();
+    } catch (_) { try { location.reload(); } catch (__) { } }
   };
 
   // ============================================

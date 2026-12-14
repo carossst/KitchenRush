@@ -30,5 +30,17 @@ ok(/version: "\d+"/.test(cfg), "config.js must define a numeric version");
 ok(sw.includes('searchParams.get("v")'), "sw.js must read the version from ?v=");
 ok(/goatcounterUrl: ""/.test(cfg), "analytics must be OFF by default (empty goatcounterUrl)");
 
+// Regressions found in the 2026-12 audit (the 2026-11-25 merge had brought back the rally game's files).
+const main = read("main.js"), ui = read("ui.js"), manifest = JSON.parse(read("manifest.json"));
+ok(!/rally/.test(sw), "sw.js must not cache the rally files: index.html does not load them");
+const swInstall = (sw.split('addEventListener("install"')[1] || "").split('addEventListener("activate"')[0];
+ok(swInstall && !/skipWaiting\(\)/.test(swInstall), "sw.js must not take over by itself on install (open pages would reload mid-match)");
+ok(/__KR_SW_APPLY__/.test(main), "main.js must reload on controllerchange only after the player asked for the update");
+ok(!/_toastTimerId/.test(ui), "ui.js must not reference _toastTimerId (undefined: tapping a toast crashed the app)");
+ok(/getElementById\("update-toast"\)|el\("update-toast"\)[\s\S]{0,80}addEventListener\("click"/.test(ui), "the update notice buttons need their own click handler (they are outside #app)");
+ok(/data-action="apply-update"/.test(index), "the update notice offers a Reload button");
+ok(manifest.lang === "en" && !/edition=/.test(manifest.start_url), "manifest.json is the English manifest of the Duel app");
+ok(!/rally\.css|leaderboard|classement/i.test(read("privacy.html") + read("terms.html")), "privacy and terms pages describe this app, not the rally prototype");
+
 console.log(checks + " checks, " + failed + " failed");
 process.exit(failed ? 1 : 0);

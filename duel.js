@@ -129,6 +129,13 @@
     return out;
   }
   function gauss() { return (rand() + rand() + rand() - 1.5) / 0.75; }
+  var _reducedMotionMq = null;
+  function reducedMotion() {
+    try {
+      if (!_reducedMotionMq && window.matchMedia) _reducedMotionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+      return !!(_reducedMotionMq && _reducedMotionMq.matches);
+    } catch (_) { return false; }
+  }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
 
   var HISTORY_MAX = 20;
@@ -2413,7 +2420,8 @@
     g.drawImage(this._bg, 0, 0);
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     g.save();
-    if (this.shakeUntil > this.now) g.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7);
+    // Screen shake is skipped when the system asks for reduced motion (the rest of the game already respects it).
+    if (this.shakeUntil > this.now && !reducedMotion()) g.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7);
     var z = this.fx ? this.fx.getZoom(this.now * 1000) : 1;
     if (z !== 1) { g.translate(W / 2, H * 0.55); g.scale(z, z); g.translate(-W / 2, -H * 0.55); }
 

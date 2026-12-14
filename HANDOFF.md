@@ -705,3 +705,16 @@ power shop, difficulty levels and selection screens (those stay as they were). W
 - **Feel**: announcer through the browser's speech voice (`_announce`, only with sound on): "Play!", "Final boss!", the result title. Victory pose on the result portrait (`_animatePose`, off with reduced motion).
 - Save fields added (sanitised): `official`, `endings`, `mastery`, `streak`, `missions`. Tests: 9 new rule tests (65); the smoke test allows 4 minutes per match.
 - To measure: match length under the new formats (`sec` in the exported playtest log) before tuning `_fmt`.
+
+## Audit 2026-12-14 (version 23)
+
+The 2026-11-25 merge of the local `kr` commit (built on the closed rally branch) kept the rally versions of several Duel files.
+Restored from `main` as it was on 2026-11-19 (`2b3782a`): `sw.js`, `manifest.json` (then `manifest.fr.json` regenerated), `privacy.html`,
+`terms.html`, `README.md`, `package.json` scripts (`test:browser` runs `duel-rules.mjs` again in CI). `game.js` keeps the rally edits
+(hit-range depth fix, no volley while standing in the Kitchen in Classic): they change Classic, decide whether to keep them.
+Bugs fixed: tapping a toast threw a ReferenceError and the global handler replaced the game with the error screen; the update notice's
+buttons had no handler (it is outside `#app`); a new service worker reloaded open pages by itself (now the player taps "Reload");
+errors from other origins (extensions) no longer trigger the error screen; screen shake respects reduced motion; `.kr-screen` uses `100dvh`;
+unused Stripe preconnects removed. New contract checks at the end of `tests/pages.test.mjs`.
+Still on `main` and not loaded by the app: `rally-*.js`, `rally.css`, `players.js` (real athlete names), `server/`, `manifest-us.json`,
+`reports/`, `.env.example`, `simulate.js` and the rally tests (`rally`, `progress`, `server`, `feedback`). Remove them only on the owner's word.
