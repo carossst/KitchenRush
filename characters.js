@@ -97,6 +97,7 @@
    *            short | ponytail | bob | long | bun | curly; `beard` (true); `acc`: cap | capBack | glasses (+ `capColor`)
  *   swingT : optional 0..1 swing progress
    *   lite   : skip gradients and small details (low perf tier)
+   *   aura   : optional "r,g,b" colour: a glow behind the body and a coloured swoosh (special move); `still` keeps it static
    */
   function draw(ctx, opts) {
     var basePal = PALETTES[opts.role] || PALETTES.player;
@@ -136,6 +137,22 @@
       ctx.beginPath();
       ctx.ellipse(0, 23.5, 19, 5.6, 0, 0, Math.PI * 2);
       ctx.stroke();
+    }
+
+    // Special-move aura: a soft glow in the character's colour behind the body, with short speed lines.
+    var aura = !opts.lite && opts.aura ? String(opts.aura) : "";
+    if (aura) {
+      var pulse = opts.still ? 1 : 0.85 + Math.sin(t * 14) * 0.15;
+      var ag = ctx.createRadialGradient(0, -6, 4, 0, -6, 40 * pulse);
+      ag.addColorStop(0, "rgba(" + aura + ",0.55)"); ag.addColorStop(0.55, "rgba(" + aura + ",0.22)"); ag.addColorStop(1, "rgba(" + aura + ",0)");
+      ctx.fillStyle = ag; ctx.beginPath(); ctx.ellipse(0, -6, 30 * pulse, 40 * pulse, 0, 0, Math.PI * 2); ctx.fill();
+      if (!opts.still) {
+        ctx.strokeStyle = "rgba(" + aura + ",0.7)"; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+        for (var li = 0; li < 4; li++) {
+          var ly = -30 + li * 14 + ((t * 90 + li * 11) % 14), lx = (li % 2 ? 1 : -1) * (19 + li);
+          ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 7); ctx.stroke();
+        }
+      }
     }
 
     ctx.translate(0, -bob);
@@ -389,9 +406,9 @@
 
     // Swing swoosh
     if (swinging && !opts.lite) {
-      ctx.globalAlpha = 0.55 * (1 - sp);
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 2.4;
+      ctx.globalAlpha = (aura ? 0.9 : 0.55) * (1 - sp);
+      ctx.strokeStyle = aura ? "rgb(" + aura + ")" : "#ffffff";
+      ctx.lineWidth = aura ? 4.2 : 2.4;
       ctx.lineCap = "round";
       ctx.beginPath();
       if (side > 0) ctx.arc(sx, sy - 4, 22 + sp * 6, -0.2, -0.2 - (0.6 + sweep * 1.5), true);
