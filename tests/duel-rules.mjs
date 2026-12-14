@@ -522,6 +522,15 @@ const results = await page.evaluate(() => {
     d.stage = keep[0]; d.level = keep[1]; d.save.assist = false;
     return eq([lv1, lv3, sw], [true, false, false]);
   });
+  t("from level 2 a coach line says to move to the ball, until 3 returns there", () => {
+    const keep = [d.stage, d.level, d.save.moveHits]; d.level = null;
+    const show = () => { fresh(); d._shotFeedback = ""; d._shotFeedbackUntil = 0; d.ball = ball({ y: 10, lastHitTeam: 1 }); d._coachKey = "x"; d._coachTick(); return d._coachKey; };
+    d.save.moveHits = 0; d.stage = 0; const lv1 = show(); d.stage = 1; const lv2 = show();
+    d.ball = ball({ x: 0, y: -12, z: 2, lastHitTeam: 1, bounces: 1, hits: 3 }); d._launch(hitter(0, -12), { tx: 0, ty: 15, speed: 30 }, 0, 0);
+    const counted = d.save.moveHits; d.save.moveHits = 3; const after = show();
+    d.stage = keep[0]; d.level = keep[1]; d.save.moveHits = keep[2];
+    return eq([lv1, lv2, counted, after], ["", "moveTip", 1, ""]);
+  });
   t("replaying a level keeps your ladder place and keeps the best stars", () => {
     d.save.official = false; d.save.stars = {}; d.stage = 3; d.save.stage = 3; d.save.coins = 0;
     d.level = 1; fresh(); const idx = d._oppIdx(); d.score = [7, 1]; d._afterPoint(); clearTimeout(d._splashT);

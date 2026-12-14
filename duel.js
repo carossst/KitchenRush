@@ -181,6 +181,7 @@
   var POWER_SECONDS = 10, CHARGE_MAX = 3;
   // Orange "get ready" ring from level 4: how early it shows before the green one.
   var READY_LEAD = 0.3;
+  var MOVE_TIP_HITS = 3;   // returns from level 2 on after which the "move to the ball" coach line stops
   var CAPSULE_LIFE = 8;   // an uncaught capsule vanishes after 8 s
   var POWER_RGB = { reach: "63,208,255", touch: "180,140,255", power: "255,122,46", precision: "255,214,10", sprint: "60,230,140", pass: "255,93,162" };
 
@@ -212,6 +213,9 @@
     // Placement help: on by default for a brand-new player, then whatever the player chose.
     d.assist = d.assist === true || (d.assist !== false && !d.history.length && !(Number(d.stage) > 0) && d.coached !== true);
     d.spinTip = d.spinTip === true;
+    // Level 2 tip "move to the ball": shown until the player has returned this many balls from level 2 on.
+    // A player already past level 2 before this tip existed does not need it.
+    d.moveHits = d.moveHits == null && Number(d.stage) > 1 ? MOVE_TIP_HITS : clamp(Math.floor(Number(d.moveHits) || 0), 0, MOVE_TIP_HITS);
     d.capsTip = d.capsTip === true;
     d.shotTips = { drop: !!(d.shotTips && d.shotTips.drop === true), topspin: !!(d.shotTips && d.shotTips.topspin === true) };
     var rs = {};
@@ -819,6 +823,11 @@
     try { navigator.clipboard.writeText(this._exportData()).then(function () { done(true); }, function () { done(false); }); } catch (_) { done(false); }
   };
 
+  // From level 2 there is no placement help, so a coach line says to move, until the player has returned a few balls there.
+  Duel.prototype._moveTipOn = function () {
+    return !this.daily && !this.drill && this.save.coached && this._lv() >= 1 && (this.save.moveHits || 0) < MOVE_TIP_HITS;
+  };
+
   // Tutorial coach: one short hint at a time during the first match.
   Duel.prototype._coachTick = function () {
     var el = this.coachEl; if (!el) return;
@@ -831,6 +840,7 @@
       else if (this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "coachMove";
       else if (this.phase === "rally" && b && b.lastHitTeam === 0) key = "coachNice";
     }
+    if (!key && this._moveTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "moveTip";
     if (this.phase === "rally" && this.now < this._shotFeedbackUntil && this._shotFeedback) key = this._shotFeedback;
     if (this.phase === "point" && this._ruleText) key = "rule";
     if (this.phase === "serve" && this._unlockText && this.score[0] + this.score[1] === 0 && !key) key = "unlock";
@@ -1891,6 +1901,7 @@
       writeSave(this.save);
       this._track("tutorial-complete");
     }
+    if (a.human && b.hits > 1 && this._moveTipOn()) { this.save.moveHits = (this.save.moveHits || 0) + 1; writeSave(this.save); }
     b.isServe = b.hits === 1;
     a.swingAnim = this.now + 0.3; a.swung = true;
     a.side = b.x >= a.x ? 1 : -1;
