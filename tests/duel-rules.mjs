@@ -90,13 +90,15 @@ const results = await page.evaluate(() => {
     const r = d._rage; d.stage = 0;
     return eq([boss.boss === true, boss.name, r], [true, "Captain Kitchen", true]);
   });
-  t("coins: a 7-2 win vs opponent 1 pays 27, a loss little, the Daily once a day", () => {
+  t("coins: a 7-2 win vs opponent 1 pays 27 (+15 for its first 3 stars), a loss little, the Daily once a day", () => {
     const ms = d._missions().state; ["win", "points", "caps", "rally", "super"].forEach((k) => { ms.done[k] = true; });   // missions pay separately
+    d.save.stars = {};
     fresh(); d.save.coins = 0; d.score = [7, 2]; d._afterPoint(); const win = d.save.coins; d.stage = 0;
     fresh(); d.save.coins = 0; d.score = [3, 7]; d._afterPoint(); const lose = d.save.coins; d.stage = 0;
     fresh(); d.save.coins = 0; d.save.daily = null; d.daily = { key: "2099-01-01", idx: 0, seed: 1 }; d.score = [7, 1]; d._afterPoint(); const d1 = d.save.coins;
     fresh(); d.save.coins = 0; d.daily = { key: "2099-01-01", idx: 0, seed: 1 }; d.score = [7, 1]; d._afterPoint(); const d2 = d.save.coins; d.save.daily = null; d.stage = 0;
-    return eq([win, lose, d1, d2], [27, 9, 25, 0]);
+    d.save.stars = {};
+    return eq([win, lose, d1, d2], [42, 9, 25, 0]);
   });
   t("shop: no purchase without coins, one purchase, equip only what you own", () => {
     fresh(); d.save.coins = 100; d.save.owned = {}; d.save.player = "touch";
@@ -137,7 +139,7 @@ const results = await page.evaluate(() => {
     const sel = [...d.panelEl.querySelectorAll(".kr-duel-tab")].map((b) => b.getAttribute("aria-selected"));
     const vis = [...d.panelEl.querySelectorAll("[data-tabpanel]")].map((p) => !p.hidden);
     d._panelAction("tab-nope"); d._panelAction("tab-play");
-    return eq([sel, vis, d.tab], [["false", "true", "false", "false"], [false, true, false, false], "play"]);
+    return eq([sel, vis, d.tab], [["false", "false", "true", "false", "false"], [false, false, true, false, false], "play"]);
   });
   t("player preview: tapping explains, the action button buys only when affordable", () => {
     d.save.owned = {}; d.save.coins = 0; d.save.player = "touch"; d._showMenu(); d._panelAction("pl-pass");
@@ -183,9 +185,26 @@ const results = await page.evaluate(() => {
     const at = (stage, sel) => { d.stage = stage; d.save.venue = sel; d.daily = null; return d._venueId(); };
     const r = [at(0, "auto"), at(2, "auto"), at(6, "auto"), at(7, "auto"), at(0, "rooftop"), at(5, "beach"), at(5, "constructor")];
     d.stage = 0; d.save.venue = "auto";
-    return eq(r, ["park", "beach", "rooftop", "park", "park", "beach", "rooftop"]);
+    return eq(r, ["park", "beach", "garden", "park", "park", "beach", "garden"]);
   });
-  t("every venue renders", () => { d.stage = 6; for (const id of ["park", "beach", "rooftop"]) { d.save.venue = id; d._bg = null; d._drawBackground(); if (d._bgVenue !== id) return "venue not applied: " + id; } d.stage = 0; d.save.venue = "auto"; d._bg = null; return true; });
+  t("body language: the point winner cheers, the loser slumps, the ball's target waits ready", () => {
+    fresh(); const C = window.KR_CHARACTERS, orig = C.draw, seen = []; C.draw = (g, o) => seen.push(o.state);
+    try {
+      const g = d.canvas.getContext("2d");
+      d.ball = ball({ y: 10, z: 3, vy: -20, lastHitTeam: 1, hits: 3 }); d.human.vx = d.human.vy = 0; d.human.swingAnim = 0;
+      d._drawActor(g, d.human); const ready = seen.pop();
+      d._point(1, "out"); d.phaseAt = d.now - 0.5; d.actors.forEach((a) => { a.vx = a.vy = 0; a.swingAnim = 0; });
+      d._drawActor(g, d.human); d._drawActor(g, d.actors[1]);
+      return eq([ready, seen[0], seen[1]], ["ready", "slump", "cheer"]);
+    } finally { C.draw = orig; }
+  });
+  t("a clean hit (well placed) is marked, a stretched one is not", () => {
+    fresh(); const h = hitter(0, -12);
+    d.ball = ball({ x: 0.3, y: -12.4, z: 1.5, lastHitTeam: 1, bounces: 1, hits: 4 }); d._clean = null; d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); const near = !!d._clean;
+    d.ball = ball({ x: 4.4, y: -12, z: 1.5, lastHitTeam: 1, bounces: 1, hits: 4 }); d._clean = null; d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); const far = !!d._clean;
+    return eq([near, far], [true, false]);
+  });
+  t("every venue renders", () => { d.stage = 6; for (const id of ["park", "beach", "rooftop", "garden"]) { d.save.venue = id; d._bg = null; d._drawBackground(); if (d._bgVenue !== id) return "venue not applied: " + id; } d.stage = 0; d.save.venue = "auto"; d._bg = null; return true; });
   t("every capsule kind renders", () => { fresh(); for (const key of T.POWERS) { d.capsule = { x: 0, y: -12, kind: key, born: d.now - 2, until: d.now + 5 }; d._drawCapsule(d.ctx); } d.capsule = null; d.ball = ball({ hits: 8 }); d._drawRally(d.ctx); return true; });
   t("every power renders without errors", () => {
     fresh(); d.paused = true;
@@ -237,7 +256,7 @@ const results = await page.evaluate(() => {
     d._panelAction("selok"); d._panelAction("court-park"); d._panelAction("court-ok");
     const vs = [!!d.panelEl.querySelector(".kr-duel-versus"), d.phase, d.panelEl.querySelectorAll("canvas").length];
     d._panelAction("versus-go"); d.paused = true;
-    return eq([players, courts, back, d.save.venue, vs, d.panelEl.classList.contains("kr-duel-panel--on"), d.phase === "serve" || d.phase === "rally"], [6, 4, true, "park", [true, "menu", 2], false, true]);
+    return eq([players, courts, back, d.save.venue, vs, d.panelEl.classList.contains("kr-duel-panel--on"), d.phase === "serve" || d.phase === "rally"], [6, 5, true, "park", [true, "menu", 2], false, true]);
   });
   t("defeat offers immediate rematch and keeps the chosen player and court", () => {
     fresh(); d.daily = null; d.save.venue = "park"; d._lastFault = "out";
@@ -431,6 +450,99 @@ const results = await page.evaluate(() => {
     const ms = d.panelEl.querySelectorAll(".kr-duel-missions li").length, un = (d.panelEl.querySelector(".kr-duel-unlock") || {}).textContent || "";
     const before = d.save.official; d._panelAction("official"); const after = d.save.official; d._panelAction("official");
     return eq([ms, /20/.test(un), before !== after], [0, true, true]);
+  });
+  // ── v27: spin, special move, placement help, levels ──
+  const land = () => { let n = 0; while (!d.ball.bounces && n++ < 4000 && d.ball.live) d._stepBall(1 / 240); return { x: d.ball.x, y: d.ball.y }; };
+  t("a curved shot bends in flight and still lands where it was aimed", () => {
+    const fly = (spin) => {
+      fresh(); d._wind = 0; const h = hitter(0, -12); d.ball = ball({ x: 0, y: -12, z: 2, lastHitTeam: 1, bounces: 1, hits: 3 });
+      d._launch(h, { tx: 4, ty: 15, speed: 30, spin }, 0, 0);
+      let bow = 0, n = 0;
+      while (!d.ball.bounces && n++ < 4000) { d._stepBall(1 / 240); const line = 4 * (d.ball.y + 12) / 27; if (Math.abs(d.ball.x - line) > Math.abs(bow)) bow = d.ball.x - line; }
+      return { bow, x: d.ball.x, y: d.ball.y, score: d.score.slice() };
+    };
+    const s = fly(1), p = fly(0);
+    return (Math.abs(s.x - 4) < 0.4 && Math.abs(s.y - 15) < 0.6 && Math.abs(s.bow) > 0.8 && Math.abs(p.bow) < 0.1 && eq(s.score, [0, 0]) === true) ? true : JSON.stringify([s, p]);
+  });
+  t("spin kicks the ball sideways off the bounce", () => {
+    const kick = (spin) => { fresh(); d._wind = 0; const h = hitter(0, -12); d.ball = ball({ x: 0, y: -12, z: 2, lastHitTeam: 1, bounces: 1, hits: 3 }); d._launch(h, { tx: 0, ty: 15, speed: 30, spin }, 0, 0); land(); return d.ball.vx; };
+    const a = kick(1), b = kick(0);
+    return (a > 2 && Math.abs(b) < 0.5) ? true : "vx after bounce " + a + " / " + b;
+  });
+  t("swipe shape: a straight swipe has no spin, a bowed one has, and the bow sets the side", () => {
+    const sw = (bx) => { const pts = []; for (let i = 0; i <= 10; i++) pts.push({ x: 300 + bx * Math.sin(Math.PI * i / 10), y: 700 - i * 10 }); d.swipe = { id: 1, ox: 300, oy: 700, x: 300, y: 600, pts }; const s = d._swipeSpin(); d.swipe = null; return s; };
+    const straight = sw(0), right = sw(25), left = sw(-25), slight = sw(6);
+    return (straight === 0 && slight === 0 && right !== 0 && left === -right) ? true : [straight, slight, right, left].join(",");
+  });
+  t("special move: three clean hits charge it, the next good hit fires it", () => {
+    d.save.owned = { power: true }; d.save.player = "power"; fresh();
+    const hit = () => { const h = hitter(0, -12); d.ball = ball({ x: 1.4, y: -12, z: 1, lastHitTeam: 1, bounces: 1, hits: 3 }); d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); return d.ball.special; };
+    hit(); hit(); const two = d.special; hit(); const three = d.special; const fired = hit();
+    const out = [two, three, fired, d.special, d._m.specials, !!d._cine];
+    d.daily = { key: "2026-01-01", idx: 0, seed: 1 }; const none = d._specialKind(); d.daily = null;
+    d.save.player = "touch";
+    return eq([out, none], [[2, 3, "meteor", 0, 1, true], ""]);
+  });
+  t("every special shot clears the net and lands in the court", () => {
+    for (const kind of ["feather", "bolt", "rainbow", "laser", "meteor", "curve"]) for (const ox of [-5, 5]) {
+      fresh(); d._wind = 0; d.actors.filter((a) => a.team === 1).forEach((a) => { a.x = ox; });
+      const h = hitter(0, -12); d.ball = ball({ x: 0, y: -12, z: 1.5, lastHitTeam: 1, bounces: 1, hits: 3 });
+      d._launch(h, d._specialShot(kind), 0, 0); const at = land();
+      if (d.score[1] !== 0 || Math.abs(at.x) > 10 || at.y <= 0 || at.y > 22) return kind + " landed at " + JSON.stringify(at) + " score " + d.score;
+      if (Math.sign(at.x) === Math.sign(ox)) return kind + " went toward the opponents";
+    }
+    return true;
+  });
+  t("placement help walks to the incoming ball; a key held wins at once; off means no move", () => {
+    const run = (assist, keys) => {
+      d.save.assist = assist; fresh(); d.keys = keys || {}; const h = hitter(0, -16); const o = d.actors.find((a) => a.team === 1); o.x = 0; o.y = 14;
+      d.ball = ball({ x: 0, y: 14, z: 2, lastHitTeam: 0, bounces: 1, hits: 3 }); d._launch(o, { tx: 6, ty: -15, speed: 30 }, 0, 0);
+      for (let i = 0; i < 12; i++) d._update(0.03);
+      const x = h.x; d.keys = {}; return x;
+    };
+    const on = run(true), off = run(false), manual = run(true, { l: true });
+    d.save.assist = false;
+    return (on > 1.5 && Math.abs(off) < 0.01 && manual < -1) ? true : [on, off, manual].join(" / ");
+  });
+  t("placement help leaves a ball that is going out", () => {
+    d.save.assist = true; fresh(); const h = hitter(0, -16); const o = d.actors.find((a) => a.team === 1); o.x = 0; o.y = 14;
+    d.ball = ball({ x: 0, y: 14, z: 2, lastHitTeam: 0, bounces: 1, hits: 3 }); d._launch(o, { tx: 14, ty: -15, speed: 30 }, 0, 0);
+    const g = d._assistGoal(); d.save.assist = false;
+    return eq(g, null);
+  });
+  t("replaying a level keeps your ladder place and keeps the best stars", () => {
+    d.save.official = false; d.save.stars = {}; d.stage = 3; d.save.stage = 3; d.save.coins = 0;
+    d.level = 1; fresh(); const idx = d._oppIdx(); d.score = [7, 1]; d._afterPoint(); clearTimeout(d._splashT);
+    const a = [d.stage, d.save.stars[1], d.level, d._lastStars, d._advanced];
+    d.level = 1; fresh(); d.score = [7, 5]; d._afterPoint(); clearTimeout(d._splashT);
+    const b = [d.stage, d.save.stars[1], d._lastStars, d._newStars];
+    d.level = null; fresh(); d.score = [7, 5]; d._afterPoint(); clearTimeout(d._splashT);
+    const c = [d.stage, d.save.stars[3], d._advanced];
+    d.stage = 0; d.save.stage = 0; d.level = null; d.save.stars = {};
+    return eq([idx, a, b, c], [1, [3, 3, null, 3, false], [3, 3, 1, 0], [4, 1, true]]);
+  });
+  t("level twists: none in world 1 or on a boss, wind or fast ball from world 2", () => {
+    d.stage = 21; const tw = []; for (let n = 0; n < 21; n++) tw.push(d._levelInfo(n).twist); d.stage = 0;
+    const w1 = tw.slice(0, 7).every((x) => x === ""), boss = tw[13] === "" && tw[20] === "", w2 = tw.slice(7, 13).every((x) => x === "wind" || x === "fast");
+    return (w1 && boss && w2 && tw.slice(7, 13).includes("wind") && tw.slice(7, 13).includes("fast")) ? true : tw.join(",");
+  });
+  t("wind pushes the ball sideways and is not corrected", () => {
+    fresh(); d._wind = 3.5; const h = hitter(0, -12); d.ball = ball({ x: 0, y: -12, z: 2, lastHitTeam: 1, bounces: 1, hits: 3 });
+    d._launch(h, { tx: 0, ty: 15, speed: 30 }, 0, 0); const at = land(); d._wind = 0;
+    return at.x > 0.5 ? true : "landed at x " + at.x;
+  });
+  t("levels tab: map of reached worlds, locked levels, and a replay starts from a node", () => {
+    d.stage = 9; d.save.stage = 9; d.tab = "levels"; d.levelPick = null; d._showMenu();
+    const all = d.panelEl.querySelectorAll(".kr-duel-level").length, locked = d.panelEl.querySelectorAll(".kr-duel-level:disabled").length;
+    d._panelAction("lvl-2"); const picked = d.levelPick; d._panelAction("lvl-play"); const lv = d.level;
+    d._panelAction("lvl-15"); const refused = d.levelPick;
+    d.matchSetup = false; d.level = null; d.levelPick = null; d.stage = 0; d.save.stage = 0; d.tab = "play"; d._showMenu();
+    return eq([all, locked, picked, lv, refused], [21, 11, 2, 2, 2]);
+  });
+  t("placement help switch and the five tabs are in the menu", () => {
+    d.tab = "play"; d._showMenu(); const sw = d.panelEl.querySelector('[data-duel="assist"]'), tabs = d.panelEl.querySelectorAll(".kr-duel-tab").length;
+    const before = sw.getAttribute("aria-checked"); d._panelAction("assist"); const after = d.panelEl.querySelector('[data-duel="assist"]').getAttribute("aria-checked"); d._panelAction("assist");
+    return eq([tabs, before !== after], [5, true]);
   });
   t("corrupted saved data is sanitised", () => {
     d.destroy();

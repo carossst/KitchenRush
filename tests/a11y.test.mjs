@@ -39,13 +39,15 @@ await page.click('[data-duel="setup-back"]');
 await page.click('[data-duel="setup-cancel"]');
 await page.locator('[data-duel="tab-play"]').focus();
 await page.keyboard.press("ArrowRight");
-assert.equal(await page.locator('[data-duel="tab-players"]:focus[aria-selected="true"]').count(), 1);
-assert.equal(await page.getByRole("tabpanel").getAttribute("aria-labelledby"), "kr-duel-tab-players");
+assert.equal(await page.locator('[data-duel="tab-levels"]:focus[aria-selected="true"]').count(), 1);
+assert.equal(await page.getByRole("tabpanel").getAttribute("aria-labelledby"), "kr-duel-tab-levels");
 assert.equal(await page.locator('[data-duel="tab-play"]').getAttribute("tabindex"), "-1");
 await page.keyboard.press("End");
 assert.equal(await page.locator('[data-duel="tab-progress"]:focus[aria-selected="true"]').count(), 1);
 await page.keyboard.press("Home");
 await page.keyboard.press("ArrowRight");
+await page.keyboard.press("ArrowRight");
+assert.equal(await page.locator('[data-duel="tab-players"]:focus[aria-selected="true"]').count(), 1);
 await page.locator('[data-duel="pl-sprint"]').focus();
 await page.keyboard.press("Enter");
 assert.equal(await page.locator('[data-duel="pl-sprint"]:focus[aria-pressed="true"]').count(), 1);
@@ -64,14 +66,14 @@ const menuFitsAtScrollStart = await page.locator(".kr-duel-panel").evaluate((pan
 assert.equal(menuFitsAtScrollStart, true);
 console.log("ok   Duel menu keyboard navigation, player preview focus and short-screen scrolling");
 
-for (const tab of ["play", "players", "courts", "progress"]) { await page.click('[data-duel="tab-' + tab + '"]'); await page.waitForTimeout(150); await scan("Duel menu, tab " + tab); }
+for (const tab of ["play", "levels", "players", "courts", "progress"]) { await page.click('[data-duel="tab-' + tab + '"]'); await page.waitForTimeout(150); await scan("Duel menu, tab " + tab); }
 await page.click('[data-duel="tab-players"]'); await page.click('[data-duel="select"]'); await page.waitForTimeout(200); await scan("Duel select screen");
 await page.click('[data-duel="selok"]'); await page.click('[data-duel="tab-play"]'); await page.click('[data-duel="go"]');
 await page.click('[data-duel="sel-sprint"]');
-assert.equal(await page.locator('[data-court-preview]:visible').count(), 4);
+assert.equal(await page.locator('[data-court-preview]:visible').count(), 5);
 const backdropCount = await page.locator(".kr-duel-court-roster canvas").evaluateAll((items) =>
   new Set(items.map((canvas) => canvas.toDataURL())).size);
-assert.equal(backdropCount, 3);
+assert.equal(backdropCount, 4);
 assert.equal(await page.locator('.kr-duel-steps [aria-current="step"]').textContent(), "Court");
 await page.click('[data-duel="court-park"]');
 assert.equal(await page.locator('.kr-duel-court-hero canvas').getAttribute("data-court-preview"), "park");

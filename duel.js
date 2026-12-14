@@ -10,7 +10,6 @@
   "use strict";
 
   var CW = 10, CL = 22, KIT = 7, NET_H = 3, G = 30, BALL_R = 0.24;
-  var WIN_SCORE = 5;
   var DIFFICULTIES = {
     relaxed: { speed: 0.88, reaction: 1.25, error: 1.2, focus: 1.35 },
     standard: { speed: 1, reaction: 1, error: 1, focus: 1 },
@@ -34,24 +33,49 @@
       pal: { jerseyA: "#ff9d8a", jerseyB: "#e2452f", shorts: "#6b1408", hair: "#f2e2c4", band: "#ffffff", paddle: "#ffd60a" } },
     { name: "Banger Bo", tag: "Hits everything hard", look: 5, trait: "right", speed: 13.5, react: 0.22, err: 1.5, aggr: 0.7, lobP: 0.05, dinkP: 0.1, volley: true, judge: 0.7, pace: 1.12,
       pal: { jerseyA: "#d5b4ff", jerseyB: "#7b4dff", shorts: "#2b1a5c", hair: "#20182e", band: "#ff5d8f", paddle: "#9bffb0" } },
-    { name: "Spin Sam", tag: "Finds every corner", look: 4, trait: "left", speed: 14.5, react: 0.18, err: 1.2, aggr: 0.82, lobP: 0.15, dinkP: 0.35, volley: true, judge: 0.4, pace: 1.05,
+    { name: "Spin Sam", tag: "Finds every corner", look: 4, trait: "left", spin: 0.4, speed: 14.5, react: 0.18, err: 1.2, aggr: 0.82, lobP: 0.15, dinkP: 0.35, volley: true, judge: 0.4, pace: 1.05,
       pal: { jerseyA: "#8ad8ff", jerseyB: "#0f6fd6", shorts: "#06254d", hair: "#101018", band: "#ffffff", paddle: "#ff8a3d" } },
-    { name: "Kitchen Ace", tag: "Owns the line", look: 7, trait: "tempo", speed: 15.5, react: 0.14, err: 0.9, aggr: 0.95, lobP: 0.2, dinkP: 0.4, volley: true, judge: 0.2, pace: 1.12,
+    { name: "Kitchen Ace", tag: "Owns the line", look: 7, trait: "tempo", spin: 0.2, speed: 15.5, react: 0.14, err: 0.9, aggr: 0.95, lobP: 0.2, dinkP: 0.4, volley: true, judge: 0.2, pace: 1.12,
       pal: { jerseyA: "#3a3a4a", jerseyB: "#11111a", shorts: "#000000", hair: "#101018", band: "#ffd60a", paddle: "#ffd60a", trim: "#ffd60a" } },
     // Final boss: bigger, red aura, "rage" at 3 points (faster, harder shots). Never gives a power.
-    { name: "Captain Kitchen", tag: "Final boss: never misses a dink", look: 2, trait: "tempo", boss: true, speed: 17, react: 0.1, err: 0.7, aggr: 1, lobP: 0.25, dinkP: 0.45, volley: true, judge: 0.1, pace: 1.18,
+    { name: "Captain Kitchen", tag: "Final boss: never misses a dink", look: 2, trait: "tempo", boss: true, spin: 0.3, speed: 17, react: 0.1, err: 0.7, aggr: 1, lobP: 0.25, dinkP: 0.45, volley: true, judge: 0.1, pace: 1.18,
       pal: { jerseyA: "#ffd66e", jerseyB: "#b8860b", shorts: "#1a1a1a", hair: "#101018", band: "#ff3b3b", paddle: "#ff3b3b", trim: "#ff3b3b" } }
   ];
   // Courts ("levels" you can also pick from the menu). `unlock` = opponent index you must have reached.
-  var VENUE_ORDER = ["park", "beach", "rooftop"];
-  var AUTO = ["park", "park", "beach", "rooftop", "park", "rooftop", "rooftop"];   // venue per ladder step (same length as LADDER)
+  var VENUE_ORDER = ["park", "beach", "rooftop", "garden"];
+  var AUTO = ["park", "park", "beach", "rooftop", "park", "garden", "garden"];   // venue per ladder step (same length as LADDER)
+  // Each court has its own surface colors (the kitchen always stays the warm zone) and its own ground and lights.
+  // Everything except the fireflies is painted once into a cached image, so a richer court costs nothing per frame.
   var VENUES = {
-    park:    { unlock: 0, sky: ["#2f8cff", "#aee4ff"], glow: [0.82, 0.25, "255,240,170", 0.5], clouds: true, scene: "park", stand: ["#24407a", "#16264f"], crowd: ["#ff5d8f", "#ffd60a", "#3fd0ff", "#ffffff", "#9bffb0", "#ff8a3d", "#c9a6ff"], ground: ["#2fa862", "#37b36b"], board: ["#0e1b3d", "#ffd60a"] },
-    beach:   { unlock: 0, sky: ["#ff8a5c", "#ffe0a8"], glow: [0.5, 0.62, "255,214,140", 0.7], scene: "sea", stand: ["#7a4b2a", "#5a361d"], crowd: ["#ffffff", "#ffcf6b", "#ff6b6b", "#2ec4b6", "#ffe8b0"], ground: ["#dcbc78", "#e6c98a"], board: ["#2a1a10", "#ffcf6b"] },
-    rooftop: { unlock: 3, sky: ["#3a1c71", "#ff9f68"], glow: [0.7, 0.8, "255,180,120", 0.6], scene: "skyline", stand: ["#1e1b3a", "#14122b"], crowd: ["#ffffff", "#ff9f68", "#c9a6ff", "#ff7a9c"], ground: ["#6b6f80", "#737788"], board: ["#14122b", "#ff7a9c"] },
+    park:    { unlock: 0, sky: ["#2f8cff", "#aee4ff"], glow: [0.82, 0.25, "255,240,170", 0.5], clouds: true, scene: "park", stand: ["#24407a", "#16264f"], crowd: ["#ff5d8f", "#ffd60a", "#3fd0ff", "#ffffff", "#9bffb0", "#ff8a3d", "#c9a6ff"], ground: ["#2fa862", "#3cba70"], floor: "grass", board: ["#0e1b3d", "#ffd60a"],
+      court: { apron: "#1f7fd1", court: "#2f6fed", kitN: "#ff7a45", kitF: "#ff8d5c", line: "#ffffff", rim: "" }, bloom: ["#ffffff", "#ffd60a", "#ff8fb1"] },
+    beach:   { unlock: 0, sky: ["#ff7e5f", "#ffd8a0"], glow: [0.62, 0.62, "255,214,140", 0.75], scene: "sea", stand: ["#7a4b2a", "#5a361d"], crowd: ["#ffffff", "#ffcf6b", "#ff6b6b", "#2ec4b6", "#ffe8b0"], ground: ["#e2c286", "#ecd29a"], floor: "sand", board: ["#2a1a10", "#ffcf6b"],
+      court: { apron: "#1b8aa6", court: "#14a9b5", kitN: "#ff7f66", kitF: "#ff957e", line: "#fffaf0", rim: "" }, lights: "#ffe2a8" },
+    rooftop: { unlock: 3, sky: ["#24124f", "#ff9268"], glow: [0.7, 0.85, "255,170,120", 0.6], scene: "skyline", stand: ["#1e1b3a", "#14122b"], crowd: ["#ffffff", "#ff9f68", "#c9a6ff", "#ff7a9c"], ground: ["#2c2a45", "#34314f"], floor: "deck", board: ["#14122b", "#ff7a9c"],
+      court: { apron: "#2a2470", court: "#5b47d8", kitN: "#ff5c9e", kitF: "#ff76ae", line: "#ffffff", rim: "255,92,190" }, lights: "#ffd38a" },
+    garden:  { unlock: 5, sky: ["#070b2e", "#3a2a7c"], glow: [0.24, 0.3, "200,220,255", 0.35], stars: true, aurora: true, moon: true, scene: "garden", stand: ["#1c2a4a", "#121b33"], crowd: ["#c9f7ff", "#ffe9a8", "#c9a6ff", "#9bffd9", "#ffffff"], ground: ["#16332f", "#1b3b36"], floor: "moss", board: ["#0d1630", "#9bffd9"],
+      court: { apron: "#123f46", court: "#168a7d", kitN: "#e9a23b", kitF: "#f2b552", line: "#f6fff9", rim: "120,255,214" }, lights: "#fff1b0", bloom: ["#9bffd9", "#c9a6ff", "#ffe9a8"], fireflies: true }
   };
-  var COURT_COLORS = { apron: "#1f7fd1", court: "#2f6fed", kitN: "#ff7a45", kitF: "#ff8d5c", line: "#ffffff" };
   function hasVenue(id) { return Object.prototype.hasOwnProperty.call(VENUES, id); }
+  // Levels: level n (0-based) is ladder step n. A "world" is 7 levels (6 opponents + the boss); every world after
+  // the first is tougher and adds one twist per level (side wind or a faster ball), never on the boss.
+  var TWISTS = ["wind", "fast"];
+  function levelTwist(lv) {
+    var w = Math.floor(lv / LADDER.length) + 1, i = lv % LADDER.length;
+    if (w < 2 || LADDER[i].boss) return "";
+    return TWISTS[(i + w) % 2];
+  }
+  // Stars for a won level: 1 for the win, 2 for a margin of 3 or more, 3 when the opponent scored very little.
+  function starsFor(to, you, them) {
+    if (you <= them) return 0;
+    return them <= Math.floor(to * 0.35) ? 3 : you - them >= 3 ? 2 : 1;
+  }
+  var WIND_ACC = 3.5;       // ft/s² sideways on a "wind" level (the ball drifts, nobody corrects it)
+  var SPIN_ACC = 16;        // ft/s² of curve at full spin; the shot is aimed so it still lands where it was aimed
+  var SPIN_KICK = 4.5;      // ft/s sideways kick at the bounce at full spin
+  // Signature special shot: charged by clean hits, it fires by itself on your next good hit.
+  var SPECIAL_NEED = 3;
+  var SPECIAL_KIND = { touch: "feather", sprint: "bolt", reach: "rainbow", precision: "laser", power: "meteor", pass: "curve" };   // keyed by super
   // The cast: 6 characters, identical in both editions (same stats, same super power, same unlock order and price).
   // Only the display name (and, where it matters, the drawn look) depends on the language. Soft currency only.
   // `sup` is the super power the character always has (charged by points and capsules). `look` is drawn per edition.
@@ -64,22 +88,22 @@
     }
   };
   var PLAYERS = [
-    { id: "touch",     sup: "touch",     cost: 0,   pal: { jerseyA: "#d5b4ff", jerseyB: "#7b4dff", shorts: "#2b1a5c" }, stats: { focus: 1.4 },
+    { id: "touch",     sup: "touch",     cost: 0,   pal: { jerseyA: "#d5b4ff", jerseyB: "#7b4dff", shorts: "#2b1a5c", paddle: "#ffd60a", band: "#ffffff" }, stats: { focus: 1.4 },
       look: { fr: { hairStyle: "short", hair: "#20182e", skin: "#e2ab82" }, en: { hairStyle: "short", hair: "#4a2c17", skin: "#f4c7a1" } },
       lookFun: { fr: { hairStyle: "curly", hair: "#352820", skin: "#c68c5e" }, en: { hairStyle: "short", hair: "#79553f", skin: "#f4c7a1", acc: "cap" } } },
-    { id: "sprint",    sup: "sprint",    cost: 120, pal: { jerseyA: "#9af0c4", jerseyB: "#22b07d", shorts: "#0e4f3a" }, stats: { speed: 1.12 },
+    { id: "sprint",    sup: "sprint",    cost: 120, pal: { jerseyA: "#9af0c4", jerseyB: "#22b07d", shorts: "#0e4f3a", paddle: "#ff8a3d", band: "#ffffff", build: { w: 0.93, h: 0.98 } }, stats: { speed: 1.12 },
       look: { fr: { hairStyle: "curly", hair: "#1d1512", skin: "#c68c5e" }, en: { hairStyle: "short", hair: "#1d1512", skin: "#a8734d" } },
       lookFun: { fr: { hairStyle: "curly", hair: "#29221e", skin: "#e2ab82", beard: true }, en: { hairStyle: "short", hair: "#382b25", skin: "#f4c7a1", acc: "cap" } } },
-    { id: "reach",     sup: "reach",     cost: 160, pal: { jerseyA: "#ffe27a", jerseyB: "#f5a524", shorts: "#7a4b12" }, stats: { reach: 1.15 },
+    { id: "reach",     sup: "reach",     cost: 160, pal: { jerseyA: "#ffe27a", jerseyB: "#f5a524", shorts: "#7a4b12", paddle: "#3fd0ff", band: "#ff5d8f", build: { w: 0.97, h: 1.08 } }, stats: { reach: 1.15 },
       look: { fr: { hairStyle: "short", hair: "#c9632b", skin: "#f7d7bd" }, en: { hairStyle: "ponytail", hair: "#e8c66a", skin: "#f1c9a5" } },
       lookFun: { fr: { hairStyle: "short", hair: "#4a3a2c", skin: "#f4c7a1", beard: true, acc: "capBack", capColor: "#f1efe6" }, en: { hairStyle: "ponytail", hair: "#d5b56a", skin: "#f4c7a1" } } },
-    { id: "precision", sup: "precision", cost: 200, pal: { jerseyA: "#8ad8ff", jerseyB: "#0f6fd6", shorts: "#06254d" }, stats: {}, startCharge: 1,
+    { id: "precision", sup: "precision", cost: 200, pal: { jerseyA: "#8ad8ff", jerseyB: "#0f6fd6", shorts: "#06254d", paddle: "#ff5d8f", band: "#ffffff" }, stats: {}, startCharge: 1,
       look: { fr: { hairStyle: "bob", hair: "#4a2c17", skin: "#f1c9a5" }, en: { hairStyle: "curly", hair: "#15131c", skin: "#6b4226" } },
       lookFun: { fr: { hairStyle: "ponytail", hair: "#705342", skin: "#f4c7a1" }, en: { hairStyle: "ponytail", hair: "#29211f", skin: "#a8734d" } } },
-    { id: "power",     sup: "power",     cost: 240, pal: { jerseyA: "#ff9d8a", jerseyB: "#e2452f", shorts: "#6b1408" }, stats: {}, smash: true,
+    { id: "power",     sup: "power",     cost: 240, pal: { jerseyA: "#ff9d8a", jerseyB: "#e2452f", shorts: "#6b1408", paddle: "#1f2340", paddleEdge: "#ffd60a", band: "#1f2340", build: { w: 1.1, h: 1 } }, stats: {}, smash: true,
       look: { fr: { hairStyle: "long", hair: "#c9632b", skin: "#f7d7bd" }, en: { hairStyle: "short", hair: "#d9d9e3", skin: "#f4c7a1" } },
       lookFun: { fr: { hairStyle: "bun", hair: "#c6ae83", skin: "#f4c7a1" }, en: { hairStyle: "short", hair: "#896647", skin: "#f4c7a1" } } },
-    { id: "pass",      sup: "pass",      cost: 280, pal: { jerseyA: "#ffb3c7", jerseyB: "#ff5d8f", shorts: "#ffffff" }, stats: {}, lucky: true,
+    { id: "pass",      sup: "pass",      cost: 280, pal: { jerseyA: "#ffb3c7", jerseyB: "#ff5d8f", shorts: "#ffffff", paddle: "#9af0c4", band: "#9af0c4" }, stats: {}, lucky: true,
       look: { fr: { hairStyle: "bun", hair: "#101018", skin: "#e2ab82" }, en: { hairStyle: "ponytail", hair: "#6b3a1e", skin: "#f4c7a1" } },
       lookFun: { fr: { hairStyle: "ponytail", hair: "#a07c52", skin: "#f4c7a1" }, en: { hairStyle: "ponytail", hair: "#604537", skin: "#f4c7a1", acc: "cap" } } }
   ];
@@ -129,6 +153,13 @@
     return out;
   }
   function gauss() { return (rand() + rand() + rand() - 1.5) / 0.75; }
+  var _reducedMotionMq = null;
+  function reducedMotion() {
+    try {
+      if (!_reducedMotionMq && window.matchMedia) _reducedMotionMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+      return !!(_reducedMotionMq && _reducedMotionMq.matches);
+    } catch (_) { return false; }
+  }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
 
   var HISTORY_MAX = 20;
@@ -142,7 +173,7 @@
     soft: { difficulty: "challenge", goal: 3, reward: 60, y: [1.5, 7], halfWidth: 6, feed: -10 }
   };
   var POWER_SECONDS = 10, CHARGE_MAX = 3;
-  var CAPSULE_SECONDS = 7, CAPSULE_LIFE = 8;   // a caught capsule gives a power for 7 s; it vanishes after 8 s
+  var CAPSULE_LIFE = 8;   // an uncaught capsule vanishes after 8 s
   var POWER_RGB = { reach: "63,208,255", touch: "180,140,255", power: "255,122,46", precision: "255,214,10", sprint: "60,230,140", pass: "255,93,162" };
 
   // Stored data is untrusted (hand-edited, truncated, from an older version): clamp everything.
@@ -170,6 +201,15 @@
     d.coached = d.coached === true;
     d.sound = d.sound === true;
     d.picked = d.picked === true;
+    // Placement help: on by default for a brand-new player, then whatever the player chose.
+    d.assist = d.assist === true || (d.assist !== false && !d.history.length && !(Number(d.stage) > 0) && d.coached !== true);
+    d.spinTip = d.spinTip === true;
+    var stars = {};
+    if (d.stars && typeof d.stars === "object") Object.keys(d.stars).forEach(function (k) {
+      var i = Math.floor(Number(k)), n = Math.floor(Number(d.stars[k]));
+      if (i >= 0 && i < 999 && n >= 1) stars[i] = clamp(n, 1, 3);
+    });
+    d.stars = stars;
     d.official = d.official === true;
     var en = {}, ma = {};
     PLAYERS.forEach(function (p) {
@@ -278,12 +318,14 @@
     this._onResize = function () { self._resize(); };
     this._onKey = function (e) { self._key(e, true); };
     this._onKeyUp = function (e) { self._key(e, false); };
-    this._onVis = function () { self.lastTs = 0; };
+    // Leaving the app (call, notification, app switch) pauses a match instead of letting the opponent score.
+    this._onVis = function () { if (document.hidden && self._inMatch()) self._pause(); self.lastTs = 0; };
     window.addEventListener("resize", this._onResize);
     document.addEventListener("keydown", this._onKey);
     document.addEventListener("keyup", this._onKeyUp);
     document.addEventListener("visibilitychange", this._onVis);
-    root.querySelector(".kr-duel-exit").addEventListener("click", function () { self.destroy(); });
+    // During a match the first tap on the exit button pauses and asks; a second tap (or "Quit match") leaves.
+    root.querySelector(".kr-duel-exit").addEventListener("click", function () { if (self._inMatch() && !self.paused) self._pause(); else self.destroy(); });
     this.soundEl.addEventListener("click", function () { self._toggleSound(); });
     this.powerEl.addEventListener("click", function () { self._activatePower(); });
     this.shotStyleEl.addEventListener("click", function () {
@@ -360,7 +402,7 @@
     if (this.daily) return LADDER[this.daily.idx];
     var base = LADDER[this._oppIdx()], extra = this._world() - 1;   // each new world: the same six + boss, tougher
     var level = DIFFICULTIES[this.save.difficulty], o = Object.assign({}, base);
-    if (!extra && !this.save.coached && this.stage === 0) {
+    if (!extra && !this.save.coached && this._lv() === 0) {
       o.speed *= 0.8; o.err *= 1.4; o.react *= 1.4; o.aggr *= 0.6;
     } else if (extra) {
       o.speed += extra * 1.2; o.err = Math.max(0.4, o.err - extra * 0.15);
@@ -371,15 +413,19 @@
   };
 
   // The ladder is one "world" long (6 opponents + the boss). Beating the boss starts the next, tougher world.
-  Duel.prototype._oppIdx = function () { return this.daily ? this.daily.idx : this.stage % LADDER.length; };
-  Duel.prototype._world = function () { return this.daily ? 1 : Math.floor(this.stage / LADDER.length) + 1; };
+  // The level being played: the next one on the ladder, or an earlier one picked on the level map to replay.
+  Duel.prototype._lv = function () { return (this.level != null && this.level < this.stage) ? this.level : this.stage; };
+  Duel.prototype._replay = function () { return !this.daily && this._lv() < this.stage; };
+  Duel.prototype._twist = function () { return (this.daily || this.drill) ? "" : levelTwist(this._lv()); };
+  Duel.prototype._oppIdx = function () { return this.daily ? this.daily.idx : this._lv() % LADDER.length; };
+  Duel.prototype._world = function () { return this.daily ? 1 : Math.floor(this._lv() / LADDER.length) + 1; };
 
   // Court for the current match: the one you picked (if unlocked), else the one that goes with the ladder step.
   Duel.prototype._venueId = function () {
     if (this.daily) return AUTO[this.daily.idx % AUTO.length];
     var sel = this.save.venue;
     if (sel && sel !== "auto" && hasVenue(sel) && this.stage >= VENUES[sel].unlock) return sel;
-    return AUTO[this.stage % AUTO.length];
+    return AUTO[this._lv() % AUTO.length];
   };
 
   Duel.prototype._modeHtml = function () {
@@ -412,10 +458,10 @@
     var sc = this._lastScore, fin = (result && sc) ? ' <span class="kr-duel-final">' + sc[0] + '\u2013' + sc[1] + '</span>' : "";
     if (result === "win") head = '<p class="kr-duel-result kr-duel-result--win">' + esc((this._lastBoss && t.bossWin) || t.win || "You win!") + fin + '</p>';
     if (result === "lose") head = '<p class="kr-duel-result kr-duel-result--lose">' + esc(t.lose || "So close. Run it back.") + fin + '</p>';
-    if (result === "win" && this._lastBoss) head += '<p class="kr-muted">' + esc((t.worldUp || "World {w} unlocked: tougher opponents").replace("{w}", this._world())) + '</p>';
+    if (result === "win" && this._lastBoss && this._advanced) head += '<p class="kr-muted">' + esc((t.worldUp || "World {w} unlocked: tougher opponents").replace("{w}", this._world())) + '</p>';
     if (result && this._lastEarn) head += '<p class="kr-duel-earn">' + esc((t.earned || "+{n} coins").replace("{n}", this._lastEarn)) + '</p>';
     var touch = this._isTouch;
-    var tabs = ["play", "players", "courts", "progress"], tab = (this.tab && tabs.indexOf(this.tab) >= 0) ? this.tab : "play", tabNames = t.tabs || {};
+    var tabs = ["play", "levels", "players", "courts", "progress"], tab = (this.tab && tabs.indexOf(this.tab) >= 0) ? this.tab : "play", tabNames = t.tabs || {};
     function tabBtn(id) {
       var selected = tab === id;
       return '<button role="tab" class="kr-duel-tab" id="kr-duel-tab-' + id + '" data-duel="tab-' + id +
@@ -428,21 +474,25 @@
     }
     this.panelEl.innerHTML =
       '<div class="kr-duel-card">' + head +
-      '<p class="kr-duel-kicker">' + esc((this._world() > 1 && !this.daily ? (t.worldLabel || "World {w}").replace("{w}", this._world()) + " \u00b7 " : "") + (opp.boss ? (t.bossLabel || "FINAL BOSS") : (t.stageLabel || "Opponent {n}").replace("{n}", this._oppIdx() + 1))) + '</p>' +
+      '<p class="kr-duel-kicker">' + esc((this._world() > 1 && !this.daily ? (t.worldLabel || "World {w}").replace("{w}", this._world()) + " \u00b7 " : "") + (opp.boss ? (t.bossLabel || "FINAL BOSS") : (t.levelLabel || "Level {n}").replace("{n}", this._lv() + 1)) + (this._replay() ? " \u00b7 " + (t.replayTag || "replay") : "")) + '</p>' +
       '<h2 class="kr-duel-name">' + esc(opp.name) + '</h2>' +
       '<p class="kr-muted">' + esc((t.tags && t.tags[this._oppIdx()]) || opp.tag || "") + '</p>' +
       (opp.trait && t.traits ? '<p class="kr-muted kr-duel-trait">' + esc((t.traitLabel || "Style: {x}").replace("{x}", t.traits[opp.trait] || "")) + '</p>' : "") +
+      this._twistHtml(this._twist()) +
       '<div class="kr-duel-tabs" role="tablist">' + tabs.map(tabBtn).join("") + '</div>' +
       panel("play", this._goalHtml(result) + this._streakHtml() +
-        this._modeHtml() + this._officialHtml() + this._difficultyHtml() + this._nextUnlockHtml() +
+        this._modeHtml() + this._officialHtml() + this._difficultyHtml() + this._assistHtml() + this._nextUnlockHtml() +
         (this.save.picked ? '<button class="kr-btn kr-btn--secondary" data-duel="resume">' +
           esc((t.resumeMatch || "Resume: {player} · {court}").replace("{player}", this._pname(this._player()))
             .replace("{court}", (t.venues || {})[this._venueId()] || this._venueId())) + '</button>' : '') +
 
         '<p class="kr-duel-how">' + esc(touch ? (t.howTouch || "Drag to move. When time slows, swipe toward where you want the ball.") : (t.howKeys || "Arrows / WASD: move. When time slows, hold a direction and press Space, or click where you want the ball.")) + '</p>' +
         '<p class="kr-duel-how">' + esc(t.capsuleHint || "Grab the falling capsules for a short power.") + '</p>' +
+        '<p class="kr-duel-how">' + esc(touch ? (t.spinHowTouch || "Curve your swipe to curve the ball.") : (t.spinHowKeys || "Hold Q or R while you hit to curve the ball.")) + '</p>' +
+        '<p class="kr-duel-how">' + esc(t.specialHow || "Three clean hits charge your special move. It fires by itself on your next good hit.") + '</p>' +
         '<p class="kr-duel-how">' + esc(this._fmtText()) + '</p>' +
         '<button class="kr-btn kr-btn--ghost" data-duel="tutorial">' + esc(t.tutorialBtn || "Replay the tutorial") + '</button>') +
+      panel("levels", this._levelsHtml()) +
       panel("players", this._playerHtml() +
         '<button class="kr-btn kr-btn--ghost" data-duel="select">' + esc(t.selectOpen || "Open the select screen") + '</button>' +
         this._collectionHtml()) +
@@ -452,7 +502,7 @@
       '<button class="kr-btn kr-btn--ghost" data-duel="exit">' + esc(t.home || "Back to menu") + '</button>' +
       '<button class="kr-btn kr-btn--ghost kr-duel-lang" data-duel="lang" lang="' + (this.lang === "fr" ? "en" : "fr") + '">' + (this.lang === "fr" ? "English" : "Français") + '</button>' +
       '</div>';
-    this.panelEl.classList.add("kr-duel-panel--on");
+    this._panelOn();
     this.scoreEl.textContent = "";
     this._setupActors();
     this._drawPortrait();
@@ -462,6 +512,70 @@
     });
     target = target || go;
     if (target) try { target.focus({ preventScroll: true }); } catch (_) { }
+  };
+
+  // ───────────────────────── Levels ─────────────────────────
+  // Level n = ladder step n (opponent, court, format). From world 2, most levels add a twist. Stars per level are kept;
+  // any level already reached can be replayed for stars (half coins, the ladder does not move).
+  Duel.prototype._twistHtml = function (tw) {
+    if (!tw) return "";
+    var t = this.t;
+    return '<p class="kr-duel-twist kr-duel-twist--' + tw + '"><strong>' + esc((t.twistNames || {})[tw] || tw) + '</strong> ' + esc((t.twistDescs || {})[tw] || "") + '</p>';
+  };
+  Duel.prototype._assistHtml = function () {
+    var t = this.t, on = !!this.save.assist;
+    return '<div class="kr-duel-assist"><button class="kr-duel-switch" role="switch" aria-checked="' + on + '" data-duel="assist">' +
+      '<span class="kr-duel-switch-label">' + esc(t.assistLabel || "Placement help") + '</span>' +
+      '<span class="kr-duel-switch-track" aria-hidden="true"><span class="kr-duel-switch-thumb"></span></span></button>' +
+      '<p class="kr-muted kr-duel-assist-note">' + esc(on ? (t.assistOn || "Your player walks to the ball by itself. Move yourself whenever you like.") : (t.assistOff || "Turn on to let your player walk to the ball by itself.")) + '</p></div>';
+  };
+  Duel.prototype._levelInfo = function (n) {
+    var keepL = this.level, keepD = this.daily;
+    this.daily = null; this.level = n < this.stage ? n : null;
+    var info = { n: n, opp: this._opp(), court: AUTO[n % AUTO.length], fmt: this._fmt(), twist: this._twist(), world: this._world(), boss: !!LADDER[n % LADDER.length].boss };
+    this.level = keepL; this.daily = keepD;
+    return info;
+  };
+  function starIcons(n) {
+    var h = "";
+    for (var i = 0; i < 3; i++) h += '<span class="kr-duel-star' + (i < n ? " kr-duel-star--on" : "") + '">\u2605</span>';
+    return h;
+  }
+  Duel.prototype._levelsHtml = function () {
+    var t = this.t, st = this.save.stars || {}, cur = this.stage, L = LADDER.length, total = 0;
+    Object.keys(st).forEach(function (k) { total += st[k]; });
+    var pick = this.levelPick != null && this.levelPick <= cur ? this.levelPick : this._lv();
+    var lastWorld = Math.floor(cur / L) + 2, html = '<p class="kr-duel-levels-total">' + esc((t.starsTotal || "{n} stars collected").replace("{n}", total)) + '</p>';
+    for (var w = 1; w <= lastWorld; w++) {
+      html += '<section class="kr-duel-world' + ((w - 1) * L > cur ? " kr-duel-world--locked" : "") + '"><h3 class="kr-duel-world-title">' +
+        esc((t.worldLabel || "World {w}").replace("{w}", w)) + (w >= 2 ? ' <span class="kr-muted">' + esc(t.worldTwists || "with twists") + '</span>' : '') + '</h3><ol class="kr-duel-levels">';
+      for (var i = 0; i < L; i++) {
+        var n = (w - 1) * L + i, state = n < cur ? "done" : n === cur ? "current" : "locked", s = st[n] || 0, boss = !!LADDER[i].boss;
+        var lab = (t.levelLabel || "Level {n}").replace("{n}", n + 1) + ", " + (state === "locked" ? (t.levelLocked || "locked") : state === "current" ? (t.levelNext || "next to play") : (t.starsLine || "{n} of 3 stars").replace("{n}", s));
+        html += '<li><button class="kr-duel-level kr-duel-level--' + state + (boss ? " kr-duel-level--boss" : "") + (n === pick ? " kr-duel-level--pick" : "") +
+          '" data-duel="lvl-' + n + '"' + (state === "locked" ? " disabled" : "") + ' aria-pressed="' + (n === pick) + '" aria-label="' + esc(lab) + '">' +
+          '<span class="kr-duel-level-n" aria-hidden="true">' + (boss ? "\u265b" : n + 1) + '</span>' +
+          '<span class="kr-duel-level-stars" aria-hidden="true">' + (state === "done" ? starIcons(s) : "") + '</span></button></li>';
+      }
+      html += '</ol></section>';
+    }
+    var I = this._levelInfo(pick), best = st[pick] || 0, again = pick < cur;
+    html += '<div class="kr-duel-level-card"><p class="kr-duel-kicker">' + esc((t.worldLabel || "World {w}").replace("{w}", I.world) + " \u00b7 " + (t.levelLabel || "Level {n}").replace("{n}", pick + 1)) + '</p>' +
+      '<h3 class="kr-duel-level-opp">' + esc(I.opp.name) + (I.boss ? ' <span class="kr-duel-level-boss">' + esc(t.bossLabel || "FINAL BOSS") + '</span>' : '') + '</h3>' +
+      '<p class="kr-muted">' + esc(((t.venues || {})[I.court] || I.court) + " \u00b7 " + (t.fmtShort || "First to {n}").replace("{n}", I.fmt.to)) + '</p>' +
+      this._twistHtml(I.twist) +
+      (again ? '<p class="kr-duel-level-best"><span class="kr-duel-level-stars" aria-hidden="true">' + starIcons(best) + '</span> ' + esc((t.starsBest || "Best: {n} of 3 stars").replace("{n}", best)) + '</p>' : '') +
+      '<p class="kr-muted kr-duel-stars-rule">' + esc((t.starsRule || "3 stars: win and hold them to {n} points or fewer. 2 stars: win by 3 or more. 1 star: win.").replace("{n}", Math.floor(I.fmt.to * 0.35))) + '</p>' +
+      '<button class="kr-btn kr-btn--secondary" data-duel="lvl-play">' + esc((again ? (t.levelReplay || "Replay level {n}") : (t.levelPlay || "Play level {n}")).replace("{n}", pick + 1)) + '</button>' +
+      (again ? '<p class="kr-muted">' + esc(t.replayNote || "A replay pays half the coins, plus 5 per new star.") + '</p>' : '') + '</div>';
+    return html;
+  };
+  // Result stars on the victory splash; each pops in after the last (static under reduced motion, see CSS).
+  Duel.prototype._splashStarsHtml = function () {
+    var n = this._lastStars || 0, t = this.t, h = "";
+    for (var i = 0; i < 3; i++) h += '<span class="kr-duel-sstar' + (i < n ? " kr-duel-sstar--on" : "") + '" style="--i:' + i + '" aria-hidden="true">\u2605</span>';
+    return '<span class="kr-duel-sstars" role="img" aria-label="' + esc((t.starsLine || "{n} of 3 stars").replace("{n}", n)) + '">' + h + '</span>' +
+      (this._newStars ? '<span class="kr-duel-sstars-new">' + esc((t.starsNew || "+{n} new star(s)").replace("{n}", this._newStars)) + '</span>' : '');
   };
 
   // Progress block of the match menu: last results, record, goal for the next match, opponents beaten.
@@ -510,7 +624,7 @@
     this._clearScreenTimers();
     this.phase = "menu";
     this.panelEl.innerHTML = '<div class="kr-duel-card kr-duel-training">' + html + '</div>';
-    this.panelEl.classList.add("kr-duel-panel--on");
+    this._panelOn();
     this.scoreEl.textContent = "";
     var target = focusAction && this.panelEl.querySelector('[data-duel="' + focusAction + '"]:enabled');
     (target || this.panelEl.querySelector("h2")).focus();
@@ -674,7 +788,8 @@
 
   Duel.prototype._logMatch = function (won, s, isDaily) {
     var m = this._m || {}, all = readStats();
-    all.push({ day: new Date().toISOString().slice(0, 10), v: String((window.KR_CONFIG && window.KR_CONFIG.version) || ""), stage: this.stage, world: this._world(), opp: this._opp().name,
+    all.push({ day: new Date().toISOString().slice(0, 10), v: String((window.KR_CONFIG && window.KR_CONFIG.version) || ""), stage: this._lv(), world: this._world(), opp: this._opp().name,
+      twist: this._twist(), assist: !!this.save.assist, specials: m.specials || 0, spins: m.spins || 0,
       mode: isDaily ? "daily" : this.mode, you: s[0], them: s[1], sec: Math.round((Date.now() - (m.t0 || Date.now())) / 1000), maxRally: m.maxRally || 0, caps: m.caps || 0,
       powers: m.powers || 0, player: this._player().id, court: this._venueId(), src: (window.KR_Analytics && window.KR_Analytics.getSrc()) || "", pts: (m.pts || []).slice(0, 40) });
     writeStats(all.slice(-STATS_MAX));
@@ -753,11 +868,12 @@
   };
 
   // Front-view portraits: canvases with data-portrait="<player id>" (a character) or data-opp="1" (the current opponent).
-  function paintPortrait(cv, pal, role) {
+  function paintPortrait(cv, pal, role, state) {
     if (!window.KR_CHARACTERS) return;
     var g = cv.getContext("2d"); if (!g) return;
     g.clearRect(0, 0, cv.width, cv.height);
-    window.KR_CHARACTERS.draw(g, { x: cv.width * 0.45, y: cv.height * 0.75, scale: cv.width / 62, now: 0, state: "idle", side: 1, facing: "front", role: role, palette: pal, lookX: 0 });
+    var up = state === "cheer";   // arms up: a little smaller and lower so the paddle stays in the frame
+    window.KR_CHARACTERS.draw(g, { x: cv.width * 0.45, y: cv.height * (up ? 0.8 : 0.75), scale: cv.width / (up ? 72 : 62), now: 0, state: state || "idle", side: 1, facing: "front", role: role, palette: pal, lookX: 0 });
   }
 
   Duel.prototype._paintPortraits = function () {
@@ -770,7 +886,7 @@
       } else {
         var id = cv.getAttribute("data-portrait");
         var player = PLAYERS.find(function (p) { return p.id === id; }) || (id === DAILY_PLAYER.id ? DAILY_PLAYER : PLAYERS[0]);
-        paintPortrait(cv, Object.assign({}, HUMAN_PAL, LOOKS[self.look], player.pal, self._plook(player) || {}, self._masteryPal(player)), "player");
+        paintPortrait(cv, Object.assign({}, HUMAN_PAL, LOOKS[self.look], player.pal, self._plook(player) || {}, self._masteryPal(player)), "player", cv.getAttribute("data-pose") || "");
       }
     });
   };
@@ -847,7 +963,7 @@
   // Final boss, or every match when "Official match" is on: real side-out scoring to 11, win by 2 (only the serving side scores; doubles calls "0-0-2").
   Duel.prototype._fmt = function () {
     if (this.daily) return { id: "short", to: 7, by: 2, sideout: false };
-    if (!this.save.coached && this.stage === 0) return { id: "first", to: 5, by: 1, sideout: false };
+    if (!this.save.coached && this._lv() === 0) return { id: "first", to: 5, by: 1, sideout: false };
     var opp = LADDER[this._oppIdx()];
     if (this.save.official || opp.boss) return { id: "official", to: 11, by: 2, sideout: true };
     return this._oppIdx() >= 4 ? { id: "long", to: 11, by: 2, sideout: false } : { id: "short", to: 7, by: 2, sideout: false };
@@ -959,6 +1075,7 @@
     var label = equipped ? (t.playerEquipped || "Equipped") : owned ? (t.playerEquip || "Equip") : afford ? (t.playerBuy || "Buy for {n} coins").replace("{n}", P.cost) : (t.playerMissing || "Need {n} more coins").replace("{n}", P.cost - coins);
     var pi = POWERS.indexOf(P.sup);
     var sup = "⚡ " + (t.superLine || "Super: {name} \u2014 {desc}").replace("{name}", this._powerName(P.sup)).replace("{desc}", (t.powerDescs || [])[pi] || "");
+    var spk = SPECIAL_KIND[P.sup] || "", spLine = spk ? (t.specialLine || "Special move: {name}. {desc}").replace("{name}", (t.specialNames || {})[spk] || spk).replace("{desc}", (t.specialDescs || {})[spk] || "") : "";
     this.panelEl.innerHTML =
       '<div class="kr-duel-card kr-duel-select" role="group" aria-label="' + esc(t.selectTitle || "Choose your player") + '">' +
       (this.matchSetup ? this._setupSteps(0) : '') +
@@ -966,7 +1083,7 @@
       '<p class="kr-duel-coins">' + esc((t.coins || "Coins: {n}").replace("{n}", coins)) + '</p>' +
       '<div class="kr-duel-hero" style="--duel-player-color:' + P.pal.jerseyB + '"><canvas width="240" height="260" aria-hidden="true" data-portrait="' + P.id + '"></canvas><div class="kr-duel-hero-info">' +
       '<strong class="kr-duel-hero-name">' + esc(this._pname(P)) + '</strong>' +
-      '<p class="kr-duel-super">' + esc(sup) + '</p><p class="kr-duel-shirt-slogan">“' + esc(slogans[P.id] || "") + '”</p><p class="kr-duel-weakness"><strong>' + esc(t.weaknessLabel || "Weakness") + ':</strong> ' + esc(weaknesses[P.id] || "") + '</p>' +
+      '<p class="kr-duel-super">' + esc(sup) + '</p>' + (spLine ? '<p class="kr-duel-special-line" style="--sp:rgb(' + POWER_RGB[P.sup] + ')">' + esc(spLine) + '</p>' : '') + '<p class="kr-duel-shirt-slogan">“' + esc(slogans[P.id] || "") + '”</p><p class="kr-duel-weakness"><strong>' + esc(t.weaknessLabel || "Weakness") + ':</strong> ' + esc(weaknesses[P.id] || "") + '</p>' +
       '<p class="kr-muted">' + esc(sk[P.id] || "") + '</p>' +
       (this.matchSetup && equipped ? '<p class="kr-duel-equipped">' + esc(label) + '</p>' :
         '<button class="kr-btn kr-btn--secondary" data-duel="selact-' + P.id + '"' + ((equipped || (!owned && !afford)) ? " disabled" : "") + '>' + esc(label) + '</button>') + '</div></div>' +
@@ -974,7 +1091,7 @@
       (this.matchSetup && sv.shopPower ? this._powerLine() : '') +
       '<button class="kr-btn kr-btn--primary kr-duel-go" data-duel="selok"' + (this.matchSetup && !equipped ? ' disabled' : '') + '>' + esc(this.matchSetup ? (t.setupNextCourt || "Choose court") : (t.selectOk || "Continue")) + '</button>' +
       (this.matchSetup ? '<button class="kr-btn kr-btn--ghost" data-duel="setup-cancel">' + esc(t.home || "Back to menu") + '</button>' : '') + '</div>';
-    this.panelEl.classList.add("kr-duel-panel--on");
+    this._panelOn();
     this.scoreEl.textContent = "";
     this._setupActors();
     this._paintPortraits();
@@ -984,15 +1101,28 @@
     if (target) try { target.focus({ preventScroll: true }); } catch (_) { }
   };
 
+  // Show the panel. Only a panel that was hidden gets the short "materialize" entrance, so
+  // re-rendering inside an open panel (a tab, a tile) never flashes.
+  Duel.prototype._panelOn = function () {
+    var el = this.panelEl;
+    if (!el.classList.contains("kr-duel-panel--on")) {
+      el.classList.add("kr-duel-panel--enter");
+      clearTimeout(this._enterTimer);
+      this._enterTimer = setTimeout(function () { el.classList.remove("kr-duel-panel--enter"); }, 320);
+    }
+    el.classList.add("kr-duel-panel--on");
+  };
+
   Duel.prototype._showCourtSelect = function (focusAction) {
-    var t = this.t, self = this, names = t.venues || {}, selected = this.previewVenue;
+    var t = this.t, self = this, names = t.venues || {}, moods = t.venueMoods || {}, selected = this.previewVenue;
     var cards = VENUE_ORDER.map(function (id) {
       var locked = self.stage < VENUES[id].unlock;
-      var name = names[id] || id;
-      var note = locked ? (t.venueLocked || "Reach opponent {n} to unlock").replace("{n}", VENUES[id].unlock + 1) : "";
-      return '<button class="kr-duel-tile' + (selected === id ? ' kr-duel-tile--on' : '') +
-        '" data-duel="court-' + id + '" aria-pressed="' + (selected === id) + '"' + (locked ? ' disabled' : '') + '>' +
+      var name = names[id] || id, C = VENUES[id].court;
+      var note = locked ? (t.venueLocked || "Reach opponent {n} to unlock").replace("{n}", VENUES[id].unlock + 1) : (moods[id] || "");
+      return '<button class="kr-duel-tile kr-duel-court-tile' + (selected === id ? ' kr-duel-tile--on' : '') + (locked ? ' kr-duel-tile--locked' : '') +
+        '" style="--court-glow:' + (C.rim ? "rgb(" + C.rim + ")" : C.kitN) + '" data-duel="court-' + id + '" aria-pressed="' + (selected === id) + '"' + (locked ? ' disabled' : '') + '>' +
         '<canvas width="144" height="96" aria-hidden="true" data-court-preview="' + id + '"></canvas>' +
+        (locked ? '<span class="kr-duel-tile-lock" aria-hidden="true">\uD83D\uDD12</span>' : '') +
         '<span class="kr-duel-tile-name">' + esc(name) + '</span>' +
         (note ? '<span class="kr-duel-tile-sub">' + esc(note) + '</span>' : '') + '</button>';
     }).join("");
@@ -1000,25 +1130,35 @@
       '<div class="kr-duel-card kr-duel-select">' + this._setupSteps(1) +
       '<h2 class="kr-duel-name" tabindex="-1">' + esc(t.setupCourtTitle || "Choose a court") + '</h2>' +
       '<figure class="kr-duel-court-hero"><canvas width="480" height="240" aria-hidden="true" data-court-preview="' + selected + '"></canvas>' +
-      '<figcaption>' + esc(names[selected] || selected) + '</figcaption></figure>' +
+      '<figcaption><strong>' + esc(names[selected] || selected) + '</strong>' + (moods[selected] ? '<span>' + esc(moods[selected]) + '</span>' : '') + '</figcaption></figure>' +
       '<div class="kr-duel-roster kr-duel-court-roster" role="group" aria-label="' + esc(t.venueLabel || "Court") + '">' + cards + '</div>' +
       '<button class="kr-btn kr-btn--primary" data-duel="court-ok">' + esc(t.setupNextMatch || "See the matchup") + '</button>' +
       '<button class="kr-btn kr-btn--ghost" data-duel="setup-back">' + esc(t.setupBackPlayer || "Back to player selection") + '</button></div>';
     if (!focusAction) this.panelEl.scrollTop = 0;
-    var previews = {};
     this.panelEl.querySelectorAll("[data-court-preview]").forEach(function (canvas) {
-      var id = canvas.getAttribute("data-court-preview");
-      var preview = previews[id] || (previews[id] = self._drawBackground(id));
-      var g = canvas.getContext("2d");
-      if (!g) return;
-      var ratio = Math.max(canvas.width / preview.width, canvas.height / preview.height);
-      var width = preview.width * ratio, height = preview.height * ratio;
-      var backdrop = self._project(0, CL + 16, 0).y / self.H;
-      var offset = clamp(canvas.height * 0.53 - backdrop * height, canvas.height - height, 0);
-      g.drawImage(preview, (canvas.width - width) / 2, offset, width, height);
+      self._paintCourtPreview(canvas, canvas.getAttribute("data-court-preview"));
     });
     var target = focusAction && this.panelEl.querySelector('[data-duel="' + focusAction + '"]');
     (target || this.panelEl.querySelector("h2")).focus();
+  };
+
+  // A court preview: the same painter as the match, with a landscape camera so the scenery shows,
+  // then restored. Previews are cached per size, so the picker stays cheap.
+  Duel.prototype._paintCourtPreview = function (canvas, id) {
+    var g = canvas.getContext && canvas.getContext("2d");
+    if (!g || !hasVenue(id)) return;
+    this._previewCache = this._previewCache || {};
+    var key = id + ":" + canvas.width + "x" + canvas.height, img = this._previewCache[key];
+    if (!img) {
+      var keep = { W: this.W, H: this.H, dpr: this.dpr, cam: this.cam, fit: this.fit, netScreenY: this.netScreenY, farScreenY: this.farScreenY };
+      // Room above the court for the sky and scenery; the near baseline may run off the bottom edge.
+      this._layout(canvas.width, canvas.height, 1, [canvas.height * 0.36, -canvas.height * 0.18]);
+      img = this._previewCache[key] = this._drawBackground(id);
+      this._drawNet(img.getContext("2d"));
+      for (var k in keep) this[k] = keep[k];
+    }
+    g.clearRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(img, 0, 0, canvas.width, canvas.height);
   };
 
   // "VS" screen before every match; a tap, Enter or Space skips it, otherwise it moves on by itself.
@@ -1033,9 +1173,9 @@
       '<span class="kr-duel-vs-side kr-duel-vs-side--l"><canvas width="150" height="168" aria-hidden="true" data-portrait="' + mine.id + '"></canvas><strong>' + esc(this.daily ? (t.you || "YOU") : this._pname(mine)) + '</strong></span>' +
       '<span class="kr-duel-vs-mid" aria-hidden="true">' + esc(t.versusVs || "VS") + '</span>' +
       '<span class="kr-duel-vs-side kr-duel-vs-side--r"><canvas width="150" height="168" aria-hidden="true" data-opp="1"></canvas><strong>' + esc(opp.name) + '</strong></span>' +
-      '<span class="kr-duel-vs-foot">' + esc(court) + '</span>' +
+      '<span class="kr-duel-vs-foot">' + esc(court + (this._twist() ? " \u00b7 " + ((t.twistNames || {})[this._twist()] || this._twist()) : "")) + '</span>' +
       '<span class="kr-btn kr-btn--primary kr-duel-vs-action">' + esc(t.start || "Start match") + '</span></button></div>';
-    this.panelEl.classList.add("kr-duel-panel--on");
+    this._panelOn();
     this._setupActors();
     this._paintPortraits();
     this._sound("milestone");
@@ -1057,12 +1197,13 @@
     var drill = advice ? advice.drill : "";
     var next = won ? (t.next || "Next opponent") : (t.retry || "Rematch");
     var note = won ? (t.nextRival || "Next: {name}").replace("{name}", this._opp().name) : (t.retryTips || {})[advice && advice.reason] || "";
-    var unlocked = won && !daily && VENUE_ORDER.find(function (id) { return VENUES[id].unlock === this.stage; }, this);
+    var unlocked = won && !daily && this._advanced && VENUE_ORDER.find(function (id) { return VENUES[id].unlock === this.stage; }, this);
     var canShare = daily && (this._lastDailyResult || this.save.daily || {}).key === dailyInfo().key;
     this.panelEl.innerHTML =
       '<div class="kr-duel-card kr-duel-splash-card"><div class="kr-duel-splash kr-duel-splash--' + (won ? "win" : "lose") + '">' +
       '<span class="kr-duel-splash-title">' + esc(title) + '</span>' +
-      '<span class="kr-duel-splash-score">' + (sc ? sc[0] + '\u2013' + sc[1] : "") + (this._lastEarn ? " \u00b7 " + esc((t.earned || "+{n} coins").replace("{n}", this._lastEarn)) : "") + '</span>' + (isNewBest ? '<p class="kr-duel-result-note kr-duel-new-record">' + esc(t.newRecord || "New best score!") + '</p>' : '') + '</div>' +
+      '<span class="kr-duel-splash-score">' + (sc ? sc[0] + '\u2013' + sc[1] : "") + (this._lastEarn ? " \u00b7 " + esc((t.earned || "+{n} coins").replace("{n}", this._lastEarn)) : "") + '</span>' +
+      (won && !daily ? this._splashStarsHtml() : '') + (isNewBest ? '<p class="kr-duel-result-note kr-duel-new-record">' + esc(t.newRecord || "New best score!") + '</p>' : '') + '</div>' +
       (!daily && note ? '<p class="kr-duel-result-note">' + esc(note) + '</p>' : '') +
       (this._endingHtml()) +
       (unlocked ? '<p class="kr-duel-result-note">' + esc((t.courtUnlocked || "Court unlocked: {name}").replace("{name}", (t.venues || {})[unlocked] || unlocked)) + '</p>' : '') +
@@ -1071,12 +1212,13 @@
       (canShare ? '<button class="kr-btn kr-btn--primary" data-duel="share">' + esc(t.shareDaily || "Share the challenge") + '</button>' +
         '<button class="kr-btn kr-btn--secondary" data-duel="card">' + esc(t.saveImage || "Save image") + '</button>' : '') +
       (!daily ? '<button class="kr-btn kr-btn--primary" data-duel="splash-next">' + esc(next) + '</button>' : '') +
+      (!won && !daily && !this.save.assist ? '<button class="kr-btn kr-btn--secondary" data-duel="assist-retry">' + esc(t.assistRetry || "Rematch with placement help") + '</button>' : '') +
       (drill ? '<button class="kr-btn kr-btn--secondary" data-duel="splash-drill">' +
         esc((t.drillRecommended || "Practise: {name}").replace("{name}", (t.drillNames || {})[drill] || drill)) + '</button>' : '') +
       '<button class="kr-btn ' + (daily && !canShare ? 'kr-btn--primary' : 'kr-btn--ghost') + '" data-duel="splash-go">' +
       esc(t.resultMenu || "Duel menu") + '</button>' +
-      '<canvas class="kr-duel-result-portrait" width="120" height="132" aria-hidden="true" data-portrait="' + me.id + '"></canvas></div>';
-    this.panelEl.classList.add("kr-duel-panel--on");
+      '<canvas class="kr-duel-result-portrait" width="120" height="132" aria-hidden="true" data-portrait="' + me.id + '" data-pose="' + (won ? "cheer" : "slump") + '"></canvas></div>';
+    this._panelOn();
     this._paintPortraits();
     if (won) this._animatePose(this.panelEl.querySelector(".kr-duel-result-portrait"), me);
     this._announce(title);
@@ -1094,16 +1236,15 @@
       '<p class="kr-muted">' + esc((t.endingsLine || "Endings unlocked: {n}/{m}").replace("{n}", Object.keys(this.save.endings || {}).length).replace("{m}", PLAYERS.length)) + '</p></div>';
   };
 
-  // Victory pose: the character swings in a loop for a moment (skipped with reduced motion).
+  // Victory pose: the character jumps for joy for a moment (skipped with reduced motion).
   Duel.prototype._animatePose = function (cv, P) {
     if (!cv || !P || !P.look || !window.KR_CHARACTERS || (this.fx && this.fx.reduced)) return;
     var g = cv.getContext("2d"); if (!g) return;
     var pal = Object.assign({}, HUMAN_PAL, LOOKS[this.look], P.pal, this._plook(P) || {}, this._masteryPal(P)), t0 = performance.now(), self = this;
     (function frame(now) {
       if (!cv.isConnected || !self.root || now - t0 > 2000) return;
-      var k = ((now - t0) % 650) / 650;
       g.clearRect(0, 0, cv.width, cv.height);
-      window.KR_CHARACTERS.draw(g, { x: cv.width * 0.45, y: cv.height * 0.75 - Math.abs(Math.sin(k * Math.PI)) * 6, scale: cv.width / 62, now: now, state: "swing", swingT: k, side: 1, facing: "front", role: "player", palette: pal, lookX: 0 });
+      window.KR_CHARACTERS.draw(g, { x: cv.width * 0.45, y: cv.height * 0.8, scale: cv.width / 72, now: now, state: "cheer", side: 1, facing: "front", role: "player", palette: pal, lookX: 0 });
       requestAnimationFrame(frame);
     })(t0);
   };
@@ -1230,7 +1371,38 @@
     window.KR_CARD.download(o);
   };
 
+  // ───────────────────────── Pause ─────────────────────────
+  Duel.prototype._inMatch = function () {
+    return !!this.root && (this.phase === "serve" || this.phase === "rally" || this.phase === "point");
+  };
+
+  Duel.prototype._pause = function () {
+    if (this.paused || !this._inMatch()) return;
+    var t = this.t;
+    this.paused = true;
+    this.keys = {}; this.joy = null; this.swipe = null;
+    this.panelEl.innerHTML = '<div class="kr-duel-card kr-duel-pause" role="dialog" aria-modal="true" aria-labelledby="kr-duel-pause-title">' +
+      '<h2 id="kr-duel-pause-title" tabindex="-1">' + esc(t.pauseTitle || "Paused") + '</h2>' +
+      '<p>' + esc(this.drill ? (t.pauseTextDrill || "If you quit now, this drill ends here.") : (t.pauseText || "If you quit now, this match will not count.")) + '</p>' +
+      '<button class="kr-btn kr-btn--primary" data-duel="unpause">' + esc(t.pauseResume || "Resume") + '</button>' +
+      '<button class="kr-btn kr-btn--ghost" data-duel="quit-match">' + esc(t.pauseQuit || "Quit match") + '</button>' +
+      '</div>';
+    this._panelOn();
+    var go = this.panelEl.querySelector('[data-duel="unpause"]');
+    try { go.focus({ preventScroll: true }); } catch (_) { }
+  };
+
+  Duel.prototype._unpause = function () {
+    if (!this.paused) return;
+    this.paused = false;
+    this.lastTs = 0;
+    this.panelEl.classList.remove("kr-duel-panel--on");
+    this.panelEl.innerHTML = "";
+  };
+
   Duel.prototype._panelAction = function (a) {
+    if (a === "unpause") { this._unpause(); return; }
+    if (a === "quit-match") { this.destroy(); return; }
     if (a === "exit") { this.destroy(); return; }
     if (a === "practice") { this._showPractice(); return; }
     if (a === "shop") { this._showShop(); return; }
@@ -1326,7 +1498,7 @@
     if (a === "export") { this._export(); return; }
     if (a.indexOf("tab-") === 0) {
       var tb = a.slice(4);
-      if (["play", "players", "courts", "progress"].indexOf(tb) < 0) return;
+      if (["play", "levels", "players", "courts", "progress"].indexOf(tb) < 0) return;
       this.tab = tb;
       this.panelEl.querySelectorAll("[data-tabpanel]").forEach(function (p) { p.hidden = p.getAttribute("data-tabpanel") !== tb; });
       this.panelEl.querySelectorAll(".kr-duel-tab").forEach(function (b) {
@@ -1342,7 +1514,20 @@
       else if (hasVenue(vid)) this.venueMsg = (this.t.venueLocked || "Reach opponent {n} to unlock").replace("{n}", VENUES[vid].unlock + 1);
       this._showMenu(this._lastResult, a); return;
     }
-    if (a === "go") { this._beginMatchSetup(); return; }
+    if (a === "go") { if (this._lastResult !== "lose") this.level = null; this._beginMatchSetup(); return; }
+    if (a === "assist") { this.save.assist = !this.save.assist; writeSave(this.save); this._showMenu(this._lastResult, a); return; }
+    if (a === "assist-retry") { this.save.assist = true; writeSave(this.save); this._startMatch(); return; }
+    if (a === "lvl-play") {
+      var lp = this.levelPick != null && this.levelPick <= this.stage ? this.levelPick : this.stage;
+      this.level = lp < this.stage ? lp : null; this.daily = null;
+      this._beginMatchSetup();
+      return;
+    }
+    if (a.indexOf("lvl-") === 0) {
+      var ln = Number(a.slice(4));
+      if (ln >= 0 && ln <= this.stage && Math.floor(ln) === ln) { this.levelPick = ln; this.tab = "levels"; this._showMenu(this._lastResult, a); }
+      return;
+    }
     if (a === "daily") { var di = dailyInfo(); this.drillReturn = false; this.daily = di; this._showVersus(); return; }
     if (a === "share") { this._share(); return; }
     if (a === "card") { this._saveCard(); return; }
@@ -1383,6 +1568,7 @@
 
   Duel.prototype._startMatch = function () {
     this.panelEl.classList.remove("kr-duel-panel--on");
+    this.paused = false;
     this._clearScreenTimers();
     this.keys = {}; this.joy = null; this.swipe = null;
     this._lastFault = "";
@@ -1401,6 +1587,7 @@
     }
     this.charge = this._player().startCharge || 0;
     this.power = null;
+    this.special = 0; this._cine = null; this._cineSlowUntil = 0;
     RNG = this.daily ? seeded(this.daily.seed) : Math.random;
     this._setupActors();
     this._guidedReturn = !this.drill && !this.daily && !this.save.coached;
@@ -1418,6 +1605,8 @@
 
   Duel.prototype._beginServe = function () {
     this.phase = "serve";
+    // Wind level: a new gust for every point (strength and side). RNG is only drawn on a wind level, so the Daily stays seeded the same.
+    this._wind = this._twist() === "wind" ? (rand() < 0.5 ? -1 : 1) * WIND_ACC * (0.6 + rand() * 0.4) : 0;
     this.phaseAt = this.now;
     this.actors.forEach(function (a) { a.x = a.homeX; a.y = a.homeY; a.vx = a.vy = 0; a.swingUntil = 0; a.planId = -1; });
     var team = this._teamActors(this.serverTeam);
@@ -1466,13 +1655,22 @@
     if (!this.root) return;
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     var map = { ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowUp: "u", w: "u", ArrowDown: "d", s: "d" };
-    if (k === "Escape" && down) { this.destroy(); return; }
+    if (k === "Escape" && down) {
+      // In a match Escape pauses, and a second Escape resumes; elsewhere it leaves as before.
+      if (this.paused) this._unpause();
+      else if (this._inMatch()) this._pause();
+      else this.destroy();
+      return;
+    }
     if (k === "m" && down && !e.repeat) { this._toggleSound(); return; }
+    if (this.paused) return;
     if (this.phase === "menu") return;
     if (k === " " && e.target === this.shotStyleEl) return;
     if (k === "e" && down && !e.repeat) { this._activatePower(); return; }
     if (map[k]) { this.keys[map[k]] = down; e.preventDefault(); }
-    if (k === " " && down && !e.repeat) { e.preventDefault(); this._swing((this.keys.r ? 1 : 0) - (this.keys.l ? 1 : 0), (this.keys.u ? 1 : 0) - (this.keys.d ? 1 : 0)); }
+    // Q and R held while you hit curve the ball to the left or to the right.
+    if (k === "q" || k === "r") { this.keys[k === "q" ? "cl" : "cr"] = down; return; }
+    if (k === " " && down && !e.repeat) { e.preventDefault(); this._swing((this.keys.r ? 1 : 0) - (this.keys.l ? 1 : 0), (this.keys.u ? 1 : 0) - (this.keys.d ? 1 : 0), (this.keys.cr ? 0.8 : 0) - (this.keys.cl ? 0.8 : 0)); }
     if (k === " ") e.preventDefault();
   };
 
@@ -1491,13 +1689,17 @@
     if (p.x < this.W / 2) {
       if (!this.joy) this.joy = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y };
     } else if (!this.swipe) {
-      this.swipe = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y };
+      this.swipe = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y, pts: [{ x: p.x, y: p.y }] };
     }
   };
   Duel.prototype._pMove = function (e) {
     var p = this._pos(e);
     if (this.joy && this.joy.id === e.pointerId) { this.joy.x = p.x; this.joy.y = p.y; }
-    if (this.swipe && this.swipe.id === e.pointerId) { this.swipe.x = p.x; this.swipe.y = p.y; }
+    if (this.swipe && this.swipe.id === e.pointerId) {
+      var s = this.swipe, last = s.pts[s.pts.length - 1];
+      s.x = p.x; s.y = p.y;
+      if (Math.hypot(p.x - last.x, p.y - last.y) >= 3 && s.pts.length < 64) s.pts.push({ x: p.x, y: p.y });
+    }
   };
   Duel.prototype._pUp = function (e, cancelled) {
     if (this.joy && this.joy.id === e.pointerId) this.joy = null;
@@ -1506,7 +1708,7 @@
         var p = this._pos(e);
         this.swipe.x = p.x; this.swipe.y = p.y;
         var a = this._swipeAim();
-        this._swing(a.x, a.y);
+        this._swing(a.x, a.y, this._swipeSpin());
       }
       this.swipe = null;
     }
@@ -1518,15 +1720,32 @@
     if (Math.hypot(dx, dy) < 6) return { x: 0, y: 0 };
     return { x: clamp(dx / distance, -1, 1), y: clamp(dy / distance, -1, 1) };
   };
+  // Spin from the swipe's shape: how far the finger bowed away from the straight line, relative to the swipe's length.
+  // A nearly straight swipe gives no spin, so a plain shot never curves by accident. The ball bends the way the finger did.
+  Duel.prototype._swipeSpin = function () {
+    var s = this.swipe, pts = s && s.pts;
+    if (!pts || pts.length < 4) return 0;
+    var cx = s.x - s.ox, cy = s.oy - s.y, L = Math.hypot(cx, cy);
+    if (L < 24) return 0;
+    var bow = 0;
+    // Only the end of the swipe counts: the start of a swipe is where fingers wobble.
+    for (var i = Math.max(1, Math.floor(pts.length * 0.35)); i < pts.length; i++) {
+      var vx = pts[i].x - s.ox, vy = s.oy - pts[i].y, c = (cx * vy - cy * vx) / L;
+      if (Math.abs(c) > Math.abs(bow)) bow = c;
+    }
+    var k = bow / L;
+    if (Math.abs(k) < 0.12) return 0;
+    return (k > 0 ? 1 : -1) * clamp((Math.abs(k) - 0.12) / 0.2, 0.35, 1);
+  };
   Duel.prototype._liveAim = function () {
     if (this.swipe) return this._swipeAim();
     return { x: (this.keys.r ? 1 : 0) - (this.keys.l ? 1 : 0), y: (this.keys.u ? 1 : 0) - (this.keys.d ? 1 : 0) };
   };
 
-  Duel.prototype._swing = function (ax, ay) {
+  Duel.prototype._swing = function (ax, ay, spin) {
     var h = this.human;
     if (this.phase !== "serve" && this.phase !== "rally") return;
-    h.aimX = ax; h.aimY = ay;
+    h.aimX = ax; h.aimY = ay; h.spin = clamp(Number(spin) || 0, -1, 1);
     h.shotStyle = this.drill && this.drill.style;
     h.swingUntil = this.now + 0.26;
     h.swingAnim = this.now + 0.3;
@@ -1543,8 +1762,9 @@
     return { tx: ax * 8.3, ty: dir * depth, speed: speed };
   }
 
-  Duel.prototype._returnShot = function (ax, ay, style) {
+  Duel.prototype._returnShot = function (ax, ay, style, spin) {
     var shot = aimToShot(ax, ay, 1);
+    if (spin && !style) shot.spin = spin;
     if (style) {
       shot.speed = style === "touch" ? 23 : 45;
       shot.loft = style === "touch";
@@ -1559,6 +1779,7 @@
     var smash = !shot.noSmash && !shot.loft && b.z > (pw ? 4.2 : pp ? 4.8 : 5.4) && Math.abs(shot.ty) > 8 && !b.held;
     var speed = (smash ? 58 : shot.speed) * (pw ? 1.15 : pp ? 1.06 : 1);
     if (a.human && this._pw("precision")) sigma *= 0.45;
+    if (shot.special) { smash = shot.special === "meteor"; speed = shot.speed; sigma = 0; badness = 0; }
     // (Rally ramp is applied as the ball clock rate `b.rate`, set below: speeding up the shot itself cannot work
     // because the arc must still clear the net.)
     var tx = shot.tx + gauss() * sigma, ty = shot.ty + gauss() * sigma * 1.3;
@@ -1579,9 +1800,15 @@
         T *= 1.05;
       }
     }
-    b.vx = dx / T; b.vy = dy / T; b.vz = (0.5 * G * T * T - b.z) / T;
+    // Spin curves the ball sideways until it bounces. The shot is aimed for it, so a curved ball still lands where it
+    // was aimed; wind is not corrected (except on a special shot), so on a windy level everyone's ball drifts.
+    var spin = clamp(Number(shot.spin) || 0, -1, 1), wind = this._wind || 0, comp = spin * SPIN_ACC + (shot.special ? wind : 0);
+    b.spin = spin; b.ax = spin * SPIN_ACC + wind;
+    b.vx = (dx - 0.5 * comp * T * T) / T; b.vy = dy / T; b.vz = (0.5 * G * T * T - b.z) / T;
     b.live = true; b.held = false; b.lastHitTeam = a.team; b.bounces = 0; b.hits += 1; b.id = ++this.ballId;
-    b.rate = 1 + clamp(Math.max(0, b.hits - 1) * 0.035, 0, 0.3);
+    b.special = shot.special || ""; b.from = { x: b.x, y: b.y, z: b.z };
+    if (a.human && spin && this._m) this._m.spins = (this._m.spins || 0) + 1;
+    b.rate = (1 + clamp(Math.max(0, b.hits - 1) * 0.035, 0, 0.3)) * (this._twist() === "fast" ? 1.12 : 1);
     if (this._m) this._m.maxRally = Math.max(this._m.maxRally, b.hits);
     if (this._m) this._mission("rally", b.hits, true);
     if (a.human && b.hits > 1 && !this.drill && !this.daily && !this.save.coached) {
@@ -1596,8 +1823,13 @@
     a.side = b.x >= a.x ? 1 : -1;
     this.phase = "rally";
     if (a.human && this.bannerEl.textContent) this._banner("", 0);
+    // One-time tip about curving the ball, once the basics are in and the rally is going.
+    if (a.human && b.hits > 3 && !this.drill && !this.daily && this.save.coached && !this.save.spinTip && this._lv() >= 1) {
+      this.save.spinTip = true; writeSave(this.save);
+      this._banner(this._isTouch ? (this.t.spinTipTouch || "Tip: curve your swipe and the ball curves too.") : (this.t.spinTipKeys || "Tip: hold Q or R while you hit to curve the ball."), 2600, "good");
+    }
     this._sound("smash");
-    if (a.human && smash) this._buzz("smash");
+    if (a.human) this._buzz(smash ? "smash" : "hit");
     var p = this._project(b.x, b.y, b.z);
     this._hitPulse = { x: p.x, y: p.y, t: this.now, smash: !!smash };
     if (this.fx) {
@@ -1625,19 +1857,98 @@
     if (volley && b.hits < 3) { this._point(1 - a.team, "twoBounce"); return true; }
     if (volley && Math.abs(a.y) < KIT && !(a.human && this._pw("pass"))) { this._point(1 - a.team, "kitchen"); return true; }
     var badness = clamp((d - 1.4) / (reach - 1.4), 0, 1);
+    // A charged special fires by itself on the next decent hit, so it never asks for an extra button.
+    var kind = a.human ? this._specialKind() : "", fired = "";
+    if (kind && this.special >= SPECIAL_NEED && badness < 0.6) { shot = this._specialShot(kind); this.special = 0; fired = kind; }
     this._launch(a, shot, sigma + badness * 2.6, badness);
+    if (fired) this._fireSpecial(fired);
+    else if (kind && b.hits > 2 && badness < 0.2) this._chargeSpecial();
+    // A clean hit (well placed under the ball) gets its own small reward, so good footwork feels good.
+    if (a.human && !this.drill && b.hits > 2 && badness < 0.2 && this.fx && !this.fx.reduced) {
+      var cp = this._project(b.x, b.y, b.z);
+      this._clean = { t: this.now, x: cp.x, y: cp.y };
+      this.fx.ring(cp.x, cp.y, "#ffd60a", 46);
+    } else if (a.human && b.hits > 2 && badness < 0.2) this._clean = { t: this.now, x: 0, y: 0, still: true };
     return true;
+  };
+
+  // ───────────────────────── Placement help ─────────────────────────
+  // Off in the Daily Duel (everyone plays the same match) and in drills (they train footwork).
+  Duel.prototype._assistOn = function () { return !!this.save.assist && !this.daily && !this.drill; };
+  Duel.prototype._assistGoal = function () {
+    var h = this.human, b = this.ball;
+    if (!b || this.phase === "point" || this.phase === "menu") return null;
+    var incoming = b.live && !b.dead && b.lastHitTeam !== h.team;
+    if (!incoming) return { x: h.homeX, y: h.homeY, home: true };
+    var key = b.id + ":" + (b.bounces || 0);
+    if (this._aPlanKey !== key) {
+      this._aPlanKey = key;
+      var pr = this._predict(), bo = pr.bounce, af = pr.after;
+      var inside = bo && bo.y < 0.5 && Math.abs(bo.x) <= CW + 0.4 && bo.y >= -CL - 0.4 && bo.x >= h.zone[0] - 0.5 && bo.x <= h.zone[1] + 0.5;
+      if (b.bounces) inside = true;   // already bounced on our side: go get it
+      if (!inside || !af) this._aPlan = null;   // a ball going out is left alone (that is also the right call)
+      else {
+        // Stand a step to the side of the ball (paddle side) and slightly behind it: that is a clean hit.
+        var side = h.x <= af.x ? 1 : -1;
+        this._aPlan = { x: clamp(af.x - side * 1.4, -CW - 1.5, CW + 1.5), y: clamp(af.y - 0.6, -CL - 2.5, -1) };
+      }
+    }
+    return this._aPlan;
+  };
+
+  // ───────────────────────── Special move ─────────────────────────
+  // Three clean hits in a match charge the character's signature shot. It fires by itself on the next good hit,
+  // with a short cinematic (skipped under reduced motion). Daily challenge and drills stay pure: no special there.
+  Duel.prototype._specialKind = function () { return (this.daily || this.drill) ? "" : (SPECIAL_KIND[this._player().sup] || ""); };
+  Duel.prototype._specialName = function (kind) { kind = kind || this._specialKind(); return (this.t.specialNames || {})[kind] || kind; };
+  Duel.prototype._specialShot = function (kind) {
+    var foes = this._teamActors(1), mx = 0;
+    foes.forEach(function (f) { mx += f.x; });
+    var sx = mx / Math.max(1, foes.length) > 0 ? -1 : 1;   // the side away from the opponents
+    var S = {
+      feather: { tx: sx * 7.5, ty: 2.8, speed: 16 },
+      bolt: { tx: sx * 8.6, ty: 19.8, speed: 52 },
+      rainbow: { tx: sx * 6, ty: 20.5, speed: 28, loft: true },
+      laser: { tx: sx * 9.3, ty: 20.8, speed: 44 },
+      meteor: { tx: sx * 6.5, ty: 14, speed: 60 },
+      curve: { tx: sx * 8.8, ty: 16, speed: 40, spin: sx * 0.9 }
+    }[kind] || { tx: sx * 7, ty: 18, speed: 40 };
+    S.noSmash = true; S.special = kind;
+    return S;
+  };
+  Duel.prototype._chargeSpecial = function () {
+    if (this.special >= SPECIAL_NEED) return;
+    this.special += 1;
+    this._specialPipAt = this.now;
+    if (this.special >= SPECIAL_NEED) this._banner((this.t.specialReady || "{name} ready! Your next good hit fires it.").replace("{name}", this._specialName()), 1700, "good");
+  };
+  Duel.prototype._fireSpecial = function (kind) {
+    var P = this._player(), rgb = POWER_RGB[P.sup] || "255,214,10", b = this.ball;
+    this._cine = { kind: kind, t: this.realNow || 0, rgb: rgb };
+    if (this._m) this._m.specials = (this._m.specials || 0) + 1;
+    this._buzz("special");
+    this._sound("milestone");
+    if (!this.fx || this.fx.reduced) return;
+    // Freeze-frame, then a short slow motion while the cut-in plays.
+    this.freezeUntil = this.now + 0.08;
+    this._cineSlowUntil = (this.realNow || 0) + 0.62;
+    var p = this._project(b.x, b.y, b.z);
+    this.fx.burst(p.x, p.y, ["rgb(" + rgb + ")", "#ffffff"], 26, { speed: 420, up: 60 });
+    this.fx.ring(p.x, p.y, "rgb(" + rgb + ")", 90);
+    this.fx.punch(0.03, this.now * 1000);
   };
 
   // Forward-simulate the ball: first bounce, and where it is shortly after.
   Duel.prototype._predict = function () {
     var b = this.ball, s = { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz }, dt = 1 / 60, bounce = null, after = null;
+    var ax = b.bounces ? 0 : (b.ax || 0), spin = b.bounces ? 0 : (b.spin || 0);
     for (var t = 0; t < 4; t += dt) {
+      if (!bounce) s.vx += ax * dt;
       s.vz -= G * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
       if (s.z <= 0 && s.vz < 0) {
         if (bounce) break;
         bounce = { x: s.x, y: s.y, t: t };
-        s.z = 0; s.vz *= -0.62; s.vx *= 0.72; s.vy *= 0.72;
+        s.z = 0; s.vz *= -0.62; s.vx *= 0.72; s.vy *= 0.72; s.vx += spin * SPIN_KICK;
       }
       if (bounce && !after && t >= bounce.t + 0.34) after = { x: s.x, y: s.y };
     }
@@ -1662,6 +1973,7 @@
       if (s > bestS) { bestS = s; best = { tx: tx, ty: ty, speed: (j === 0 ? 20 : j === 1 ? 32 : 43) * k.pace * ((k.boss && this._rage) ? 1.1 : 1) }; }
     }
     if (k.trait === "tempo") { this._tempo = !this._tempo; best.speed *= this._tempo ? 1.25 : 0.78; }
+    if (k.spin && Math.abs(best.ty) > 6 && rand() < k.spin) best.spin = (best.tx > 0 ? -1 : 1) * 0.7;   // some opponents curve the ball back toward the line
     return best;
   };
 
@@ -1679,7 +1991,8 @@
         a.leave = !mineSide || outBy > k.judge * (0.4 + rand() * 0.8);
         a.goalX = pr.after.x;
         a.goalY = clamp(pr.after.y + dir * 1.2, a.team === 0 ? -CL - 5 : 1, a.team === 0 ? -1 : CL + 5);
-        a.reactAt = this.now + k.react * (0.8 + rand() * 0.5);
+        // A curved ball and a special shot are read a little late.
+        a.reactAt = this.now + k.react * (0.8 + rand() * 0.5) + Math.abs(b.spin || 0) * 0.12 + (b.special ? (k.boss ? 0.12 : 0.28) : 0);
       }
     }
     var gx = a.homeX, gy = a.homeY;
@@ -1700,6 +2013,7 @@
     if (this.drill) { this._drillAttempt(false, reason); return; }
     var b = this.ball; if (b) b.live = false;
     this.phase = "point";
+    this._pointTeam = team;
     this._guidedReturn = false;
     this._coachSuccessUntil = 0;
     this.phaseAt = this.now;
@@ -1749,6 +2063,15 @@
       // Coins: soft currency earned by playing (the Daily pays once a day, on the first attempt).
       var firstDaily = isDaily && (!sv.daily || sv.daily.key !== this.daily.key);
       var earn = isDaily ? (firstDaily ? (won ? 25 : 10) : 0) : ((won ? 20 + 6 * idx + 10 * (this._world() - 1) + (this._lastBoss ? 60 : 0) : 6) + s[0]);
+      // A replayed level pays half (it is for the stars), and each new star pays 5 tokens.
+      var lv = this._lv(), replay = this._replay();
+      this._lastStars = 0; this._newStars = 0; this._lastLevel = lv; this._advanced = false;
+      if (!isDaily) {
+        if (replay) earn = Math.round(earn / 2);
+        var st = starsFor(fmt.to, s[0], s[1]), prev = (sv.stars && sv.stars[lv]) || 0;
+        this._lastStars = st;
+        if (st > prev) { sv.stars = sv.stars || {}; sv.stars[lv] = st; this._newStars = st - prev; earn += 5 * (st - prev); }
+      }
       sv.coins = clamp((Number(sv.coins) || 0) + earn, 0, 999999); this._lastEarn = earn;
       if (isDaily) {
         // Daily Duel never touches the ladder; only the first attempt of the day is recorded.
@@ -1757,13 +2080,15 @@
         if (!sv.daily || sv.daily.key !== this.daily.key) sv.daily = { key: this.daily.key, you: s[0], them: s[1], idx: this.daily.idx };
         this.daily = null; RNG = Math.random;
       } else {
-        sv.history = (sv.history || []).concat([{ d: Date.now(), stage: this.stage, mode: this.mode, you: s[0], them: s[1] }]).slice(-HISTORY_MAX);
+        sv.history = (sv.history || []).concat([{ d: Date.now(), stage: lv, mode: this.mode, you: s[0], them: s[1] }]).slice(-HISTORY_MAX);
         if (won) { sv.beaten = sv.beaten || {}; sv.beaten[idx] = true; sv.bestMargin = Math.max(Number(sv.bestMargin) || 0, s[0] - s[1]); }
         if (won) {
           var pid = this._player().id;
           sv.mastery = sv.mastery || {}; sv.mastery[pid] = (sv.mastery[pid] || 0) + 1;
           if (this._lastBoss) { sv.endings = sv.endings || {}; sv.endings[pid] = true; this._pendingEnding = pid; }
-          this.stage += 1; this.save.stage = this.stage; this.save.wins = (Number(this.save.wins) || 0) + 1;
+          if (!replay) { this.stage += 1; this.save.stage = this.stage; this._advanced = true; }
+          else this.level = null;   // the replay is done; "Next" goes back to the frontier
+          this.save.wins = (Number(this.save.wins) || 0) + 1;
         }
       }
       if (won) this._mission("win", 1);
@@ -1787,6 +2112,7 @@
     var b = this.ball; if (!b || !b.live) return;
     dt *= (b.rate || 1);
     var py = b.y;
+    if (!b.bounces && b.ax) b.vx += b.ax * dt;
     b.vz -= G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
     if ((py < 0) !== (b.y < 0) && Math.abs(b.x) < CW + 1.5 && b.z < NET_H + BALL_R) {
       b.y = py; b.vy *= -0.12; b.vx *= 0.3; b.vz = Math.min(b.vz, 0);
@@ -1797,6 +2123,8 @@
     }
     if (b.z <= 0 && b.vz < 0) {
       b.z = 0; b.vz *= -0.62; b.vx *= 0.72; b.vy *= 0.72; b.bounces += 1;
+      if (b.bounces === 1 && b.spin) { b.vx += b.spin * SPIN_KICK; b.spin = 0; }   // the spin kicks the ball sideways off the bounce
+      b.ax = 0;
       if (b.dead) { if (b.bounces > 3) b.live = false; return; }
       this._sound("bounce");
       var p = this._project(b.x, b.y, 0);
@@ -1831,6 +2159,17 @@
     if (this.joy) { mx = clamp((this.joy.x - this.joy.ox) / 46, -1, 1); my = clamp((this.joy.oy - this.joy.y) / 46, -1, 1); }
     var ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
     if (this.phase === "serve" && this.server === h) { mx = 0; my = 0; }
+    // Placement help: with no stick or key held, your player walks to where the ball can be hit cleanly.
+    // Any manual input wins at once, so it never fights the player.
+    this._aGoal = null;
+    if (ml < 0.12 && this._assistOn() && !(this.phase === "serve" && this.server === h)) {
+      var ag = this._assistGoal();
+      if (ag) {
+        var adx = ag.x - h.x, ady = ag.y - h.y, ad = Math.hypot(adx, ady);
+        this._aGoal = ag;
+        if (ad > 0.25) { var am = Math.min(0.85, ad / 1.5); mx = adx / ad * am; my = ady / ad * am; }
+      }
+    }
     var spd = (this._pw("sprint") ? 23 : 18) * this._pstat("speed");
     h.vx = mx * spd; h.vy = my * spd;
     h.x = clamp(h.x + h.vx * dt, -CW - 2, CW + 2);
@@ -1840,7 +2179,7 @@
       var srv = this.server; b.x = srv.x + 1.2 * (srv.team === 0 ? 1 : -1); b.y = srv.y; b.z = 3.4;
       var dir = srv.team === 0 ? 1 : -1;
       if (srv.human) {
-        if (this.now < h.swingUntil && !h.swung) { var sh = aimToShot(h.aimX, Math.max(-0.1, h.aimY), dir); sh.ty = dir * Math.max(10.5, Math.abs(sh.ty)); this._launch(h, sh, 0.7, 0.1); }
+        if (this.now < h.swingUntil && !h.swung) { var sh = aimToShot(h.aimX, Math.max(-0.1, h.aimY), dir); sh.ty = dir * Math.max(10.5, Math.abs(sh.ty)); if (h.spin && !this.drill) sh.spin = h.spin; this._launch(h, sh, 0.7, 0.1); }
       } else if (this.now - this.phaseAt > 1.1) {
         if (this.drill) {
           var cfg = DRILLS[this.drill.id];
@@ -1853,7 +2192,7 @@
     }
 
     if (this.phase === "rally" && this.now < h.swingUntil && !h.swung) {
-      if (this._tryHit(h, this._returnShot(h.aimX, h.aimY, h.shotStyle), 0.55)) h.swung = true;
+      if (this._tryHit(h, this._returnShot(h.aimX, h.aimY, h.shotStyle, h.spin), 0.55)) h.swung = true;
     }
     if (this._shotAttempt != null && (h.swung || this.now >= h.swingUntil)) {
       if (this.phase === "rally" && b.id === this._shotAttempt && !h.swung) {
@@ -1873,20 +2212,25 @@
   // ───────────────────────── Camera ─────────────────────────
   Duel.prototype._resize = function () {
     var W = this.root.clientWidth, H = this.root.clientHeight, dpr = clamp(window.devicePixelRatio || 1, 1, 2);
-    this.W = W; this.H = H; this.dpr = dpr;
     this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr);
+    this._layout(W, H, dpr);
+    this._bg = null;
+  };
+
+  // Camera and fit for a W x H view (the match canvas, or a court preview).
+  Duel.prototype._layout = function (W, H, dpr, margins) {
+    this.W = W; this.H = H; this.dpr = dpr;
     var portrait = H / W > 1.25, pitch = (portrait ? 59 : 34) * Math.PI / 180, dist = portrait ? 78 : 70;
     this.cam = { sin: Math.sin(pitch), cos: Math.cos(pitch), y: -Math.cos(pitch) * dist, z: Math.sin(pitch) * dist };
     this.fit = { s: 1, ox: 0, oy: 0 };
     var pts = [[-CW - 1.3, -CL - 3.5, 0], [CW + 1.3, -CL - 3.5, 0], [-CW - 1.3, CL + 2, 0], [CW + 1.3, CL + 2, 0], [0, CL, 8]];
     var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
     for (var i = 0; i < pts.length; i++) { var p = this._project(pts[i][0], pts[i][1], pts[i][2]); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
-    var top = 64, bottom = portrait ? 24 : 12;
+    var top = margins ? margins[0] : 64, bottom = margins ? margins[1] : (portrait ? 24 : 12);
     var s = Math.min(W / (x1 - x0), (H - top - bottom) / (y1 - y0));
     this.fit = { s: s, ox: W / 2 - (x0 + x1) / 2 * s, oy: top + ((H - top - bottom) - (y1 - y0) * s) / 2 - y0 * s };
     this.netScreenY = this._project(0, 0, 0).y;
     this.farScreenY = this._project(0, CL, 0).y;
-    this._bg = null;
   };
 
   Duel.prototype._project = function (x, y, z) {
@@ -1918,7 +2262,7 @@
     VENUE_ORDER.forEach(function (id) {
       var V = VENUES[id], locked = self.stage < V.unlock;
       chips += chip(id, names[id] || id, locked, locked ? (t.venueLocked || "Reach opponent {n} to unlock").replace("{n}", V.unlock + 1) : "", sel === id,
-        '<i class="kr-duel-swatch" style="background:linear-gradient(135deg,' + V.sky[0] + "," + V.ground[0] + ')"></i>');
+        '<i class="kr-duel-swatch" style="background:linear-gradient(135deg,' + V.sky[0] + " 0 35%," + V.court.court + " 35% 70%," + V.court.kitN + ' 70%)"></i>');
     });
     return '<div class="kr-duel-venues" role="group" aria-label="' + esc(t.venueLabel || "Court") + '">' + chips + "</div>" +
       '<p class="kr-muted kr-duel-venuenow">' + esc(this.venueMsg || (t.venueNow || "Playing at: {name}").replace("{name}", names[cur] || cur)) + "</p>";
@@ -1943,6 +2287,29 @@
         }
         x += width + 3;
       }
+      return;
+    }
+
+    if (V.scene === "garden") {
+      // Night hills, round trees with tiny lights, and a pale mist on the horizon.
+      g.fillStyle = "#132a45";
+      g.beginPath(); g.ellipse(W * 0.2, horizon + size * 0.08, W * 0.5, size * 0.2, 0, 0, Math.PI * 2); g.ellipse(W * 0.85, horizon + size * 0.1, W * 0.45, size * 0.24, 0, 0, Math.PI * 2); g.fill();
+      [0.06, 0.2, 0.34, 0.66, 0.8, 0.95].forEach(function (fraction, index) {
+        var tx = W * fraction, th = size * (index % 2 ? 0.17 : 0.24), base = horizon + th * 0.06;
+        g.strokeStyle = "#1a1f3a"; g.lineCap = "round"; g.lineWidth = th * 0.07;
+        g.beginPath(); g.moveTo(tx, base); g.lineTo(tx, base - th * 0.7); g.stroke();
+        g.fillStyle = index % 2 ? "#1d4a5a" : "#245a63";
+        g.beginPath(); g.arc(tx, base - th * 0.78, th * 0.34, 0, Math.PI * 2); g.fill();
+        for (var l = 0; l < 6; l++) {
+          var lx = tx + (rnd() - 0.5) * th * 0.5, ly = base - th * 0.78 + (rnd() - 0.5) * th * 0.45;
+          var lg = g.createRadialGradient(lx, ly, 0, lx, ly, th * 0.07);
+          lg.addColorStop(0, "rgba(255,241,176,0.95)"); lg.addColorStop(1, "rgba(255,241,176,0)");
+          g.fillStyle = lg; g.beginPath(); g.arc(lx, ly, th * 0.07, 0, Math.PI * 2); g.fill();
+        }
+      });
+      var mist = g.createLinearGradient(0, horizon - size * 0.08, 0, horizon + size * 0.04);
+      mist.addColorStop(0, "rgba(160,190,255,0)"); mist.addColorStop(1, "rgba(160,190,255,0.22)");
+      g.fillStyle = mist; g.fillRect(0, horizon - size * 0.08, W, size * 0.12);
       return;
     }
 
@@ -2004,20 +2371,46 @@
 
   Duel.prototype._drawBackground = function (previewId) {
     var id = previewId || this._venueId(), V = VENUES[id] || VENUES.park, W = this.W, H = this.H, dpr = this.dpr;
+    var C = V.court;
     var c = document.createElement("canvas"); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     var g = c.getContext("2d"); g.scale(dpr, dpr);
-    var horizon = this._project(0, CL + 16, 0).y, i;
+    var horizon = this._project(0, CL + 16, 0).y, i, self = this;
     var seed = 7; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-    // Sky (or the wall, in the gym)
+    // Sky
     var sky = g.createLinearGradient(0, 0, 0, Math.max(60, horizon));
     sky.addColorStop(0, V.sky[0]); sky.addColorStop(1, V.sky[1]);
     g.fillStyle = sky; g.fillRect(0, 0, W, H);
+    if (V.stars) {
+      for (i = 0; i < 90; i++) {
+        var sr = rnd() < 0.12 ? 1.6 : 0.9;
+        g.globalAlpha = 0.35 + rnd() * 0.65; g.fillStyle = rnd() < 0.2 ? "#ffe9a8" : "#ffffff";
+        g.beginPath(); g.arc(rnd() * W, rnd() * horizon * 0.95, sr, 0, 7); g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+    if (V.aurora) {
+      // Soft ribbons of light: two curved bands, painted once.
+      [["120,255,214", 0.34, 0.30], ["201,166,255", 0.24, 0.52]].forEach(function (band, k) {
+        var y0 = horizon * band[2], amp = horizon * 0.10;
+        var ag = g.createLinearGradient(0, y0 - amp * 2, 0, y0 + amp * 2);
+        ag.addColorStop(0, "rgba(" + band[0] + ",0)"); ag.addColorStop(0.5, "rgba(" + band[0] + "," + band[1] + ")"); ag.addColorStop(1, "rgba(" + band[0] + ",0)");
+        g.fillStyle = ag; g.beginPath(); g.moveTo(0, y0 + amp);
+        g.bezierCurveTo(W * 0.3, y0 - amp * (2 - k), W * 0.62, y0 + amp * 1.6, W, y0 - amp * 0.6);
+        g.lineTo(W, y0 + amp * 1.4); g.bezierCurveTo(W * 0.62, y0 + amp * 3, W * 0.3, y0 + amp * 0.2, 0, y0 + amp * 2.6); g.closePath(); g.fill();
+      });
+    }
     if (V.glow) {
       var gx = W * V.glow[0], gy = horizon * V.glow[1], gl = g.createRadialGradient(gx, gy, 4, gx, gy, W * V.glow[3]);
       gl.addColorStop(0, "rgba(" + V.glow[2] + ",0.95)"); gl.addColorStop(0.12, "rgba(" + V.glow[2] + ",0.5)"); gl.addColorStop(1, "rgba(" + V.glow[2] + ",0)");
       g.fillStyle = gl; g.fillRect(0, 0, W, horizon + 10);
     }
-    if (V.stars) { g.fillStyle = "#ffffff"; for (i = 0; i < 60; i++) { g.globalAlpha = 0.3 + rnd() * 0.7; g.fillRect(rnd() * W, rnd() * horizon * 0.9, 1.4, 1.4); } g.globalAlpha = 1; }
+    if (V.moon) {
+      var mx = W * V.glow[0], my = horizon * V.glow[1], mr = Math.max(7, Math.min(W, H) * 0.035);
+      var mg = g.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr);
+      mg.addColorStop(0, "#fffdf0"); mg.addColorStop(1, "#e9e1c4");
+      g.fillStyle = mg; g.beginPath(); g.arc(mx, my, mr, 0, 7); g.fill();
+      g.fillStyle = "rgba(190,180,150,0.35)"; g.beginPath(); g.arc(mx + mr * 0.3, my + mr * 0.15, mr * 0.22, 0, 7); g.arc(mx - mr * 0.25, my - mr * 0.3, mr * 0.14, 0, 7); g.fill();
+    }
     if (V.clouds) {
       g.fillStyle = "rgba(255,255,255,0.85)";
       [[0.18, 0.3, 1], [0.55, 0.16, 0.7], [0.36, 0.55, 0.55]].forEach(function (cl) {
@@ -2036,35 +2429,145 @@
       g.fillStyle = cols[Math.floor(rnd() * cols.length)];
       g.beginPath(); g.arc(x + (r % 2) * dot * 1.3, st0.y - sh + dot * 2 + r * (sh - dot * 3) / rows + rnd() * 2, dot, 0, 7); g.fill();
     }
-    // Ground (striped), wide enough to cover the screen edges
-    for (i = 0; i < 14; i++) { var ya = -CL - 14 + i * 5; this._quad(g, -90, ya, 90, ya + 5, V.ground[i % 2]); }
+    // Ground: a soft gradient with gentle stripes, then a texture that says grass, sand, deck or moss.
+    this._quad(g, -90, -CL - 14, 90, CL + 12, V.ground[0]);
+    for (i = 0; i < 14; i++) { var ya = -CL - 14 + i * 5; if (i % 2) this._quad(g, -90, ya, 90, ya + 5, V.ground[1]); }
+    this._floorTexture(g, V, rnd);
     // Sponsor boards
     var bd0 = this._project(-CW - 9, CL + 7, 0), bd1 = this._project(CW + 9, CL + 7, 0), bh = Math.max(12, 2.6 * bd0.s);
     g.fillStyle = V.board[0]; g.fillRect(bd0.x, bd0.y - bh, bd1.x - bd0.x, bh);
     g.fillStyle = V.board[1]; g.font = "800 " + Math.round(bh * 0.62) + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     var name = String(this.opts.appName || "KITCHEN RUSH").toUpperCase();
-    for (var bi = -1; bi <= 1; bi++) g.fillText(name, W / 2 + bi * (bd1.x - bd0.x) / 3, bd0.y - bh / 2);
-    // Court apron + playing surface
-    this._quad(g, -CW - 3, -CL - 4.5, CW + 3, CL + 4.5, COURT_COLORS.apron);
-    this._quad(g, -CW, -CL, CW, CL, COURT_COLORS.court);
-    this._quad(g, -CW, -KIT, CW, 0, COURT_COLORS.kitN);
-    this._quad(g, -CW, 0, CW, KIT, COURT_COLORS.kitF);
-    // Soft light falloff toward the far end
+    var reps = g.measureText(name).width * 3.3 < bd1.x - bd0.x ? 1 : 0;   // three names when they fit, one otherwise
+    for (var bi = -reps; bi <= reps; bi++) g.fillText(name, W / 2 + bi * (bd1.x - bd0.x) / 3, bd0.y - bh / 2);
+    if (V.lights) this._fairyLights(g, V, st0, st1, sh);
+    // Court apron + playing surface (each court has its own colors; the kitchen stays the warm zone)
+    if (C.rim) {
+      // A soft halo around the court at night.
+      g.save(); g.shadowColor = "rgba(" + C.rim + ",0.85)"; g.shadowBlur = Math.max(10, Math.min(W, H) * 0.05);
+      this._quad(g, -CW - 3, -CL - 4.5, CW + 3, CL + 4.5, C.apron); g.restore();
+    }
+    this._quad(g, -CW - 3, -CL - 4.5, CW + 3, CL + 4.5, C.apron);
+    this._quad(g, -CW, -CL, CW, CL, C.court);
+    this._quad(g, -CW, -KIT, CW, 0, C.kitN);
+    this._quad(g, -CW, 0, CW, KIT, C.kitF);
+    // Fine grain on the surface, so it reads as a real court and not a flat shape.
+    g.save(); this._quad(g, -CW - 3, -CL - 4.5, CW + 3, CL + 4.5, "rgba(0,0,0,0)"); g.clip();
+    for (i = 0; i < 260; i++) {
+      var gp = this._project(-CW - 3 + rnd() * (2 * CW + 6), -CL - 4.5 + rnd() * (2 * CL + 9), 0);
+      g.fillStyle = rnd() < 0.5 ? "rgba(255,255,255,0.06)" : "rgba(0,0,40,0.07)";
+      g.fillRect(gp.x, gp.y, Math.max(1, gp.s * 0.18), Math.max(1, gp.s * 0.12));
+    }
+    g.restore();
+    // Light falloff toward the far end, plus a pool of light on the near half.
     var a = this._project(0, -CL, 0), b = this._project(0, CL, 0);
     var sheen = g.createLinearGradient(0, b.y, 0, a.y);
     sheen.addColorStop(0, "rgba(10,20,60,0.22)"); sheen.addColorStop(0.5, "rgba(255,255,255,0)"); sheen.addColorStop(1, "rgba(255,255,255,0.10)");
     this._quad(g, -CW - 3, -CL - 4.5, CW + 3, CL + 4.5, sheen);
     // Lines
-    g.strokeStyle = COURT_COLORS.line; g.lineCap = "round";
+    g.strokeStyle = C.line; g.lineCap = "round";
     var L = 0.28;
     this._line(g, -CW, -CL, CW, -CL, L); this._line(g, -CW, CL, CW, CL, L);
     this._line(g, -CW, -CL, -CW, CL, L); this._line(g, CW, -CL, CW, CL, L);
     this._line(g, -CW, -KIT, CW, -KIT, L); this._line(g, -CW, KIT, CW, KIT, L);
     this._line(g, 0, -CL, 0, -KIT, L); this._line(g, 0, KIT, 0, CL, L);
+    // Night courts: small lights along the apron edges, visible even in portrait where the scenery is off screen.
+    if (C.rim) {
+      for (var ly = -CL - 4; ly <= CL + 4; ly += 2.6) [-1, 1].forEach(function (sd) {
+        var lp = self._project(sd * (CW + 2.6), ly, 0), lr = Math.max(1.2, lp.s * 0.13);
+        var lg = g.createRadialGradient(lp.x, lp.y, 0, lp.x, lp.y, lr * 5);
+        lg.addColorStop(0, "rgba(" + C.rim + ",0.55)"); lg.addColorStop(1, "rgba(" + C.rim + ",0)");
+        g.fillStyle = lg; g.beginPath(); g.arc(lp.x, lp.y, lr * 5, 0, 7); g.fill();
+        g.fillStyle = "#fffdf2"; g.beginPath(); g.arc(lp.x, lp.y, lr, 0, 7); g.fill();
+      });
+    }
     // Keep the kitchen zone readable through its court markings only; no large word on the surface.
+    // A light vignette pulls the eye to the court.
+    var vg = g.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.35, W / 2, H * 0.55, Math.max(W, H) * 0.75);
+    vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(5,8,30,0.28)");
+    g.fillStyle = vg; g.fillRect(0, 0, W, H);
     if (previewId) return c;
     this._bgVenue = id;
     this._bg = c;
+  };
+
+  // Ground texture beside the court: mown grass with flowers, sand with shells, deck planks, or glowing moss flowers.
+  Duel.prototype._floorTexture = function (g, V, rnd) {
+    var i, p, side, x, y;
+    var spot = function (lo) { side = rnd() < 0.5 ? -1 : 1; x = side * (CW + lo + rnd() * 26); y = -CL - 10 + rnd() * (2 * CL + 15); return x; };
+    if (V.floor === "sand") {
+      for (i = 0; i < 520; i++) { p = this._project(-60 + rnd() * 120, -CL - 12 + rnd() * (2 * CL + 19), 0); g.fillStyle = rnd() < 0.5 ? "rgba(255,248,225,0.55)" : "rgba(150,110,60,0.25)"; g.fillRect(p.x, p.y, Math.max(1, p.s * 0.14), Math.max(1, p.s * 0.1)); }
+      for (i = 0; i < 14; i++) { spot(5); p = this._project(x, y, 0); g.fillStyle = rnd() < 0.5 ? "#fff3e0" : "#ffc9b5"; g.beginPath(); g.ellipse(p.x, p.y, p.s * 0.5, p.s * 0.32, 0, 0, 7); g.fill(); }
+      return;
+    }
+    if (V.floor === "deck") {
+      g.strokeStyle = "rgba(0,0,0,0.25)"; g.lineWidth = 1;
+      for (i = -60; i <= 60; i += 3) { var d0 = this._project(i, -CL - 14, 0), d1 = this._project(i, CL + 8, 0); g.beginPath(); g.moveTo(d0.x, d0.y); g.lineTo(d1.x, d1.y); g.stroke(); }
+      // Planters with small lights at the court corners.
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (k) {
+        var q = this._project(k[0] * (CW + 6), k[1] * (CL + 1), 0), w = q.s * 2.4;
+        g.fillStyle = "#3b2a4f"; g.fillRect(q.x - w / 2, q.y - w * 0.45, w, w * 0.45);
+        g.fillStyle = "#2f8a5f"; g.beginPath(); g.arc(q.x, q.y - w * 0.5, w * 0.45, Math.PI, 0); g.fill();
+      }, this);
+      return;
+    }
+    var blooms = V.bloom || ["#ffffff"], glowing = V.floor === "moss";
+    if (V.floor === "grass") {
+      for (i = 0; i < 380; i++) { p = this._project(-70 + rnd() * 140, -CL - 12 + rnd() * (2 * CL + 19), 0); g.fillStyle = rnd() < 0.5 ? "rgba(255,255,255,0.07)" : "rgba(0,60,20,0.12)"; g.fillRect(p.x, p.y, Math.max(1, p.s * 0.1), Math.max(1.5, p.s * 0.28)); }
+    } else {
+      for (i = 0; i < 300; i++) { p = this._project(-70 + rnd() * 140, -CL - 12 + rnd() * (2 * CL + 19), 0); g.fillStyle = rnd() < 0.5 ? "rgba(120,255,214,0.06)" : "rgba(0,0,0,0.15)"; g.fillRect(p.x, p.y, Math.max(1, p.s * 0.14), Math.max(1, p.s * 0.14)); }
+    }
+    // Little flowers in clusters beside the court (they glow in the enchanted garden).
+    for (i = 0; i < 22; i++) {
+      spot(4.5);
+      for (var f = 0; f < 4; f++) {
+        p = this._project(x + (rnd() - 0.5) * 2.4, y + (rnd() - 0.5) * 2.4, 0);
+        var fr = Math.max(1.4, p.s * 0.22), col = blooms[Math.floor(rnd() * blooms.length)];
+        if (glowing) {
+          var hg = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, fr * 4);
+          hg.addColorStop(0, col); hg.addColorStop(1, "rgba(0,0,0,0)");
+          g.globalAlpha = 0.45; g.fillStyle = hg; g.beginPath(); g.arc(p.x, p.y, fr * 4, 0, 7); g.fill(); g.globalAlpha = 1;
+        }
+        g.fillStyle = col; g.beginPath(); g.arc(p.x, p.y, fr, 0, 7); g.fill();
+      }
+    }
+  };
+
+  // A garland of warm bulbs draped along the top of the grandstand.
+  Duel.prototype._fairyLights = function (g, V, st0, st1, sh) {
+    var spans = 4, w = (st1.x - st0.x) / spans, bh = sh / 3, sag = Math.max(4, sh * 0.16), top = st0.y - sh - sag * 0.6, n = 9;
+    g.strokeStyle = "rgba(20,20,30,0.55)"; g.lineWidth = 1;
+    for (var s = 0; s < spans; s++) {
+      var x0 = st0.x + s * w;
+      g.beginPath(); g.moveTo(x0, top); g.quadraticCurveTo(x0 + w / 2, top + sag * 2, x0 + w, top); g.stroke();
+      for (var i = 1; i < n; i++) {
+        var t = i / n, x = x0 + w * t, y = top + sag * 2 * 2 * t * (1 - t), r = Math.max(1.3, bh * 0.12);
+        var hg = g.createRadialGradient(x, y, 0, x, y, r * 5);
+        hg.addColorStop(0, V.lights); hg.addColorStop(1, "rgba(255,220,150,0)");
+        g.globalAlpha = 0.55; g.fillStyle = hg; g.beginPath(); g.arc(x, y, r * 5, 0, 7); g.fill();
+        g.globalAlpha = 1; g.fillStyle = "#fffbe8"; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+      }
+    }
+  };
+
+  // The only moving part of the scenery: a few fireflies beside the court in the enchanted garden.
+  // They live in world space outside the sidelines and are mint, so they never look like the yellow ball.
+  Duel.prototype._drawAmbient = function (g, previewId) {
+    var V = VENUES[previewId || this._venueId()];
+    if (!V || !V.fireflies) return;
+    var t = reducedMotion() ? 0 : (this.now || 0);
+    for (var i = 0; i < 16; i++) {
+      var ph = i * 1.7, side = i % 2 ? 1 : -1;
+      var wx = side * (CW + 4.5 + ((i * 0.37) % 1) * 9 + Math.sin(t * 0.5 + ph) * 1.2);
+      var wy = -CL + ((i * 0.293 + 0.07) % 1) * (2 * CL + 6) + Math.cos(t * 0.4 + ph) * 1.5;
+      var p = this._project(wx, wy, 1.5 + ((i * 0.61) % 1) * 3 + Math.sin(t * 0.9 + ph) * 0.4);
+      if (p.x < -10 || p.x > this.W + 10) continue;
+      var a = 0.3 + 0.7 * Math.max(0, Math.sin(t * 1.3 + ph * 2)), r = Math.max(1.4, p.s * 0.16);
+      var hg = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 6);
+      hg.addColorStop(0, "rgba(150,255,220," + (0.5 * a).toFixed(2) + ")"); hg.addColorStop(1, "rgba(150,255,220,0)");
+      g.fillStyle = hg; g.beginPath(); g.arc(p.x, p.y, r * 6, 0, 7); g.fill();
+      g.fillStyle = "rgba(225,255,245," + a.toFixed(2) + ")"; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill();
+    }
   };
 
   Duel.prototype._drawNet = function (g) {
@@ -2098,23 +2601,91 @@
     var p = this._project(a.x, a.y, 0), sc = p.s * (this.H / this.W > 1.25 ? 0.142 : 0.112) * (a.skill && a.skill.boss ? 1.3 : 1), sp = Math.hypot(a.vx, a.vy), b = this.ball;
     var state = this.now < a.swingAnim ? "swingForehand" : (sp > 1.5 ? (Math.abs(a.vx) > Math.abs(a.vy) ? (a.vx < 0 ? "runLeft" : "runRight") : "running") : "idle");
     if (this.now >= a.swingAnim && b) a.side = b.x >= a.x ? 1 : -1;
+    // Body language: celebrate or slump after a point, crouch ready while the ball is coming.
+    var since = this.now - this.phaseAt;
+    if (this.phase === "point" && this._pointTeam != null && since > 0.2 && since < 1.3 && this.now >= a.swingAnim && sp < 1.5) state = a.team === this._pointTeam ? "cheer" : "slump";
+    else if (state === "idle" && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam !== a.team) state = "ready";
     if (a.skill && a.skill.boss) {
       var rg = !!this._rage, pu = Math.sin(this.now * (rg ? 12 : 4));
       this._ring(g, a.x, a.y, 3.2 + pu * 0.18, 0, Math.PI * 2, true);
       g.save(); g.fillStyle = "rgba(255,59,59," + (rg ? 0.3 : 0.18) + ")"; g.fill(); g.strokeStyle = "rgba(255,90,90,0.95)"; g.lineWidth = 3; g.stroke(); g.restore();
       if (rg && this.fx && !this.fx.reduced && Math.random() < 0.5) { var bp = this._project(a.x, a.y, 4); this.fx.burst(bp.x + (Math.random() - 0.5) * 20, bp.y, ["#ff3b3b", "#ffd60a"], 1, { speed: 50, up: 120, life: 520, gravity: -60, size: 2.6 }); }
     }
+    // The special shot lights its hitter up for as long as the ball is on its way.
+    var aura = a.human && ((this._cine && (this.realNow || 0) - this._cine.t < 0.9) || (b && b.special && b.lastHitTeam === a.team && b.live && !b.dead)) ? POWER_RGB[this._player().sup] || "" : "";
     if (window.KR_CHARACTERS) {
       window.KR_CHARACTERS.draw(g, { x: p.x, y: p.y - 22 * sc, scale: sc, now: this.now * 1000, swingT: 1 - (a.swingAnim - this.now) / 0.3,
         state: state, side: a.side, facing: a.team === 0 ? "back" : "front", role: a.team === 0 ? "player" : "opponent", palette: a.pal,
-        lookX: b ? clamp((b.x - a.x) / 8, -1, 1) : 0 });
+        lookX: b ? clamp((b.x - a.x) / 8, -1, 1) : 0, aura: aura, still: !!(this.fx && this.fx.reduced) });
     } else { g.fillStyle = a.pal.jerseyB; g.beginPath(); g.arc(p.x, p.y - 30 * sc, 14 * sc, 0, 7); g.fill(); }
     if (a.human) {
       var bob = Math.sin(this.now * 5) * 2;
       g.fillStyle = "#ffd60a"; g.strokeStyle = "#0b1026"; g.lineWidth = 1.5;
       var ty = p.y - 64 * sc + bob;
       g.beginPath(); g.moveTo(p.x, ty + 9); g.lineTo(p.x - 7, ty); g.lineTo(p.x + 7, ty); g.closePath(); g.fill(); g.stroke();
+      this._drawSpecialPips(g, p.x, ty - 9);
     }
+  };
+
+  // Three small dots over your player: how close the special move is. They glow when it is ready.
+  Duel.prototype._drawSpecialPips = function (g, x, y) {
+    if (!this._specialKind() || this.phase === "menu") return;
+    var rgb = POWER_RGB[this._player().sup] || "255,214,10", n = this.special || 0, ready = n >= SPECIAL_NEED, calm = !this.fx || this.fx.reduced;
+    var pop = this._specialPipAt != null ? clamp((this.now - this._specialPipAt) / 0.25, 0, 1) : 1;
+    g.save();
+    for (var i = 0; i < SPECIAL_NEED; i++) {
+      var cx = x + (i - 1) * 10, on = i < n, r = 3.4;
+      if (on && i === n - 1 && !calm) r *= 1 + (1 - pop) * 0.9;
+      if (ready && !calm) {
+        var gl = 0.45 + Math.sin(this.now * 7) * 0.25;
+        g.fillStyle = "rgba(" + rgb + "," + gl.toFixed(2) + ")"; g.beginPath(); g.arc(cx, y, r * 2.2, 0, 7); g.fill();
+      }
+      g.beginPath(); g.arc(cx, y, r, 0, 7);
+      g.fillStyle = on ? "rgb(" + rgb + ")" : "rgba(11,16,38,0.55)"; g.fill();
+      g.lineWidth = 1.3; g.strokeStyle = on ? "#ffffff" : "rgba(255,255,255,0.7)"; g.stroke();
+    }
+    g.restore();
+  };
+
+  // Special cut-in: a slanted band in the character's colour with their portrait and the move's name.
+  // It slides in, holds, and slides out the way it was going; under reduced motion it only fades.
+  Duel.prototype._drawCine = function (g) {
+    var c = this._cine; if (!c) return;
+    var age = (this.realNow || 0) - c.t, D = 1.15;
+    if (age > D) { this._cine = null; return; }
+    if (age < 0) return;
+    var W = this.W, H = this.H, calm = !this.fx || this.fx.reduced, off = 0, alpha = 1;
+    if (calm) alpha = age < 0.15 ? age / 0.15 : age > D - 0.3 ? Math.max(0, (D - age) / 0.3) : 1;
+    else if (age < 0.22) { var qi = age / 0.22; off = -W * Math.pow(1 - qi, 3); }
+    else if (age > 0.86) { var qo = (age - 0.86) / (D - 0.86); off = W * qo * qo; alpha = 1 - qo * 0.6; }
+    var bh = clamp(H * 0.13, 62, 104), y = H * 0.27, s = W * 0.04, rgb = c.rgb;
+    g.save(); g.globalAlpha = alpha; g.translate(off, 0);
+    g.beginPath(); g.moveTo(-12, y + s); g.lineTo(W + 12, y - s); g.lineTo(W + 12, y - s + bh); g.lineTo(-12, y + s + bh); g.closePath();
+    var gr = g.createLinearGradient(0, 0, W, 0);
+    gr.addColorStop(0, "rgba(" + rgb + ",0.96)"); gr.addColorStop(1, "rgba(" + rgb + ",0.72)");
+    g.fillStyle = gr; g.fill();
+    g.lineWidth = 2; g.strokeStyle = "rgba(255,255,255,0.85)"; g.stroke();
+    g.save(); g.clip();
+    g.fillStyle = "rgba(11,16,38,0.22)"; g.fillRect(-12, y - s, W + 24, bh * 0.18 + s * 2);
+    if (!calm) {
+      g.strokeStyle = "rgba(255,255,255,0.45)"; g.lineWidth = 2;
+      for (var i = 0; i < 7; i++) {
+        var lx = ((i * 0.17 + age * 2.4) % 1.2) * W - W * 0.1, ly = y + bh * (0.15 + (i % 4) * 0.22);
+        g.beginPath(); g.moveTo(lx, ly); g.lineTo(lx + W * 0.12, ly - s * 0.24); g.stroke();
+      }
+    }
+    var P = this._player(), px = Math.min(W * 0.18, 120), sc = bh / 52;
+    if (window.KR_CHARACTERS && this.human) window.KR_CHARACTERS.draw(g, { x: px, y: y + bh * 0.48, scale: sc, now: (this.realNow || 0) * 1000, state: "cheer", side: 1, facing: "front", role: "player", palette: this.human.pal, aura: rgb, still: calm });
+    g.restore();
+    var tx = px + bh * 0.75, big = Math.round(clamp(bh * 0.36, 22, 38)), small = Math.round(clamp(bh * 0.18, 11, 16));
+    g.textAlign = "left"; g.textBaseline = "middle"; g.lineJoin = "round";
+    g.font = "700 " + small + "px system-ui, -apple-system, 'Segoe UI', sans-serif";
+    g.fillStyle = "#ffffff"; g.fillText(this._pname(P).toUpperCase(), tx, y + bh * 0.3);
+    g.font = "italic 900 " + big + "px system-ui, -apple-system, 'Segoe UI', sans-serif";
+    g.lineWidth = Math.max(3, big * 0.16); g.strokeStyle = "rgba(11,16,38,0.75)";
+    var name = this._specialName(c.kind);
+    g.strokeText(name, tx, y + bh * 0.62); g.fillStyle = "#ffffff"; g.fillText(name, tx, y + bh * 0.62);
+    g.restore();
   };
 
   Duel.prototype._drawBall = function (g) {
@@ -2123,12 +2694,26 @@
     g.fillStyle = "rgba(0,0,30," + clamp(0.42 - b.z * 0.02, 0.12, 0.42).toFixed(2) + ")";
     g.beginPath(); g.ellipse(gp.x, gp.y, r * 1.15, r * 0.48, 0, 0, 7); g.fill();
     var boosted = this._pw("any") && b.lastHitTeam === 0 && b.live && !b.dead, prgb = boosted ? POWER_RGB[this.power.key] : "";
-    if (this.fx && b.live && !b.dead) { this.fx.trailPush(b.id, p.x, p.y, r, boosted ? "rgb(" + prgb + ")" : "#f4ff8a"); this.fx.drawTrail(g, 0); }
+    // A special shot gets its own trail and glow; a curved ball gets a lavender trail so the curve reads.
+    var sk = b.special && b.live && !b.dead ? b.special : "", calm = !this.fx || this.fx.reduced;
+    if (sk) { boosted = true; prgb = (b.lastHitTeam === 0 && POWER_RGB[this._player().sup]) || "255,214,10"; }
+    var tcol = sk === "rainbow" && !calm ? "hsl(" + Math.round((this.now * 520) % 360) + ",100%,66%)" : boosted ? "rgb(" + prgb + ")" : (b.spin && !b.bounces) ? "#cbb8ff" : "#f4ff8a";
+    if (this.fx && b.live && !b.dead) { this.fx.trailPush(b.id, p.x, p.y, sk ? r * 1.35 : r, tcol); this.fx.drawTrail(g, 0); }
+    if (sk === "laser" && !b.bounces && b.from) {
+      var fp = this._project(b.from.x, b.from.y, b.from.z);
+      g.save(); g.globalAlpha = 0.55; g.strokeStyle = "rgb(" + prgb + ")"; g.lineWidth = Math.max(2, r * 0.45); g.lineCap = "round";
+      g.beginPath(); g.moveTo(fp.x, fp.y); g.lineTo(p.x, p.y); g.stroke(); g.restore();
+    }
+    if (sk && !calm && Math.random() < 0.5) {
+      var cols = { meteor: ["#ff7a2e", "#ffd60a"], feather: ["#ffffff", "rgb(" + prgb + ")"], bolt: ["#ffffff", "#9af0c4"] }[sk] || ["rgb(" + prgb + ")", "#ffffff"];
+      this.fx.burst(p.x, p.y, cols, 1, { speed: sk === "feather" ? 30 : 90, up: sk === "meteor" ? 60 : 20, life: 420, gravity: sk === "feather" ? -40 : 60, size: 2.4 });
+    }
     if (boosted) {
+      var gr2 = sk ? 3.8 : 2.8;
       g.save(); g.globalCompositeOperation = "lighter";
-      var gl = g.createRadialGradient(p.x, p.y, r * 0.4, p.x, p.y, r * 2.8);
+      var gl = g.createRadialGradient(p.x, p.y, r * 0.4, p.x, p.y, r * gr2);
       gl.addColorStop(0, "rgba(" + prgb + ",0.6)"); gl.addColorStop(1, "rgba(" + prgb + ",0)");
-      g.fillStyle = gl; g.beginPath(); g.arc(p.x, p.y, r * 2.8, 0, 7); g.fill(); g.restore();
+      g.fillStyle = gl; g.beginPath(); g.arc(p.x, p.y, r * gr2, 0, 7); g.fill(); g.restore();
     }
     var pulse = this._hitPulse;
     if (pulse) {
@@ -2144,6 +2729,40 @@
     g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill();
     g.strokeStyle = "#0b1026"; g.lineWidth = 1.4; g.stroke();
     this._ballScreen = p;
+  };
+
+  // Wind level: light streaks blowing across, and a small label with the direction (static label only under reduced motion).
+  Duel.prototype._drawWind = function (g) {
+    var w = this._wind; if (!w || this.phase === "menu") return;
+    var W = this.W, H = this.H, dir = w > 0 ? 1 : -1, k = Math.abs(w) / WIND_ACC, calm = !this.fx || this.fx.reduced;
+    g.save();
+    if (!calm) {
+      g.strokeStyle = "rgba(255,255,255," + (0.12 + 0.12 * k).toFixed(2) + ")"; g.lineWidth = 1.6; g.lineCap = "round";
+      for (var i = 0; i < 9; i++) {
+        var x = ((i * 0.37 + this.now * (0.16 + (i % 3) * 0.06) * (0.6 + k)) % 1.3) - 0.15;
+        if (dir < 0) x = 1 - x;
+        var y = H * (0.2 + ((i * 0.083) % 0.55)), len = W * (0.05 + 0.03 * (i % 2));
+        g.beginPath(); g.moveTo(x * W, y); g.lineTo(x * W - dir * len, y); g.stroke();
+      }
+    }
+    var size = Math.round(clamp(W * 0.032, 12, 16));
+    g.font = "800 " + size + "px system-ui, -apple-system, 'Segoe UI', sans-serif"; g.textBaseline = "middle"; g.textAlign = dir > 0 ? "left" : "right";
+    var label = String(this.t.windLabel || "WIND") + (dir > 0 ? " \u2192" : ""), lx = dir > 0 ? 14 : W - 14, ly = H * 0.078;
+    if (dir < 0) label = "\u2190 " + String(this.t.windLabel || "WIND");
+    g.lineWidth = 3; g.strokeStyle = "rgba(4,8,20,0.7)"; g.lineJoin = "round"; g.strokeText(label, lx, ly);
+    g.fillStyle = "#cfefff"; g.fillText(label, lx, ly);
+    g.restore();
+  };
+
+  // A faint ring where the placement help is taking you, so the movement never looks like the game playing by itself.
+  Duel.prototype._drawAssist = function (g) {
+    var a = this._aGoal, h = this.human;
+    if (!a || a.home || !h || Math.hypot(a.x - h.x, a.y - h.y) < 0.6) return;
+    var p = this._project(a.x, a.y, 0);
+    g.save(); g.translate(p.x, p.y); g.scale(1, 0.5);
+    g.strokeStyle = "rgba(255,255,255,0.55)"; g.lineWidth = 2; g.setLineDash([4, 5]);
+    g.beginPath(); g.arc(0, 0, 1.1 * p.s, 0, 7); g.stroke(); g.setLineDash([]);
+    g.restore();
   };
 
   Duel.prototype._drawAim = function (g) {
@@ -2171,6 +2790,16 @@
     g.strokeStyle = "rgba(255,255,255,0.95)"; g.lineWidth = 2.5; g.setLineDash([6, 5]);
     g.beginPath(); g.arc(0, 0, r * pulse, 0, 7); g.stroke(); g.setLineDash([]);
     g.fillStyle = "rgba(255,214,10,0.9)"; g.beginPath(); g.arc(0, 0, r * 0.28, 0, 7); g.fill();
+    g.restore();
+    // Curve preview while time is slowed: the path the curved ball will take (it bows the way the finger did).
+    var cs = this.swipe ? this._swipeSpin() : ((this.keys.cr ? 0.8 : 0) - (this.keys.cl ? 0.8 : 0));
+    if (cs && !this.drill) {
+      var sx0 = serving ? b.x : h.x, sy0 = serving ? b.y : h.y, mxw = (sx0 + sh.tx) / 2, myw = (sy0 + sh.ty) / 2;
+      var p0 = this._project(sx0, sy0, 0), pc = this._project(mxw - cs * SPIN_ACC / 4, myw, 0);
+      g.save(); g.strokeStyle = "rgba(203,184,255,0.9)"; g.lineWidth = 2.5; g.setLineDash([5, 6]); g.lineCap = "round";
+      g.beginPath(); g.moveTo(p0.x, p0.y); g.quadraticCurveTo(pc.x, pc.y, p.x, p.y); g.stroke(); g.setLineDash([]); g.restore();
+    }
+    g.save(); g.translate(p.x, p.y); g.scale(1, 0.55);
     if (this._pw("precision")) {
       g.strokeStyle = "rgba(255,214,10,0.95)"; g.lineWidth = 2; g.setLineDash([]);
       g.beginPath(); g.moveTo(-r * 1.6, 0); g.lineTo(r * 1.6, 0); g.moveTo(0, -r * 1.6); g.lineTo(0, r * 1.6); g.stroke();
@@ -2243,6 +2872,20 @@
     if (g.roundRect) g.roundRect(p.x - w / 2, p.y - h / 2, w, h, h / 2); else g.rect(p.x - w / 2, p.y - h / 2, w, h);
     g.fillStyle = gr; g.fill(); g.lineWidth = 2; g.strokeStyle = "#ffffff"; g.stroke();
     g.translate(p.x, p.y); capIcon(g, c.kind, h * 0.32);
+    g.restore();
+  };
+
+  // "CLEAN!" above a well placed hit: rises and fades in half a second (a short fixed label with reduced motion).
+  Duel.prototype._drawClean = function (g) {
+    var c = this._clean; if (!c) return;
+    var age = this.now - c.t; if (age > 0.6) { this._clean = null; return; }
+    var size = Math.round(Math.min(this.W, this.H) * 0.05), x = c.still ? this.W / 2 : c.x, y = c.still ? this.H * 0.14 : c.y - size * (1.2 + age * 2.2);
+    g.save(); g.globalAlpha = c.still ? 1 : clamp(1.4 - age * 2.2, 0, 1);
+    g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+    g.font = "italic 900 " + size + "px system-ui, -apple-system, 'Segoe UI', sans-serif";
+    g.lineWidth = Math.max(3, size * 0.22); g.strokeStyle = "rgba(4,8,20,0.8)";
+    var label = String(this.t.cleanHit || "CLEAN!");
+    g.strokeText(label, x, y); g.fillStyle = "#ffd60a"; g.fillText(label, x, y);
     g.restore();
   };
 
@@ -2332,8 +2975,8 @@
   };
 
   // ───────────────────────── Focus time (slow motion at contact) ─────────────────────────
-  Duel.prototype._slowScale = function () { var v = clamp(0.16 + ((this.daily || this.drill) ? 0 : this.stage) * 0.035, 0.16, 0.4); return this._pw("touch") ? v * 0.7 : v; };
-  Duel.prototype._slowBudget = function () { return clamp(1.1 - ((this.daily || this.drill) ? 0 : this.stage) * 0.1, 0.5, 1.1) * (this._pw("touch") ? 1.8 : 1) * this._pstat("focus") * (this.daily ? 1 : DIFFICULTIES[this.drill ? DRILLS[this.drill.id].difficulty : this.save.difficulty].focus) * ((!this.daily && !this.drill && !this.save.coached && this.stage === 0) ? 1.6 : 1); };   // real seconds per ball
+  Duel.prototype._slowScale = function () { var v = clamp(0.16 + ((this.daily || this.drill) ? 0 : this._lv()) * 0.035, 0.16, 0.4); return this._pw("touch") ? v * 0.7 : v; };
+  Duel.prototype._slowBudget = function () { return clamp(1.1 - ((this.daily || this.drill) ? 0 : this._lv()) * 0.1, 0.5, 1.1) * (this._pw("touch") ? 1.8 : 1) * this._pstat("focus") * (this.daily ? 1 : DIFFICULTIES[this.drill ? DRILLS[this.drill.id].difficulty : this.save.difficulty].focus) * ((!this.daily && !this.drill && !this.save.coached && this._lv() === 0) ? 1.6 : 1); };   // real seconds per ball
 
   Duel.prototype._wantSlow = function (realDt) {
     var b = this.ball, h = this.human;
@@ -2381,8 +3024,12 @@
       g.fillStyle = "rgba(255,255,255,0.75)"; g.beginPath(); g.arc(this.joy.ox + dx, this.joy.oy + dy, 20, 0, 7); g.fill();
     }
     if (this.swipe) {
-      g.strokeStyle = "rgba(255,214,10,0.9)"; g.lineWidth = 5; g.lineCap = "round";
-      g.beginPath(); g.moveTo(this.swipe.ox, this.swipe.oy); g.lineTo(this.swipe.x, this.swipe.y); g.stroke();
+      // The stroke follows the finger; it turns lavender as soon as the bend is enough to curve the ball.
+      var sw = this.swipe, curved = this._swipeSpin() !== 0, pts = sw.pts || [];
+      g.strokeStyle = curved ? "rgba(203,184,255,0.95)" : "rgba(255,214,10,0.9)"; g.lineWidth = 5; g.lineCap = "round"; g.lineJoin = "round";
+      g.beginPath(); g.moveTo(sw.ox, sw.oy);
+      for (var i = 1; i < pts.length; i++) g.lineTo(pts[i].x, pts[i].y);
+      g.lineTo(sw.x, sw.y); g.stroke();
     }
     if (!this.joy && !this.swipe && (this.phase === "serve" || (this.phase === "rally" && this.timeScale < 0.7))) {
       g.font = "700 13px system-ui, sans-serif"; g.textAlign = "center"; g.fillStyle = "rgba(255,255,255,0.85)";
@@ -2393,11 +3040,16 @@
 
   Duel.prototype._frame = function (ts) {
     if (!this.root) return;
+    // Behind a menu the court is only a blurred backdrop: redraw it about 8 times a second instead of 60 to save battery.
+    if (this.phase === "menu" && this.lastTs && ts - this.lastTs < 120 && this.panelEl.classList.contains("kr-duel-panel--on")) return;
     var dt = this.lastTs ? clamp((ts - this.lastTs) / 1000, 0, 0.05) : 0.016;
     this.lastTs = ts;
+    // While paused, game time stands still (point delays, power timers and shakes wait too).
+    if (this.paused) dt = 0;
     var frozen = this.freezeUntil && this.now < this.freezeUntil;
     // Focus time: the world slows while the ball is in reach so the shot can be chosen.
     var want = this._wantSlow(dt) ? this._slowScale() : 1;
+    if (this._cineSlowUntil && (this.realNow || 0) < this._cineSlowUntil && !this.paused) want = Math.min(want, 0.3);
     this.timeScale += (want - this.timeScale) * Math.min(1, dt * 16);
     var rdt = dt;
     dt *= this.timeScale;
@@ -2412,8 +3064,11 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(this._bg, 0, 0);
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this._drawAmbient(g);
+    this._drawWind(g);
     g.save();
-    if (this.shakeUntil > this.now) g.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7);
+    // Screen shake is skipped when the system asks for reduced motion (the rest of the game already respects it).
+    if (this.shakeUntil > this.now && !reducedMotion()) g.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 7);
     var z = this.fx ? this.fx.getZoom(this.now * 1000) : 1;
     if (z !== 1) { g.translate(W / 2, H * 0.55); g.scale(z, z); g.translate(-W / 2, -H * 0.55); }
 
@@ -2421,6 +3076,7 @@
       this._drawDrillTarget(g);
       this._drawDrillBounce(g);
     }
+    this._drawAssist(g);
     this._drawAim(g);
     this._drawPowerFx(g);
     this._drawCapsule(g);
@@ -2437,8 +3093,10 @@
     g.restore();
     this._drawPowerTint(g);
     this._drawRally(g);
+    this._drawClean(g);
     this._drawFocus(g);
     this._drawTouchHints(g);
+    this._drawCine(g);
   };
 
   window.KR_DUEL = {

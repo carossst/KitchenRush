@@ -93,7 +93,20 @@
   // ============================================
   // Global error handlers
   // ============================================
+  // Errors thrown by browser extensions or other sites' scripts arrive here too (often as "Script error.").
+  // They are not the game's: log them, but do not replace the game with the fatal screen.
+  function isForeignError(event) {
+    const file = String(event?.filename || "");
+    if (!file) return !event?.error && /^script error\.?$/i.test(String(event?.message || "").trim());
+    try { return new URL(file, location.href).origin !== location.origin; } catch (_) { return false; }
+  }
+
   window.addEventListener("error", (event) => {
+    // Resource load errors (img, script) do not bubble to window; this only sees runtime errors.
+    if (isForeignError(event)) {
+      Logger.warn("Ignored error from another origin:", event.message || "", event.filename || "");
+      return;
+    }
     Logger.error("Global error:", event.error || event);
     const isDev = window.KR_CONFIG?.debug?.enabled;
     const w = window.KR_WORDING?.system;
@@ -157,6 +170,24 @@
         .then((registration) => {
           Logger.log("Service Worker registered:", registration.scope);
 
+          // Applying an update is the player's choice (the "Reload" button on the update notice):
+          // the waiting worker takes over, then the page reloads once. Never automatic, so a match is never cut.
+          window.KR_SW_APPLY_UPDATE = () => {
+            const waiting = registration.waiting;
+            if (waiting && navigator.serviceWorker.controller) {
+              window.__KR_SW_APPLY__ = true;
+              waiting.postMessage({ type: "SKIP_WAITING" });
+            } else {
+              window.location.reload();
+            }
+          };
+
+          // An update downloaded during an earlier visit is still waiting: offer it now.
+          if (registration.waiting && navigator.serviceWorker.controller && cfg?.serviceWorker?.showUpdateNotifications) {
+            const msg = String(window.KR_WORDING?.system?.updateAvailable || "").trim();
+            if (msg) showUpdateToast(msg);
+          }
+
           if (cfg.serviceWorker.autoUpdate) {
             if (swUpdateIntervalId) clearInterval(swUpdateIntervalId);
             swUpdateIntervalId = setInterval(() => {
@@ -179,6 +210,8 @@
           }
 
           navigator.serviceWorker.addEventListener("controllerchange", () => {
+            // The first install also fires this (clients.claim): reload only when the player asked for the update.
+            if (!window.__KR_SW_APPLY__) return;
             if (window.__KR_SW_RELOADED__) return;
             window.__KR_SW_RELOADED__ = true;
             window.location.reload();

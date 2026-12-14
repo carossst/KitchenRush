@@ -705,3 +705,56 @@ power shop, difficulty levels and selection screens (those stay as they were). W
 - **Feel**: announcer through the browser's speech voice (`_announce`, only with sound on): "Play!", "Final boss!", the result title. Victory pose on the result portrait (`_animatePose`, off with reduced motion).
 - Save fields added (sanitised): `official`, `endings`, `mastery`, `streak`, `missions`. Tests: 9 new rule tests (65); the smoke test allows 4 minutes per match.
 - To measure: match length under the new formats (`sec` in the exported playtest log) before tuning `_fmt`.
+
+## Audit 2026-12-14 (version 23)
+
+The 2026-11-25 merge of the local `kr` commit (built on the closed rally branch) kept the rally versions of several Duel files.
+Restored from `main` as it was on 2026-11-19 (`2b3782a`): `sw.js`, `manifest.json` (then `manifest.fr.json` regenerated), `privacy.html`,
+`terms.html`, `README.md`, `package.json` scripts (`test:browser` runs `duel-rules.mjs` again in CI). `game.js` keeps the rally edits
+(hit-range depth fix, no volley while standing in the Kitchen in Classic): they change Classic, decide whether to keep them.
+Bugs fixed: tapping a toast threw a ReferenceError and the global handler replaced the game with the error screen; the update notice's
+buttons had no handler (it is outside `#app`); a new service worker reloaded open pages by itself (now the player taps "Reload");
+errors from other origins (extensions) no longer trigger the error screen; screen shake respects reduced motion; `.kr-screen` uses `100dvh`;
+unused Stripe preconnects removed. New contract checks at the end of `tests/pages.test.mjs`.
+The rally leftovers (`rally-*.js`, `rally.css`, `players.js`, `server/`, `manifest-us.json`, `reports/`, `.env.example`, `simulate.js`
+and the rally tests) were removed in version 24 on the owner's word; `improve/pickleball-rally` keeps them for reference.
+
+## Pause, debug, cleanup (version 24)
+
+- **Pause**: leaving the app during a match (`visibilitychange` with `document.hidden`) pauses it (`_pause`, `_unpause`, `_inMatch`).
+  The exit button and Escape pause first and ask ("Resume" / "Quit match"); a second tap on the exit button or "Quit match" leaves.
+  While paused, game time stands still (`dt = 0` in `_frame`). The rule tests also set `paused = true`, which is why time must not move.
+  Copy: `pauseTitle`, `pauseText`, `pauseTextDrill`, `pauseResume`, `pauseQuit` (EN + `duelFr`).
+- **Battery**: behind a menu panel the court is redrawn about 8 times a second instead of 60.
+- **Debug** (`config.js`): on only on localhost; the live GitHub Pages site shows the plain error message, never raw error text.
+- **Address**: `kitchenrush.app` is not the owner's domain (her answer, 2026-12-14). Canonical, hreflang, `og:url`, `twitter:url`
+  (`index.html`, `tools/make-fr.mjs`, then `fr.html`), `identity.appUrl` and the share card tagline now use `https://carossst.github.io/KitchenRush/`.
+  The poster QR codes already did. Still open: the "Contact us" links in `privacy.html`, `terms.html` and `success.html` build an address
+  at `kitchenrush.app`, which does not reach the owner; she has to choose the contact address.
+- **Cleanup**: unused variables removed in `duel.js`, `game.js`, `ui.js` (config values are still validated). `ui-screens.js` still builds
+  `nextPowerHtml` and `weeklyPowerHtml` without showing them: show them or remove them, a product choice.
+
+## Beauty pass: courts and court picker (version 25)
+- Four courts now: park, beach, rooftop and a new night "garden" (unlocks at opponent 6, stage 5). AUTO follows the ladder: park, park, beach, rooftop, park, garden, garden.
+- Each venue carries its own court palette (`court: {apron, court, kitN, kitF, line, rim}`), a floor texture (grass, sand, deck, moss) and optional night touches: stars, aurora, moon, fairy lights on the grandstand, lights along the apron (rim courts), and fireflies outside the sidelines (garden only, static under reduced motion).
+- Everything is painted once into the cached background; only the fireflies are drawn per frame (16 small dots). The menu frame stays throttled.
+- Court picker: 2x2 grid, preview drawn by the match painter with a landscape camera (`_paintCourtPreview`, cached per court and size), a glow ring in the court's own colour on the selected tile, a lock badge on locked courts, and a short mood line (`venueMoods` in EN and FR).
+- Panels that open get a short entrance (opacity and scale, 280 ms) through `_panelOn()`; re-rendering inside an open panel does not replay it. Buttons, tiles and chips scale to 0.97 on press. Reduced motion, reduced transparency and higher contrast each have their own fallback.
+- Not checked on a real phone yet: picker layout on a small screen, glow and blur cost on older Android phones, and the garden's readability in bright daylight.
+
+## Characters and feel (version 26)
+- characters.js has three new states: `ready` (knees bent, paddle up while the ball comes to you), `cheer` (hop with both arms up) and `slump` (head down, paddle low). Front view adds brows that carry the mood, eye highlights, light cheeks and a blink on each character's own clock.
+- Each playable character has its own paddle and headband colour, and a body build that matches the skill: Sprint is slimmer, Reach taller, Power broader (`pal.build`). Mastery still turns the headband gold.
+- In a match, the side that wins a point cheers and the other slumps for about a second; whoever the ball is heading to waits in the ready pose. The result screen shows the cheer (win, animated) or the slump (loss).
+- Clean hit: a return made close to the ball (badness < 0.2, from the 3rd shot) shows "CLEAN!" / "NICKEL !" with a gold ring; reduced motion gets a fixed label. Every hit by the player now sends a very short vibration (`haptic.hitPattern`, Android only).
+- README starts with the to-do before going live: planned name Dink Duel (domains to check), contact address to choose.
+
+## Levels, specials, placement help, spin (version 27)
+- Levels: the ladder of 7 opponents is now World 1. Beating the boss opens World 2, then 3, and so on (`stage` counts levels; opponent = level mod 7, world = floor(level / 7) + 1). Each new world makes the same opponents faster, steadier and quicker to react, with a bit more pace. From World 2, every non-boss level has one twist, alternating between wind (sideways drift, shown with streaks and a "WIND" label) and a fast ball (x1.12). World 1 and every boss have no twist.
+- Stars: 1 for a win, 2 for a win by 3 or more, 3 when the opponent scores 35% of the target or less. Best per level is kept in `save.stars`; each new star pays 5 coins.
+- Levels tab (5th tab): a 7-node map per world with done, current, locked and boss states, best stars, and a card with Play or Replay. A replay keeps the ladder where it is and pays half.
+- Special move: each clean ("NICKEL") hit adds one of three charges (pips over the player's marker). At three, the next good hit fires the character's special: Feather, Bolt, Rainbow, Laser, Meteor or Boomerang. Short slow motion and a cut-in band in the character's colour; reduced motion gets a fade only. Specials always land in, but the AI can still return them (it reacts later). Off in Daily and drills.
+- Placement help ("Aide au placement"): when the player gives no input, their character walks to where the ball will land. Any input takes over at once. On by default for new players only, a switch on the Play tab, no score penalty, and a "retry with help" button after a loss. Off in Daily and drills.
+- Spin: a curved swipe (only the end of the swipe counts) or Q / R with Space adds side spin; the ball bends in the air and kicks at the bounce. A dashed curve shows the path while aiming. Spin Sam, Kitchen Ace and Captain Kitchen use spin too. One tip banner the first time it matters.
+- GameGene consult (2026-12-14) applied: gauge filled by clean hits, neutral name for the help with the player in control, spin read from the end of the swipe and shown during aiming, one new habit per opponent with spin from opponent 5. Not applied yet: equal power across specials is by design, not measured; there is no dedicated parry move.
+- Tests: tests/duel-rules.mjs has 12 more checks (curve lands on aim, spin kick, swipe shape, special charge and fire, every special in, help moves and gives way, help ignores balls going out, replay, twists, wind drift, levels tab, switch).

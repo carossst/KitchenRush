@@ -398,7 +398,6 @@
     var typeConfig = (gameCfg.ballTypes && gameCfg.ballTypes[ballType]) || null;
     var speedMul = typeConfig ? reqNum(typeConfig.speedMultiplier, "ballType.speedMul", { min: 0.01 }) : 1;
     if (modifier && modifier.speedMul) speedMul *= modifier.speedMul;
-    var isLob = (ballType === "lob");
     var forceKitchen = !!(typeConfig && typeConfig.forceKitchen);
 
     // Speed
@@ -823,8 +822,6 @@
 
       var r = this.run;
       var cfg = r.config;
-      var gameCfg = cfg.game || {};
-      var court = r.court;
       var mod = r.modifier;
 
       r.elapsedMs += dtMs;

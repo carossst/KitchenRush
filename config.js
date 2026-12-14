@@ -70,7 +70,7 @@
   window.KR_CONFIG = {
 
     // Product version (UI display, logs, SW cache key)
-    version: "22",
+    version: "27",
     // Optional anonymous statistics (GoatCounter, no cookies). Empty = off. Read HANDOFF.md ("Analytics") before enabling.
     analytics: { goatcounterUrl: "" },
     // The playful roster is the only player-facing naming mode.
@@ -91,7 +91,7 @@
     // ============================================
     identity: {
       appName: "Kitchen Rush",
-      appUrl: "https://kitchenrush.app",   // TBD: confirm domain
+      appUrl: "https://carossst.github.io/KitchenRush/",   // GitHub Pages; kitchenrush.app is not the owner's domain
       parentUrl: "",
 
       // UI signature icon (in-card branding)
@@ -664,6 +664,8 @@
     haptic: {
       enabled: true,
       smashPattern: [15],
+      hitPattern: [6],
+      specialPattern: [12, 40, 24],
       faultPattern: [30, 50, 30]
     },
 
@@ -965,7 +967,8 @@
     // DEBUG
     // ============================================
     debug: {
-      enabled: isLocalhost || isGitHubPages,
+      // Only on the owner's own machine: on the live site players should never see raw error text.
+      enabled: isLocalhost,
       logLevel: isLocalhost ? "debug" : (isGitHubPages ? "log" : "warn")
     },
 
