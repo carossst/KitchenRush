@@ -73,7 +73,7 @@ From a headless play-test (bots that tap like a beginner, a hurried phone player
   once (no "wait for a cleaner contact") and keeps 35% extra reach. Placement help pauses while a swing waits to connect.
 - First match (`_firstGame()`, frozen at match start in `_firstMatch`): stays "first to 5" with the gentler opponent until
   it ends, even after the first return sets `save.coached`. Its first serve waits for a first touch or key (`_waitTouch`,
-  6 s fallback) with the coach line `coachStartTouch/Keys`.
+  5 s fallback, so an idle player still gets the ball) with the coach line `coachStartTouch/Keys`.
 - Super button (`.kr-duel-power`) moved to the top right: at the bottom it covered the player's feet and the ring.
 - "New best score" counts your own points (`save.bestPoints`); a 0-5 loss no longer shows a record.
 - Wording: the net rule no longer says a longer swipe goes higher; serve hints say a tap serves; "stayed in the net".

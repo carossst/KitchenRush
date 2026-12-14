@@ -2285,8 +2285,8 @@
       var dir = srv.team === 0 ? 1 : -1;
       if (srv.human) {
         if (this.now < h.swingUntil && !h.swung) { var sh = aimToShot(h.aimX, Math.max(-0.1, h.aimY), dir); sh.ty = dir * Math.max(10.5, Math.abs(sh.ty)); if (h.spin && !this.drill) sh.spin = h.spin; this._launch(h, sh, 0.7, 0.1); }
-      } else if (this._waitTouch && this.now - this._waitTouch < 6) {
-        this.phaseAt = this.now;   // the first serve waits for a touch (or 6 seconds), then comes a moment later
+      } else if (this._waitTouch && this.now - this._waitTouch < 5) {
+        this.phaseAt = this.now - 0.4;   // the first serve waits for a touch (or 5 seconds), then comes 0.7 s later
       } else if (this.now - this.phaseAt > 1.1) {
         if (this.drill) {
           var cfg = DRILLS[this.drill.id];
