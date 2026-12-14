@@ -727,5 +727,9 @@ and the rally tests) were removed in version 24 on the owner's word; `improve/pi
   Copy: `pauseTitle`, `pauseText`, `pauseTextDrill`, `pauseResume`, `pauseQuit` (EN + `duelFr`).
 - **Battery**: behind a menu panel the court is redrawn about 8 times a second instead of 60.
 - **Debug** (`config.js`): on only on localhost; the live GitHub Pages site shows the plain error message, never raw error text.
+- **Address**: `kitchenrush.app` is not the owner's domain (her answer, 2026-12-14). Canonical, hreflang, `og:url`, `twitter:url`
+  (`index.html`, `tools/make-fr.mjs`, then `fr.html`), `identity.appUrl` and the share card tagline now use `https://carossst.github.io/KitchenRush/`.
+  The poster QR codes already did. Still open: the "Contact us" links in `privacy.html`, `terms.html` and `success.html` build an address
+  at `kitchenrush.app`, which does not reach the owner; she has to choose the contact address.
 - **Cleanup**: unused variables removed in `duel.js`, `game.js`, `ui.js` (config values are still validated). `ui-screens.js` still builds
   `nextPowerHtml` and `weeklyPowerHtml` without showing them: show them or remove them, a product choice.

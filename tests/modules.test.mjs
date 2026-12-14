@@ -26,7 +26,7 @@ function recorder() {
 }
 const card = cardEnv();
 ok(card.W === 1080 && card.H === 1350, "card must be 1080x1350");
-let r = recorder(); card.draw(r, { lang: "fr", you: 5, them: 2, name: "Rookie Rae", date: "2026-11-18", urlText: "kitchenrush.app/fr.html" });
+let r = recorder(); card.draw(r, { lang: "fr", you: 5, them: 2, name: "Rookie Rae", date: "2026-11-18", urlText: "carossst.github.io/KitchenRush/fr.html" });
 ok(r.texts.includes("5 – 2"), "French card shows the score");
 ok(r.texts.some((s) => s.includes("contre Rookie Rae")), "French card shows the opponent");
 ok(r.texts.includes("Tu fais mieux ?"), "French call to action");

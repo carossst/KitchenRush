@@ -22,7 +22,8 @@ for (const s of a) {
 for (const f of ["./fr.html", "./manifest.fr.json", "./index.html", "./manifest.json", "./style.css"]) ok(sw.includes('"' + f + '"'), "not in the service-worker shell list: " + f);
 
 ok(/<html lang="fr">/.test(fr) && /name="kr-lang" content="fr"/.test(fr), "fr.html must declare French");
-ok(/rel="canonical" href="https:\/\/kitchenrush\.app\/fr\.html"/.test(fr), "fr.html canonical");
+ok(/rel="canonical" href="https:\/\/carossst\.github\.io\/KitchenRush\/fr\.html"/.test(fr), "fr.html canonical");
+ok(!/https:\/\/kitchenrush\.app/.test(index + fr + cfg), "kitchenrush.app is not the owner's domain: links point to GitHub Pages");
 ok(/hreflang="fr"/.test(index) && /hreflang="en"/.test(index), "index.html must list the language alternates");
 ok(!/Fast Pickleball Arcade/.test(fr.replace(/<!--.*?-->/gs, "")), "fr.html still has English metadata");
 

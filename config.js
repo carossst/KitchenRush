@@ -91,7 +91,7 @@
     // ============================================
     identity: {
       appName: "Kitchen Rush",
-      appUrl: "https://kitchenrush.app",   // TBD: confirm domain
+      appUrl: "https://carossst.github.io/KitchenRush/",   // GitHub Pages; kitchenrush.app is not the owner's domain
       parentUrl: "",
 
       // UI signature icon (in-card branding)

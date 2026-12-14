@@ -834,7 +834,7 @@
       cardSmashesLabel: "Hits",
       cardBestLabel: "Best: {best}",
       cardDateFormat: "{month} {day}, {year}",
-      cardTagline: "kitchenrush.app"
+      cardTagline: "carossst.github.io/KitchenRush"
     },
 
 
