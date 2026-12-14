@@ -1,8 +1,10 @@
-# Kitchen Rush - Product and Development Principles
+# Dink Duel (ex Kitchen Rush) - Product and Development Principles
 
 ## A faire avant la mise en ligne (note du 14 décembre 2026)
 
-- **Nouveau nom prévu : Dink Duel.** Rien n'est encore renommé dans le jeu. Aucun autre jeu de ce nom n'a été trouvé, mais les domaines dinkduel.com et dinkduel.app restent à vérifier chez un registraire avant de renommer.
+- **Le jeu s'appelle maintenant Dink Duel (version 28).** Le nom affiché a changé dans tous les écrans : jeu, pages, manifest, textes de partage, icônes (DD au lieu de KR), image de partage et captures de l'affiche.
+  Ce qui garde l'ancien nom, exprès : le dépôt et l'adresse GitHub Pages (carossst.github.io/KitchenRush), la clé de sauvegarde `kitchen_rush_v1` (la changer effacerait la progression des joueurs), l'identifiant `kitchen-rush-duel` des exports de matchs, les noms de fichiers des icônes et de l'image de partage (`kr-*`, `kitchen-rush-share.jpg`), le nom du paquet npm et les commentaires du code.
+  Les domaines dinkduel.com et dinkduel.app restent à vérifier chez un registraire. La monnaie s’appelle « jetons Dink » (Dink Tokens) depuis la version 31 ; le mode Rush garde son nom.
 - **Lien « Nous contacter » :** dans privacy.html, terms.html et success.html, il utilise encore une adresse sur kitchenrush.app, qui n'est pas à nous. Il faut choisir une adresse de contact.
 
 ## Product direction

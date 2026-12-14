@@ -64,6 +64,30 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 31 (2026-12-14): orange ring, Dink Tokens
+
+- From level 4 (no timing forgiveness) an orange ring shows at your feet about 0.3 s before the green one
+  (`READY_LEAD`, `_readyCue`, `_cueState`). A tap on it is kept (`h.armedBall`) and fires the moment the ring
+  turns green, with the green swing's extra reach; it does not end the slow motion. Levels 1 to 3 are unchanged.
+- The currency is now called Dink Tokens / jetons Dink in every on-screen text, the English "coins" leftovers
+  included. Save keys and field names (`coins`) are unchanged, so balances are kept.
+- Simulation, levels 4 to 6, hurried and club players, 24 matches each side: balls returned 41% -> 62%,
+  taps made on the ring that missed 30% -> 21%. Random tapping still loses (2 wins in 12 matches, 1 before).
+
+## Version 30 (2026-12-14): play-test fixes
+
+From a headless play-test (bots that tap like a beginner, a hurried phone player and a club player):
+- Early levels (`_forgiving()`): the long 0.6 s swing window is only for a swing on the green ring (`_hittable()`), within
+  0.35 s after it went off (reaction time; 0.2 s at strict levels), or just before it (`_hittableSoon(0.3)`). Any other tap
+  gets the normal 0.26 s window, so tapping at random no longer wins. A swing on the green ring (`h.greenSwing`) hits at
+  once (no "wait for a cleaner contact") and keeps 35% extra reach. Placement help pauses while a swing waits to connect.
+- First match (`_firstGame()`, frozen at match start in `_firstMatch`): stays "first to 5" with the gentler opponent until
+  it ends, even after the first return sets `save.coached`. Its first serve waits for a first touch or key (`_waitTouch`,
+  5 s fallback, so an idle player still gets the ball) with the coach line `coachStartTouch/Keys`.
+- Super button (`.kr-duel-power`) moved to the top right: at the bottom it covered the player's feet and the ring.
+- "New best score" counts your own points (`save.bestPoints`); a 0-5 loss no longer shows a record.
+- Wording: the net rule no longer says a longer swipe goes higher; serve hints say a tap serves; "stayed in the net".
+
 ## What this is
 
 A static, no-build, no-backend browser game (vanilla JS, one `<canvas>`, PWA). Open
@@ -758,3 +782,22 @@ and the rally tests) were removed in version 24 on the owner's word; `improve/pi
 - Spin: a curved swipe (only the end of the swipe counts) or Q / R with Space adds side spin; the ball bends in the air and kicks at the bounce. A dashed curve shows the path while aiming. Spin Sam, Kitchen Ace and Captain Kitchen use spin too. One tip banner the first time it matters.
 - GameGene consult (2026-12-14) applied: gauge filled by clean hits, neutral name for the help with the player in control, spin read from the end of the swipe and shown during aiming, one new habit per opponent with spin from opponent 5. Not applied yet: equal power across specials is by design, not measured; there is no dedicated parry move.
 - Tests: tests/duel-rules.mjs has 12 more checks (curve lands on aim, spin kick, swipe shape, special charge and fire, every special in, help moves and gives way, help ignores balls going out, replay, twists, wind drift, levels tab, switch).
+
+## Name change: Dink Duel (version 28)
+- Displayed name is now Dink Duel everywhere a player sees it: `KR_CONFIG.identity.appName` (landing wordmark, court banner, share card, success page),
+  wording.js strings (share templates, hashtag `#DinkDuel`, install and contact texts), index.html and the generated fr.html, both manifests,
+  press, privacy, terms, success, 404 and poster pages, email subject prefixes, download file names, favicon SVG and PNG/ICO icons (DD instead of KR),
+  the share image and the two poster screenshots (text repainted with tools outside the repo, artwork unchanged).
+- Kept on purpose: storage key `kitchen_rush_v1` (renaming it would wipe progress; `gameId` inside the save is a label, never checked on load),
+  export id `kitchen-rush-duel`, file names `kr-*` and `kitchen-rush-share.jpg`, npm package name, repo and GitHub Pages address, `kitchenrush.app`
+  contact address (domain decision pending), code comments and console logs. The Rush mode keeps its name; the currency is Dink Tokens since version 31.
+
+## Clear returns (version 29)
+- Owner feedback (2026-12-14): returning felt random, no rules seemed to apply, the partner missed a lot, and the clock icon on the court was unclear.
+- Hit cue: `_hittable()` is true when a swing now would hit legally; `_drawHitCue` draws a green ring at the player's feet (no pulse under reduced motion). The slow-motion label is now "HIT!" / "FRAPPEZ !". The shrinking yellow ring around the ball (read as a clock) is gone.
+- Forgiving timing: `_forgiving()` is true below level 3, in Relaxed, and in relaxed drills; never in the Daily. The swing window is 0.6 s instead of 0.26 s, an illegal early volley is not played (coach line `shotBounce` / `shotKitchen`), and the swing waits for a closer contact while the ball still comes in.
+- Points: `_point(team, reason, by)` takes the actor at fault; `b.lastHitter` is set on every launch. The banner shows a reason line naming you, your partner or them (`pointWhy` in EN and FR), then the point. The first time each reason happens (`save.rulesSeen`) the coach line shows the rule (`pointRules`) and the point pause is 3.2 s instead of 1.35 s.
+- Partner: `allySkill(level)` blends from a steady helper at level 0 (err 0.45, react 0.15, safe targets within 5 ft of the centre and 12 to 16.5 ft deep, no lobs) to the old `ALLY` values at level 5.
+- Capsules show "+1" instead of a power icon (the "touch" icon was a clock); the first one shows `capsuleHint` (`save.capsTip`).
+- Shot types by swipe (owner's choice, 2026-12-14: "one gesture per shot"): a tap is a safe ball to the middle; a swipe down is a drop (soft arc, `minT` 1.15 s, lands 4 to 7 ft past the net) from level 2; a swipe up is a top spin (40 to 50 ft/s, gravity x1.45 in flight so it clears the net sooner and dips, runs on low after the bounce) from level 4. The swipe's length sets the force. Before a type opens, a long swipe stays a plain shot of medium length. `SHOT_AT`, `_shotOpen`, `_shotFor`; `b.top` is followed by `_stepBall` and `_predict`. The Daily has every shot. A new shot is announced once at the start of the next match (`save.shotTips`), and the shot's name flies up from the ball when played.
+- Tests: 12 new checks in tests/duel-rules.mjs (shot types and unlocks, force, drop and top spin land in and clear the net, unlock announced once, forgiving timing and its limits, waiting for contact, hit cue, point reason and who, rule shown once, steady partner over 150 shots, capsule hint). Existing rule checks run with strict timing through `fresh()`.

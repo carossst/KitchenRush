@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kitchen Rush - Poster</title>
+<title>Dink Duel - Poster</title>
 <meta name="robots" content="noindex">
 <style>
   @page { size: A4 portrait; margin: 0; }
@@ -55,7 +55,7 @@
   <button type="submit" id="club-go"></button>
 </form>
 <main class="sheet" id="sheet">
-  <h1>Kitchen<span>Rush</span></h1>
+  <h1>Dink<span>Duel</span></h1>
   <p class="tag" id="tag"></p>
   <p class="sub" id="sub"></p>
   <div class="mid">
@@ -71,10 +71,10 @@
 <script>
 (function () {
   var T = {
-    fr: { tag: "L'arcade du pickleball", sub: "Visez vos coups, maîtrisez la cuisine, grimpez l'échelle.", scan: "Scannez pour relever le défi", note: "Dans le navigateur, sur téléphone ou ordinateur.", qrAlt: "QR code pour ouvrir Kitchen Rush", clubLabel: "Nom du club ou du coach (facultatif)", clubGo: "Mettre \u00e0 jour le QR", by: "Propos\u00e9 par {name}", shotAlt: "Capture d'un match de Kitchen Rush",
-      feat: [["Duel en simple ou en double", "Choisissez votre côté et votre partenaire IA"], ["Ralenti à la frappe", "Vous choisissez où va la balle"], ["Défi de cinq balles", "Visez la zone et gagnez des jetons Rush"], ["Le duel du jour", "Un adversaire pour tout le monde, à partager"]] },
-    en: { tag: "The pickleball arcade", sub: "Aim your shots, own the Kitchen, climb the ladder.", scan: "Scan for the challenge", note: "In your browser, on phone or computer.", qrAlt: "QR code to open Kitchen Rush", clubLabel: "Club or coach name (optional)", clubGo: "Update the QR", by: "Offered by {name}", shotAlt: "Screenshot of a Kitchen Rush match",
-      feat: [["Singles or doubles Duel", "Pick your side and your AI partner"], ["Slow motion at contact", "You choose where the ball goes"], ["Five-ball challenge", "Hit the target and earn Rush Tokens"], ["The Daily Duel", "One opponent for everyone, shareable"]] }
+    fr: { tag: "L'arcade du pickleball", sub: "Visez vos coups, maîtrisez la cuisine, grimpez l'échelle.", scan: "Scannez pour relever le défi", note: "Dans le navigateur, sur téléphone ou ordinateur.", qrAlt: "QR code pour ouvrir Dink Duel", clubLabel: "Nom du club ou du coach (facultatif)", clubGo: "Mettre \u00e0 jour le QR", by: "Propos\u00e9 par {name}", shotAlt: "Capture d'un match de Dink Duel",
+      feat: [["Duel en simple ou en double", "Choisissez votre côté et votre partenaire IA"], ["Ralenti à la frappe", "Vous choisissez où va la balle"], ["Défi de cinq balles", "Visez la zone et gagnez des jetons Dink"], ["Le duel du jour", "Un adversaire pour tout le monde, à partager"]] },
+    en: { tag: "The pickleball arcade", sub: "Aim your shots, own the Kitchen, climb the ladder.", scan: "Scan for the challenge", note: "In your browser, on phone or computer.", qrAlt: "QR code to open Dink Duel", clubLabel: "Club or coach name (optional)", clubGo: "Update the QR", by: "Offered by {name}", shotAlt: "Screenshot of a Dink Duel match",
+      feat: [["Singles or doubles Duel", "Pick your side and your AI partner"], ["Slow motion at contact", "You choose where the ball goes"], ["Five-ball challenge", "Hit the target and earn Dink Tokens"], ["The Daily Duel", "One opponent for everyone, shareable"]] }
   };
   var q = ""; try { q = new URLSearchParams(location.search).get("lang") || ""; } catch (e) { }
   var lang = (q === "en" || q === "fr") ? q : (/^fr/i.test(navigator.language || "") ? "fr" : "en");
@@ -103,7 +103,7 @@
     renderQr(l);
     var sh = document.getElementById("shot"); sh.src = "icons/poster-duel-" + l + ".jpg"; sh.alt = t.shotAlt;
     document.querySelectorAll(".bar [data-l]").forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-l") === l ? "true" : "false"); });
-    document.title = "Kitchen Rush - Poster (" + l.toUpperCase() + ")";
+    document.title = "Dink Duel - Poster (" + l.toUpperCase() + ")";
   }
   document.querySelectorAll(".bar [data-l]").forEach(function (b) { b.addEventListener("click", function () { apply(b.getAttribute("data-l")); }); });
   document.getElementById("print").addEventListener("click", function () { window.print(); });

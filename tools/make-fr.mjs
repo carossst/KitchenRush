@@ -8,21 +8,21 @@ const root = new URL("../", import.meta.url);
 const R = [
   ['<html lang="en">', '<html lang="fr">'],
   ['  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">', '  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">\n  <meta name="kr-lang" content="fr">'],
-  ['<title>Kitchen Rush - Fast Pickleball Arcade</title>', "<title>Kitchen Rush - L'arcade du pickleball</title>"],
+  ['<title>Dink Duel - Fast Pickleball Arcade</title>', "<title>Dink Duel - L'arcade du pickleball</title>"],
   ['    content="A fast pickleball arcade. Aim every shot in the Duel, beat the boss, and chase your best in Classic and the Daily Challenge. No ads. No account.">', '    content="Une arcade de pickleball rapide. Visez chaque coup dans le Duel, battez le boss et battez votre record en Classique et dans le Défi du jour. Sans pub. Sans compte.">'],
   ['<link rel="canonical" href="https://carossst.github.io/KitchenRush/">', '<link rel="canonical" href="https://carossst.github.io/KitchenRush/fr.html">'],
   ['<meta name="twitter:url" content="https://carossst.github.io/KitchenRush/">', '<meta name="twitter:url" content="https://carossst.github.io/KitchenRush/fr.html">'],
-  ['<meta name="twitter:title" content="Kitchen Rush - Fast Pickleball Arcade">', '<meta name="twitter:title" content="Kitchen Rush - L\'arcade du pickleball">'],
+  ['<meta name="twitter:title" content="Dink Duel - Fast Pickleball Arcade">', '<meta name="twitter:title" content="Dink Duel - L\'arcade du pickleball">'],
   ['    content="Aim every shot, beat the boss, and chase your best score in the Duel, Classic and the Daily Challenge.">', '    content="Visez chaque coup, battez le boss et battez votre record dans le Duel, en Classique et dans le Défi du jour.">'],
   ['<meta property="og:url" content="https://carossst.github.io/KitchenRush/">', '<meta property="og:url" content="https://carossst.github.io/KitchenRush/fr.html">'],
-  ['<meta property="og:title" content="Kitchen Rush - Fast Pickleball Arcade">', '<meta property="og:title" content="Kitchen Rush - L\'arcade du pickleball">'],
+  ['<meta property="og:title" content="Dink Duel - Fast Pickleball Arcade">', '<meta property="og:title" content="Dink Duel - L\'arcade du pickleball">'],
   ['    content="A fast pickleball arcade. Aim every shot in the Duel, beat the boss, and chase your best score.">', '    content="Une arcade de pickleball rapide. Visez chaque coup dans le Duel, battez le boss et battez votre record.">'],
   ['<meta property="og:type" content="website">', '<meta property="og:type" content="website">\n  <meta property="og:locale" content="fr_FR">'],
   ['<link rel="manifest" href="./manifest.json">', '<link rel="manifest" href="./manifest.fr.json">'],
   ['<h2>JavaScript Required</h2>', '<h2>JavaScript requis</h2>'],
-  ['<p>Kitchen Rush requires JavaScript to run. Please enable JavaScript in your browser settings and reload this\n          page.</p>', '<p>Kitchen Rush a besoin de JavaScript pour fonctionner. Activez JavaScript dans les réglages de votre navigateur puis rechargez\n          la page.</p>'],
+  ['<p>Dink Duel requires JavaScript to run. Please enable JavaScript in your browser settings and reload this\n          page.</p>', '<p>Dink Duel a besoin de JavaScript pour fonctionner. Activez JavaScript dans les réglages de votre navigateur puis rechargez\n          la page.</p>'],
   ['Skip to main content</a>', 'Aller au contenu principal</a>'],
-  ['aria-label="Kitchen Rush game content"', 'aria-label="Contenu du jeu Kitchen Rush"'],
+  ['aria-label="Dink Duel game content"', 'aria-label="Contenu du jeu Dink Duel"'],
 ];
 
 export function buildHtml(html) {

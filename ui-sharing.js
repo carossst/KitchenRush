@@ -197,7 +197,7 @@
         try {
           var blob = await new Promise(function (resolve) { card.toBlob(resolve, "image/png"); });
           if (blob) {
-            var file = new File([blob], "kitchen-rush-score.png", { type: "image/png" });
+            var file = new File([blob], "dink-duel-score.png", { type: "image/png" });
             var shareData = { text: text, files: [file] };
             if (navigator.canShare(shareData)) {
               await navigator.share(shareData);

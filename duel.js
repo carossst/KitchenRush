@@ -111,6 +111,12 @@
   var DAILY_PLAYER = { id: "base", sup: "", cost: 0, pal: {}, stats: {}, look: null };
   var ALLY = { name: "Partner", speed: 12.5, react: 0.25, err: 1.6, aggr: 0.5, lobP: 0.08, dinkP: 0.25, volley: true, judge: 0.8, pace: 0.95,
     pal: { jerseyA: "#ffb3c7", jerseyB: "#ff5d8f", shorts: "#ffffff", hair: "#6b3a1e", band: "#3fd0ff", paddle: "#3fd0ff" } };
+  // The partner is a steady helper early on (few errors, safe targets, quick to react), then plays like a club player.
+  function allySkill(lv) {
+    var k = clamp((Number(lv) || 0) / 5, 0, 1);
+    return Object.assign({}, ALLY, { err: lerp(0.45, ALLY.err, k), react: lerp(0.15, ALLY.react, k), speed: lerp(14, ALLY.speed, k),
+      aggr: lerp(0.25, ALLY.aggr, k), lobP: lerp(0, ALLY.lobP, k), dinkP: lerp(0.1, ALLY.dinkP, k), safe: k < 0.6 });
+  }
   // Player looks: varied hair and skin so everyone can find themselves. Cycled from the match menu.
   var LOOKS = [
     { hairStyle: "ponytail", hair: "#4a2c17", skin: "#f4c7a1" },
@@ -173,6 +179,8 @@
     soft: { difficulty: "challenge", goal: 3, reward: 60, y: [1.5, 7], halfWidth: 6, feed: -10 }
   };
   var POWER_SECONDS = 10, CHARGE_MAX = 3;
+  // Orange "get ready" ring from level 4: how early it shows before the green one.
+  var READY_LEAD = 0.3;
   var CAPSULE_LIFE = 8;   // an uncaught capsule vanishes after 8 s
   var POWER_RGB = { reach: "63,208,255", touch: "180,140,255", power: "255,122,46", precision: "255,214,10", sprint: "60,230,140", pass: "255,93,162" };
 
@@ -204,6 +212,11 @@
     // Placement help: on by default for a brand-new player, then whatever the player chose.
     d.assist = d.assist === true || (d.assist !== false && !d.history.length && !(Number(d.stage) > 0) && d.coached !== true);
     d.spinTip = d.spinTip === true;
+    d.capsTip = d.capsTip === true;
+    d.shotTips = { drop: !!(d.shotTips && d.shotTips.drop === true), topspin: !!(d.shotTips && d.shotTips.topspin === true) };
+    var rs = {};
+    if (d.rulesSeen && typeof d.rulesSeen === "object") ["out", "net", "twoBounce", "kitchen", "serveShort", "winner"].forEach(function (k) { if (d.rulesSeen[k] === true) rs[k] = true; });
+    d.rulesSeen = rs;
     var stars = {};
     if (d.stars && typeof d.stars === "object") Object.keys(d.stars).forEach(function (k) {
       var i = Math.floor(Number(k)), n = Math.floor(Number(d.stars[k]));
@@ -402,7 +415,7 @@
     if (this.daily) return LADDER[this.daily.idx];
     var base = LADDER[this._oppIdx()], extra = this._world() - 1;   // each new world: the same six + boss, tougher
     var level = DIFFICULTIES[this.save.difficulty], o = Object.assign({}, base);
-    if (!extra && !this.save.coached && this._lv() === 0) {
+    if (!extra && this._firstGame()) {
       o.speed *= 0.8; o.err *= 1.4; o.react *= 1.4; o.aggr *= 0.6;
     } else if (extra) {
       o.speed += extra * 1.2; o.err = Math.max(0.4, o.err - extra * 0.15);
@@ -459,7 +472,7 @@
     if (result === "win") head = '<p class="kr-duel-result kr-duel-result--win">' + esc((this._lastBoss && t.bossWin) || t.win || "You win!") + fin + '</p>';
     if (result === "lose") head = '<p class="kr-duel-result kr-duel-result--lose">' + esc(t.lose || "So close. Run it back.") + fin + '</p>';
     if (result === "win" && this._lastBoss && this._advanced) head += '<p class="kr-muted">' + esc((t.worldUp || "World {w} unlocked: tougher opponents").replace("{w}", this._world())) + '</p>';
-    if (result && this._lastEarn) head += '<p class="kr-duel-earn">' + esc((t.earned || "+{n} coins").replace("{n}", this._lastEarn)) + '</p>';
+    if (result && this._lastEarn) head += '<p class="kr-duel-earn">' + esc((t.earned || "+{n} Dink Tokens").replace("{n}", this._lastEarn)) + '</p>';
     var touch = this._isTouch;
     var tabs = ["play", "levels", "players", "courts", "progress"], tab = (this.tab && tabs.indexOf(this.tab) >= 0) ? this.tab : "play", tabNames = t.tabs || {};
     function tabBtn(id) {
@@ -567,7 +580,7 @@
       (again ? '<p class="kr-duel-level-best"><span class="kr-duel-level-stars" aria-hidden="true">' + starIcons(best) + '</span> ' + esc((t.starsBest || "Best: {n} of 3 stars").replace("{n}", best)) + '</p>' : '') +
       '<p class="kr-muted kr-duel-stars-rule">' + esc((t.starsRule || "3 stars: win and hold them to {n} points or fewer. 2 stars: win by 3 or more. 1 star: win.").replace("{n}", Math.floor(I.fmt.to * 0.35))) + '</p>' +
       '<button class="kr-btn kr-btn--secondary" data-duel="lvl-play">' + esc((again ? (t.levelReplay || "Replay level {n}") : (t.levelPlay || "Play level {n}")).replace("{n}", pick + 1)) + '</button>' +
-      (again ? '<p class="kr-muted">' + esc(t.replayNote || "A replay pays half the coins, plus 5 per new star.") + '</p>' : '') + '</div>';
+      (again ? '<p class="kr-muted">' + esc(t.replayNote || "A replay pays half the Dink Tokens, plus 5 per new star.") + '</p>' : '') + '</div>';
     return html;
   };
   // Result stars on the victory splash; each pops in after the last (static under reduced motion, see CSS).
@@ -650,14 +663,14 @@
   Duel.prototype._showShop = function (focusAction) {
     var t = this.t, sv = this.save, self = this;
     var html = '<h2 class="kr-duel-name" tabindex="-1">' + esc(t.shopTitle || "Power shop") + '</h2>' +
-      '<p class="kr-duel-coins">' + esc((t.coins || "Rush Tokens: {n}").replace("{n}", sv.coins)) + '</p>' +
+      '<p class="kr-duel-coins">' + esc((t.coins || "Dink Tokens: {n}").replace("{n}", sv.coins)) + '</p>' +
       '<p>' + esc(t.shopRule || "Equip one alternative super for classic Duel.") + '</p>' +
       '<button class="kr-btn kr-btn--secondary" data-duel="shop-native" aria-pressed="' + (!sv.shopPower) + '">' + esc(t.shopNative || "Character super") + '</button>';
     html += Object.keys(POWER_SHOP).map(function (id) {
       var cost = POWER_SHOP[id], owned = sv.powerLicenses[id], active = id === sv.shopPower;
       var afford = sv.coins >= cost;
       var label = active ? (t.playerEquipped || "Equipped") : owned ? (t.playerEquip || "Equip") :
-        (afford ? (t.playerBuy || "Buy for {n} Rush Tokens") : (t.playerMissing || "Need {n} more Rush Tokens"))
+        (afford ? (t.playerBuy || "Buy for {n} Dink Tokens") : (t.playerMissing || "Need {n} more Dink Tokens"))
           .replace("{n}", afford ? cost : cost - sv.coins);
       return '<article><strong>' + esc(self._powerName(id)) + '</strong><p>' + esc((t.powerDescs || [])[POWERS.indexOf(id)] || "") +
         '</p><button class="kr-btn kr-btn--secondary" data-duel="shop-power-' + id + '" aria-pressed="' + active + '"' +
@@ -778,7 +791,7 @@
     var retry = round.trialPower ? "trial-" + round.trialPower : "drill-" + round.id;
     this._openTrainingPanel('<h2 class="kr-duel-name" tabindex="-1">' + esc(title) + '</h2>' + '<p>' + esc(result) + '</p>' +
       (!round.trialPower && previous ? '<p class="kr-muted">' + esc(best) + '</p>' : '') +
-      (earn ? '<p class="kr-duel-coins">' + esc((t.earned || "+{n} Rush Tokens").replace("{n}", earn)) + '</p>' : '') +
+      (earn ? '<p class="kr-duel-coins">' + esc((t.earned || "+{n} Dink Tokens").replace("{n}", earn)) + '</p>' : '') +
       (this.drillReturn ? '<button class="kr-btn kr-btn--primary" data-duel="drill-rematch">' + esc(t.retry || "Rematch") + '</button>' : '') +
       '<button class="kr-btn ' + (this.drillReturn ? 'kr-btn--secondary' : 'kr-btn--primary') + '" data-duel="' + retry + '">' + esc(t.drillAgain || "Try again") + '</button>' +
       '<button class="kr-btn kr-btn--secondary" data-duel="practice">' + esc(t.practiceTitle || "Drills") + '</button>' +
@@ -810,18 +823,21 @@
     var el = this.coachEl; if (!el) return;
     var t = this.t, key = "", b = this.ball;
     if (this.phase !== "menu" && !this.daily && !this.drill && !this.save.coached) {
-      if (this._guidedReturn && this.phase === "serve") key = "coachReturn";
+      if (this._guidedReturn && this.phase === "serve" && this._waitTouch) key = "coachStart";
+      else if (this._guidedReturn && this.phase === "serve") key = "coachReturn";
       else if (this.phase === "serve" && this.server === this.human) key = "coachServe";
       else if (this.phase === "rally" && this.timeScale < 0.7) key = "coachAim";
       else if (this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "coachMove";
       else if (this.phase === "rally" && b && b.lastHitTeam === 0) key = "coachNice";
     }
     if (this.phase === "rally" && this.now < this._shotFeedbackUntil && this._shotFeedback) key = this._shotFeedback;
+    if (this.phase === "point" && this._ruleText) key = "rule";
+    if (this.phase === "serve" && this._unlockText && this.score[0] + this.score[1] === 0 && !key) key = "unlock";
     if (this.phase === "rally" && this.now < (this._coachSuccessUntil || 0)) key = "coachFirstReturn";
     if (key === this._coachKey) return;
     this._coachKey = key;
     if (!key) { el.hidden = true; return; }
-    el.textContent = t[key + (this._isTouch ? "Touch" : "Keys")] || t[key] || "";
+    el.textContent = key === "rule" ? this._ruleText : key === "unlock" ? this._unlockText : (t[key + (this._isTouch ? "Touch" : "Keys")] || t[key] || "");
     el.hidden = !el.textContent;
   };
 
@@ -860,8 +876,8 @@
       return '<button class="kr-duel-chip' + (cur.id === p.id ? " kr-duel-chip--eq" : "") + (P.id === p.id ? " kr-duel-chip--pick" : "") + '" data-duel="pl-' + p.id + '" aria-pressed="' + (P.id === p.id ? "true" : "false") + '"><i class="kr-duel-swatch" style="background:linear-gradient(135deg,' + a + "," + b + ')"></i>' + esc(self._pname(p)) + (owned ? "" : " · " + p.cost) + "</button>";
     }).join("");
     var owned = P.cost === 0 || !!(sv.owned && sv.owned[P.id]), equipped = cur.id === P.id, afford = coins >= P.cost;
-    var label = equipped ? (t.playerEquipped || "Equipped") : owned ? (t.playerEquip || "Equip") : afford ? (t.playerBuy || "Buy for {n} coins").replace("{n}", P.cost) : (t.playerMissing || "Need {n} more coins").replace("{n}", P.cost - coins);
-    return '<p class="kr-duel-coins">' + esc((t.coins || "Coins: {n}").replace("{n}", coins)) + "</p>" +
+    var label = equipped ? (t.playerEquipped || "Equipped") : owned ? (t.playerEquip || "Equip") : afford ? (t.playerBuy || "Buy for {n} Dink Tokens").replace("{n}", P.cost) : (t.playerMissing || "Need {n} more Dink Tokens").replace("{n}", P.cost - coins);
+    return '<p class="kr-duel-coins">' + esc((t.coins || "Dink Tokens: {n}").replace("{n}", coins)) + "</p>" +
       '<div class="kr-duel-venues" role="group" aria-label="' + esc(t.playerLabel || "My player") + '">' + chips + "</div>" +
       '<div class="kr-duel-detail"><canvas class="kr-duel-portrait" width="180" height="200" aria-hidden="true" data-portrait="' + P.id + '"></canvas><strong>' + esc(this._pname(P)) + '</strong><p class="kr-muted">' + esc(sk[P.id] || "") + '</p>' +
       '<button class="kr-btn kr-btn--secondary" data-duel="act-' + P.id + '"' + ((equipped || (!owned && !afford)) ? " disabled" : "") + ">" + esc(label) + "</button></div>";
@@ -963,10 +979,16 @@
   // Final boss, or every match when "Official match" is on: real side-out scoring to 11, win by 2 (only the serving side scores; doubles calls "0-0-2").
   Duel.prototype._fmt = function () {
     if (this.daily) return { id: "short", to: 7, by: 2, sideout: false };
-    if (!this.save.coached && this._lv() === 0) return { id: "first", to: 5, by: 1, sideout: false };
+    if (this._firstGame()) return { id: "first", to: 5, by: 1, sideout: false };
     var opp = LADDER[this._oppIdx()];
     if (this.save.official || opp.boss) return { id: "official", to: 11, by: 2, sideout: true };
     return this._oppIdx() >= 4 ? { id: "long", to: 11, by: 2, sideout: false } : { id: "short", to: 7, by: 2, sideout: false };
+  };
+  // The first guided match keeps its format and its easier opponent until it ends, even after the first return
+  // marks the tutorial as done (before, it switched from "first to 5" to "7, win by 2" in the middle of the match).
+  Duel.prototype._firstGame = function () {
+    if (this.daily || this.drill) return false;
+    return this._firstMatch === true || (!this.save.coached && this._lv() === 0);
   };
   Duel.prototype._fmtText = function () {
     var f = this._fmt(), t = this.t;
@@ -1000,7 +1022,7 @@
       m.state.done[id] = true;
       this.save.coins = clamp((Number(this.save.coins) || 0) + MISSION_REWARD, 0, 999999);
       writeSave(this.save);
-      if (this.phase !== "menu") this._banner((this.t.missionDone || "Mission complete! +{n} Rush Tokens").replace("{n}", MISSION_REWARD), 1400, "good");
+      if (this.phase !== "menu") this._banner((this.t.missionDone || "Mission complete! +{n} Dink Tokens").replace("{n}", MISSION_REWARD), 1400, "good");
     }
   };
   Duel.prototype._missionsHtml = function () {
@@ -1022,7 +1044,7 @@
   };
   Duel.prototype._streakHtml = function () {
     var t = this.t, st = this.save.streak, out = "";
-    if (this._streakBonus && st) out = '<p class="kr-duel-earn">' + esc((t.streakBonus || "Day {n} in a row! +{c} Rush Tokens").replace("{n}", st.n).replace("{c}", this._streakBonus)) + '</p>';
+    if (this._streakBonus && st) out = '<p class="kr-duel-earn">' + esc((t.streakBonus || "Day {n} in a row! +{c} Dink Tokens").replace("{n}", st.n).replace("{c}", this._streakBonus)) + '</p>';
     else if (st && st.n > 1) out = '<p class="kr-muted">' + esc((t.streakLine || "Streak: {n} days").replace("{n}", st.n)) + '</p>';
     this._streakBonus = 0;
     return out;
@@ -1037,7 +1059,7 @@
     var t = this.t, sv = this.save, coins = sv.coins || 0, next = null;
     PLAYERS.forEach(function (p) { if (p.cost > 0 && !(sv.owned && sv.owned[p.id]) && (!next || p.cost < next.cost)) next = p; });
     if (!next) return "";
-    var txt = coins >= next.cost ? (t.nextUnlockReady || "You can unlock {name}!") : (t.nextUnlock || "{n} more Rush Tokens for {name}").replace("{n}", next.cost - coins);
+    var txt = coins >= next.cost ? (t.nextUnlockReady || "You can unlock {name}!") : (t.nextUnlock || "{n} more Dink Tokens for {name}").replace("{n}", next.cost - coins);
     return '<p class="kr-duel-unlock">' + esc(txt.replace("{name}", this._pname(next))) + '</p>';
   };
 
@@ -1072,7 +1094,7 @@
         '<span class="kr-duel-tile-sub">' + esc(cur.id === p.id ? "\u2605" : owned ? "" : "\uD83E\uDE99 " + p.cost) + '</span></button>';
     }).join("");
     var owned = P.cost === 0 || !!(sv.owned && sv.owned[P.id]), equipped = cur.id === P.id, afford = coins >= P.cost;
-    var label = equipped ? (t.playerEquipped || "Equipped") : owned ? (t.playerEquip || "Equip") : afford ? (t.playerBuy || "Buy for {n} coins").replace("{n}", P.cost) : (t.playerMissing || "Need {n} more coins").replace("{n}", P.cost - coins);
+    var label = equipped ? (t.playerEquipped || "Equipped") : owned ? (t.playerEquip || "Equip") : afford ? (t.playerBuy || "Buy for {n} Dink Tokens").replace("{n}", P.cost) : (t.playerMissing || "Need {n} more Dink Tokens").replace("{n}", P.cost - coins);
     var pi = POWERS.indexOf(P.sup);
     var sup = "⚡ " + (t.superLine || "Super: {name} \u2014 {desc}").replace("{name}", this._powerName(P.sup)).replace("{desc}", (t.powerDescs || [])[pi] || "");
     var spk = SPECIAL_KIND[P.sup] || "", spLine = spk ? (t.specialLine || "Special move: {name}. {desc}").replace("{name}", (t.specialNames || {})[spk] || spk).replace("{desc}", (t.specialDescs || {})[spk] || "") : "";
@@ -1080,7 +1102,7 @@
       '<div class="kr-duel-card kr-duel-select" role="group" aria-label="' + esc(t.selectTitle || "Choose your player") + '">' +
       (this.matchSetup ? this._setupSteps(0) : '') +
       '<h2 class="kr-duel-name" tabindex="-1">' + esc(t.selectTitle || "Choose your player") + '</h2>' +
-      '<p class="kr-duel-coins">' + esc((t.coins || "Coins: {n}").replace("{n}", coins)) + '</p>' +
+      '<p class="kr-duel-coins">' + esc((t.coins || "Dink Tokens: {n}").replace("{n}", coins)) + '</p>' +
       '<div class="kr-duel-hero" style="--duel-player-color:' + P.pal.jerseyB + '"><canvas width="240" height="260" aria-hidden="true" data-portrait="' + P.id + '"></canvas><div class="kr-duel-hero-info">' +
       '<strong class="kr-duel-hero-name">' + esc(this._pname(P)) + '</strong>' +
       '<p class="kr-duel-super">' + esc(sup) + '</p>' + (spLine ? '<p class="kr-duel-special-line" style="--sp:rgb(' + POWER_RGB[P.sup] + ')">' + esc(spLine) + '</p>' : '') + '<p class="kr-duel-shirt-slogan">“' + esc(slogans[P.id] || "") + '”</p><p class="kr-duel-weakness"><strong>' + esc(t.weaknessLabel || "Weakness") + ':</strong> ' + esc(weaknesses[P.id] || "") + '</p>' +
@@ -1188,10 +1210,11 @@
     this._clearScreenTimers();
     var t = this.t, won = result === "win", sc = this._lastScore, daily = this._lastDailyIdx != null;
     var title = won ? (this._lastBoss ? (t.splashBoss || "BOSS DEFEATED!") : (t.splashWin || "VICTORY!")) : (t.splashLose || "Not this time");
-    var matchTotal = this._lastScore ? Number(this._lastScore[0] || 0) + Number(this._lastScore[1] || 0) : 0;
-    var previousBest = Number(this.save.bestScore || 0);
-    var isNewBest = matchTotal > previousBest;
-    if (isNewBest) { this.save.bestScore = matchTotal; writeSave(this.save); }
+    // "New best score" counts your own points only (it used to add both sides, so a 0-5 loss showed a record).
+    var matchTotal = this._lastScore ? Number(this._lastScore[0] || 0) : 0;
+    var previousBest = Number(this.save.bestPoints || 0);
+    var isNewBest = matchTotal > 0 && matchTotal > previousBest;
+    if (isNewBest) { this.save.bestPoints = matchTotal; writeSave(this.save); }
     var me = daily ? DAILY_PLAYER : this._player();
     var advice = !won && !daily ? this._matchAdvice() : null;
     var drill = advice ? advice.drill : "";
@@ -1202,7 +1225,7 @@
     this.panelEl.innerHTML =
       '<div class="kr-duel-card kr-duel-splash-card"><div class="kr-duel-splash kr-duel-splash--' + (won ? "win" : "lose") + '">' +
       '<span class="kr-duel-splash-title">' + esc(title) + '</span>' +
-      '<span class="kr-duel-splash-score">' + (sc ? sc[0] + '\u2013' + sc[1] : "") + (this._lastEarn ? " \u00b7 " + esc((t.earned || "+{n} coins").replace("{n}", this._lastEarn)) : "") + '</span>' +
+      '<span class="kr-duel-splash-score">' + (sc ? sc[0] + '\u2013' + sc[1] : "") + (this._lastEarn ? " \u00b7 " + esc((t.earned || "+{n} Dink Tokens").replace("{n}", this._lastEarn)) : "") + '</span>' +
       (won && !daily ? this._splashStarsHtml() : '') + (isNewBest ? '<p class="kr-duel-result-note kr-duel-new-record">' + esc(t.newRecord || "New best score!") + '</p>' : '') + '</div>' +
       (!daily && note ? '<p class="kr-duel-result-note">' + esc(note) + '</p>' : '') +
       (this._endingHtml()) +
@@ -1345,14 +1368,14 @@
     if (sv.shareDay === day) return;
     sv.shareDay = day; sv.coins = clamp((Number(sv.coins) || 0) + SHARE_BONUS, 0, 999999); writeSave(sv);
     var btn = this.panelEl.querySelector('[data-duel="share"]'), self = this;
-    if (btn) { btn.textContent = (t.shareBonus || "+{n} coins for sharing!").replace("{n}", SHARE_BONUS); setTimeout(function () { if (btn && self.root) btn.textContent = btn.closest(".kr-duel-splash-card") ? (t.shareDaily || "Share the challenge") : (t.share || "Share"); }, 2200); }
+    if (btn) { btn.textContent = (t.shareBonus || "+{n} Dink Tokens for sharing!").replace("{n}", SHARE_BONUS); setTimeout(function () { if (btn && self.root) btn.textContent = btn.closest(".kr-duel-splash-card") ? (t.shareDaily || "Share the challenge") : (t.share || "Share"); }, 2200); }
   };
 
   Duel.prototype._share = function () {
     var o = this._cardOpts(); if (!o) return;
     var t = this.t, self = this;
     var link = location.origin + location.pathname + "?lang=" + this.lang + "&duel=daily&src=daily-share";
-    var text = (t.shareText || "Kitchen Rush Daily Duel {date}: {you}–{them} vs {name}").replace("{date}", o.date).replace("{you}", o.you).replace("{them}", o.them).replace("{name}", o.name) + "\n" + link;
+    var text = (t.shareText || "Dink Duel, Daily Duel {date}: {you}–{them} vs {name}").replace("{date}", o.date).replace("{you}", o.you).replace("{them}", o.them).replace("{name}", o.name) + "\n" + link;
     var btn = this.panelEl.querySelector('[data-duel="share"]');
     function done(ok) { if (btn) { btn.textContent = ok ? (t.copied || "Copied!") : (t.copyFailed || "Copy failed"); setTimeout(function () { if (btn && self.root) btn.textContent = t.share || "Share"; }, 1600); } }
     function textFlow() {
@@ -1554,7 +1577,7 @@
     var allyLook = LOOKS[(this.look + 3) % LOOKS.length];
     this.human = actor(0, true, hx, -15, null, humanPal, dbl ? (hx < 0 ? [-99, 0] : [0, 99]) : [-99, 99]);
     A.push(this.human);
-    if (dbl) A.push(actor(0, false, -hx, -15, ALLY, Object.assign({}, ALLY.pal, allyLook), hx < 0 ? [0, 99] : [-99, 0]));
+    if (dbl) A.push(actor(0, false, -hx, -15, allySkill(this._lv()), Object.assign({}, ALLY.pal, allyLook), hx < 0 ? [0, 99] : [-99, 0]));
     if (dbl) {
       var partner = opp.boss ? LADDER[5] : opp;
       var pal2 = Object.assign({}, partner.pal, { band: partner.pal.paddle }, LOOKS[(partner.look + 2) % LOOKS.length]);
@@ -1589,8 +1612,17 @@
     this.power = null;
     this.special = 0; this._cine = null; this._cineSlowUntil = 0;
     RNG = this.daily ? seeded(this.daily.seed) : Math.random;
+    this._firstMatch = false; this._firstMatch = this._firstGame();
     this._setupActors();
     this._guidedReturn = !this.drill && !this.daily && !this.save.coached;
+    // First match: the first serve waits for a first touch, so a beginner reads how to hit before the ball comes.
+    this._waitTouch = this._guidedReturn ? Math.max(this.now, 0.001) : 0;   // never 0, which means "not waiting"
+    this._unlockText = "";
+    if (!this.drill && !this.daily) {
+      var st = this.save.shotTips || (this.save.shotTips = {}), self2 = this;
+      ["topspin", "drop"].forEach(function (k) { if (!self2._unlockText && !st[k] && self2._shotOpen(k)) { st[k] = true; self2._unlockText = (self2.t.shotUnlock || {})[k] || ""; } });
+      if (this._unlockText) { writeSave(this.save); this._banner(this._unlockText, 3400, "good"); }
+    }
     this.serverTeam = this.drill || this._guidedReturn ? 1 : 0;
     this.serveTurn = [0, 0];
     this.serverNum = (!this.drill && this._fmt().sideout && this.mode === "doubles") ? 2 : 1;   // official doubles starts "0-0-2"
@@ -1626,7 +1658,7 @@
       this._banner(message, 0);
       return;
     }
-    var instruction = this._isTouch ? (this.t.yourServeTouch || "Swipe up on the right, then release to serve.") :
+    var instruction = this._isTouch ? (this.t.yourServeTouch || "Tap the right side to serve, or swipe up to aim.") :
       (this.t.yourServe || "Press Space or click to serve.");
     var call = this._scoreCall();
     this._banner((call ? call + " \u00b7 " : "") + (srv.human ? instruction : ""), 0);
@@ -1665,6 +1697,7 @@
     if (k === "m" && down && !e.repeat) { this._toggleSound(); return; }
     if (this.paused) return;
     if (this.phase === "menu") return;
+    if (down) this._waitTouch = 0;
     if (k === " " && e.target === this.shotStyleEl) return;
     if (k === "e" && down && !e.repeat) { this._activatePower(); return; }
     if (map[k]) { this.keys[map[k]] = down; e.preventDefault(); }
@@ -1679,6 +1712,7 @@
   Duel.prototype._pDown = function (e) {
     if (this.phase === "menu") return;
     e.preventDefault();
+    this._waitTouch = 0;
     var p = this._pos(e);
     if (e.pointerType === "mouse") {
       // Click where you want the ball: map the cursor onto the far half.
@@ -1742,15 +1776,35 @@
     return { x: (this.keys.r ? 1 : 0) - (this.keys.l ? 1 : 0), y: (this.keys.u ? 1 : 0) - (this.keys.d ? 1 : 0) };
   };
 
+  // Early levels forgive timing: a swing waits for the ball (longer window, no fault for hitting before the bounce).
+  Duel.prototype._forgiving = function () {
+    if (this.daily) return false;
+    if (this.drill) return DRILLS[this.drill.id].difficulty === "relaxed";
+    return this._lv() < 3 || this.save.difficulty === "relaxed";
+  };
+
   Duel.prototype._swing = function (ax, ay, spin) {
     var h = this.human;
     if (this.phase !== "serve" && this.phase !== "rally") return;
     h.aimX = ax; h.aimY = ay; h.spin = clamp(Number(spin) || 0, -1, 1);
     h.shotStyle = this.drill && this.drill.style;
-    h.swingUntil = this.now + 0.26;
+    // Early levels forgive timing, but only for a swing made on the green ring or just before it: a tap made
+    // while the ball is still far gets the normal short window, so tapping at random no longer wins points.
+    // A swing on the green ring hits at once (no wait for a "cleaner" contact that could come too late).
+    // A tap a split second after the ring went off still counts as on the ring (the time it takes to react).
+    var green = this.phase === "rally" && this._hittable(), b = this.ball;
+    if (!green && this.phase === "rally" && b && this._greenBall === b.id && this.now - this._greenAt < (this._forgiving() ? 0.35 : 0.2)) green = true;
+    var soon = this.phase === "rally" && !green && this._hittableSoon(0.3);
+    // From level 4 an orange ring warns just before the green one: a tap made on it waits a little longer for the ball.
+    // A tap on it is kept and fires the moment the ring turns green, without ending the slow motion.
+    var ready = !green && this.phase === "rally" && b && this._readyCue();
+    h.greenSwing = green;
     h.swingAnim = this.now + 0.3;
     h.swung = false;
     this._shotFeedback = "";
+    if (ready) { h.armedBall = b.id; h.swingUntil = 0; this._shotAttempt = null; return; }
+    h.armedBall = null;
+    h.swingUntil = this.now + ((green || soon) && this._forgiving() ? 0.6 : 0.26);
     this._shotAttempt = this.phase === "rally" && this.ball && this.ball.live && !this.ball.dead ? this.ball.id : null;
   };
 
@@ -1762,8 +1816,23 @@
     return { tx: ax * 8.3, ty: dir * depth, speed: speed };
   }
 
+  // Shot types by swipe: a tap is a safe ball to the middle, a swipe down a drop (soft, into the kitchen, from level 2),
+  // a swipe up a top spin (fast, dips and runs on after the bounce, from level 4). The swipe's length sets the force.
+  var SHOT_AT = { drop: 1, topspin: 3 }, TOP_G = 1.45;
+  Duel.prototype._shotOpen = function (kind) {
+    if (this.daily) return true;
+    return Math.max(this.stage || 0, this._lv()) >= SHOT_AT[kind];
+  };
+  Duel.prototype._shotFor = function (ax, ay) {
+    var force = clamp((Math.abs(ay) - 0.35) / 0.65, 0, 1);
+    if (ay < -0.35 && this._shotOpen("drop")) return { tx: ax * 7, ty: lerp(7, 4, force), speed: lerp(24, 19, force), minT: 1.15, noSmash: true, kind: "drop" };
+    if (ay > 0.35 && this._shotOpen("topspin")) return { tx: ax * 8, ty: lerp(15.5, 19, force), speed: lerp(40, 50, force), top: true, kind: "topspin" };
+    // Before a shot type opens, a long swipe stays a plain shot of medium length.
+    return aimToShot(ax, clamp(ay, this._shotOpen("drop") ? -1 : -0.35, this._shotOpen("topspin") ? 1 : 0.35), 1);
+  };
+
   Duel.prototype._returnShot = function (ax, ay, style, spin) {
-    var shot = aimToShot(ax, ay, 1);
+    var shot = style ? aimToShot(ax, ay, 1) : this._shotFor(ax, ay);
     if (spin && !style) shot.spin = spin;
     if (style) {
       shot.speed = style === "touch" ? 23 : 45;
@@ -1787,15 +1856,17 @@
     var D = Math.max(1, Math.hypot(dx, dy));
     var T = D / speed;
     if (shot.loft) T = Math.max(T, 1.75);
+    if (shot.minT) T = Math.max(T, shot.minT);
+    var gr = G * (shot.top ? TOP_G : 1);   // a top spin dips: it falls faster, so a fast ball still lands in
     // Raise the arc until it clears the net. A stretched or rushed shot gets less margin, so it can clip the tape.
     var need = NET_H + 0.9 - badness * rand() * 1.7;
     // Only meaningful when the shot actually crosses the net. A ball struck just past the net toward
     // the far side never "clears" it, which used to inflate T without bound (z ~ 1000, point never ends).
     if (b.y * ty < 0 && Math.abs(dy) > 0.01) {
       for (var i = 0; i < 40 && T < 3.2; i++) {
-        var vz = (0.5 * G * T * T - b.z) / T;
+        var vz = (0.5 * gr * T * T - b.z) / T;
         var tn = (0 - b.y) / (dy / T);
-        var zn = b.z + vz * tn - 0.5 * G * tn * tn;
+        var zn = b.z + vz * tn - 0.5 * gr * tn * tn;
         if (zn >= need) break;
         T *= 1.05;
       }
@@ -1804,8 +1875,9 @@
     // was aimed; wind is not corrected (except on a special shot), so on a windy level everyone's ball drifts.
     var spin = clamp(Number(shot.spin) || 0, -1, 1), wind = this._wind || 0, comp = spin * SPIN_ACC + (shot.special ? wind : 0);
     b.spin = spin; b.ax = spin * SPIN_ACC + wind;
-    b.vx = (dx - 0.5 * comp * T * T) / T; b.vy = dy / T; b.vz = (0.5 * G * T * T - b.z) / T;
-    b.live = true; b.held = false; b.lastHitTeam = a.team; b.bounces = 0; b.hits += 1; b.id = ++this.ballId;
+    b.vx = (dx - 0.5 * comp * T * T) / T; b.vy = dy / T; b.vz = (0.5 * gr * T * T - b.z) / T;
+    b.top = shot.top ? 1 : 0;
+    b.live = true; b.held = false; b.lastHitTeam = a.team; b.lastHitter = a; b.bounces = 0; b.hits += 1; b.id = ++this.ballId;
     b.special = shot.special || ""; b.from = { x: b.x, y: b.y, z: b.z };
     if (a.human && spin && this._m) this._m.spins = (this._m.spins || 0) + 1;
     b.rate = (1 + clamp(Math.max(0, b.hits - 1) * 0.035, 0, 0.3)) * (this._twist() === "fast" ? 1.12 : 1);
@@ -1850,12 +1922,23 @@
     // A dead ball (point already awarded, e.g. into the net) must never be hit: that restarted the rally phase and froze the match.
     if (!b || !b.live || b.dead || b.lastHitTeam === a.team) return false;
     if (a.team === 0 ? b.y > 0.6 : b.y < -0.6) return false;
-    var reach = this._hitReach(a);
+    // A swing made on the green ring keeps a little extra reach, so the ball that was in reach when you tapped is not lost.
+    var reach = this._hitReach(a) * (a.human && a.greenSwing ? 1.35 : 1);
     var d = Math.hypot(b.x - a.x, b.y - a.y);
     if (d > reach || b.z > 8.6) return false;
     var volley = b.bounces === 0;
-    if (volley && b.hits < 3) { this._point(1 - a.team, "twoBounce"); return true; }
-    if (volley && Math.abs(a.y) < KIT && !(a.human && this._pw("pass"))) { this._point(1 - a.team, "kitchen"); return true; }
+    if (a.human && this._forgiving()) {
+      // An illegal volley is not played: the swing keeps waiting for the bounce, and the coach says why.
+      if (volley && (b.hits < 3 || (Math.abs(a.y) < KIT && !this._pw("pass")))) {
+        this._shotFeedback = b.hits < 3 ? "shotBounce" : "shotKitchen"; this._shotFeedbackUntil = this.now + 1.4;
+        return false;
+      }
+      // While the ball is still coming closer, wait for a cleaner contact.
+      var nd = Math.hypot(b.x + b.vx * 0.05 - a.x, b.y + b.vy * 0.05 - a.y);
+      if (!a.greenSwing && nd < d - 0.02 && d > 2.2 && this.now < a.swingUntil - 0.08) return false;
+    }
+    if (volley && b.hits < 3) { this._point(1 - a.team, "twoBounce", a); return true; }
+    if (volley && Math.abs(a.y) < KIT && !(a.human && this._pw("pass"))) { this._point(1 - a.team, "kitchen", a); return true; }
     var badness = clamp((d - 1.4) / (reach - 1.4), 0, 1);
     // A charged special fires by itself on the next decent hit, so it never asks for an extra button.
     var kind = a.human ? this._specialKind() : "", fired = "";
@@ -1869,6 +1952,10 @@
       this._clean = { t: this.now, x: cp.x, y: cp.y };
       this.fx.ring(cp.x, cp.y, "#ffd60a", 46);
     } else if (a.human && b.hits > 2 && badness < 0.2) this._clean = { t: this.now, x: 0, y: 0, still: true };
+    if (a.human && !fired && shot.kind) {
+      var sp = this._project(b.x, b.y, b.z), reduced = this.fx && this.fx.reduced;
+      this._clean = { t: this.now, x: sp.x, y: sp.y, still: !!reduced || !this.fx, text: (this.t.shotNames || {})[shot.kind] || shot.kind };
+    }
     return true;
   };
 
@@ -1941,14 +2028,15 @@
   // Forward-simulate the ball: first bounce, and where it is shortly after.
   Duel.prototype._predict = function () {
     var b = this.ball, s = { x: b.x, y: b.y, z: b.z, vx: b.vx, vy: b.vy, vz: b.vz }, dt = 1 / 60, bounce = null, after = null;
-    var ax = b.bounces ? 0 : (b.ax || 0), spin = b.bounces ? 0 : (b.spin || 0);
+    var ax = b.bounces ? 0 : (b.ax || 0), spin = b.bounces ? 0 : (b.spin || 0), top = b.bounces ? 0 : (b.top || 0);
     for (var t = 0; t < 4; t += dt) {
       if (!bounce) s.vx += ax * dt;
-      s.vz -= G * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+      s.vz -= G * (top && !bounce ? TOP_G : 1) * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
       if (s.z <= 0 && s.vz < 0) {
         if (bounce) break;
         bounce = { x: s.x, y: s.y, t: t };
         s.z = 0; s.vz *= -0.62; s.vx *= 0.72; s.vy *= 0.72; s.vx += spin * SPIN_KICK;
+        if (top) { s.vy *= 1.22; s.vz *= 0.8; }
       }
       if (bounce && !after && t >= bounce.t + 0.34) after = { x: s.x, y: s.y };
     }
@@ -1961,6 +2049,7 @@
     if (atNet && rand() < k.lobP) return { tx: (rand() - 0.5) * 12, ty: dir * 18, speed: 30, loft: true };
     var best = null, bestS = -1;
     var xs = [-7.6, -4, 0, 4, 7.6], ds = [3.8, 13, 18.6];
+    if (k.safe) { xs = [-5, -2.5, 0, 2.5, 5]; ds = [12, 14, 16.5]; }   // a safe partner keeps the ball well inside the lines
     for (var i = 0; i < xs.length; i++) for (var j = 0; j < ds.length; j++) {
       var tx = xs[i], ty = dir * ds[j];
       var open = Math.min.apply(null, foes.map(function (f) { return Math.hypot(f.x - tx, (f.y - ty) * 0.8); }));
@@ -2008,9 +2097,24 @@
   };
 
   // ───────────────────────── Rules ─────────────────────────
-  Duel.prototype._point = function (team, reason) {
+  // Who lost the point, for the banner: "you", "partner", "team" (your side, no single culprit) or "them".
+  Duel.prototype._pointWho = function (team, reason, by) {
+    if (team === 0) return "them";
+    var b = this.ball, a = by || ((reason === "out" || reason === "net" || reason === "serveShort") && b ? b.lastHitter : null);
+    if (a) return a.human ? "you" : "partner";
+    return this.mode === "doubles" && !this.daily ? "team" : "you";
+  };
+
+  // The short reason shown on every point, then the rule behind it the first time it happens.
+  Duel.prototype._pointText = function (team, reason, by) {
+    var t = this.t, who = this._pointWho(team, reason, by), lines = (t.pointWhy || {})[reason] || {};
+    return lines[who] || lines.you || "";
+  };
+
+  Duel.prototype._point = function (team, reason, by) {
     if (this.phase === "point" || this.phase === "menu") return;
     if (this.drill) { this._drillAttempt(false, reason); return; }
+    var whyText = this._pointText(team, reason, by);
     var b = this.ball; if (b) b.live = false;
     this.phase = "point";
     this._pointTeam = team;
@@ -2037,8 +2141,12 @@
     this._updateScore();
     var t = this.t, mine = team === 0;
     if (!mine) this._lastFault = reason;
-    var why = { out: t.out || "Out!", net: t.net || "Net!", twoBounce: t.twoBounce || "It had to bounce!", kitchen: t.kitchen || "Kitchen fault!", serveShort: t.serveShort || "Serve too short!", winner: "" }[reason] || "";
-    this._banner((why ? why + " " : "") + (scored ? (mine ? (t.yourPoint || "Your point") : (t.theirPoint || "Their point")) : (t.sideOut || "Side out")), 1300, mine ? "good" : "bad");
+    var why = whyText || { out: t.out || "Out!", net: t.net || "Net!", twoBounce: t.twoBounce || "It had to bounce!", kitchen: t.kitchen || "Kitchen fault!", serveShort: t.serveShort || "Serve too short!", winner: "" }[reason] || "";
+    // The first time each kind of point happens, the coach line explains the rule and the pause is longer to read it.
+    var seen = this.save.rulesSeen || (this.save.rulesSeen = {}), rule = (t.pointRules || {})[reason];
+    this._ruleText = ""; this._pointHold = 1.35;
+    if (rule && !seen[reason] && !this.daily) { seen[reason] = true; writeSave(this.save); this._ruleText = rule; this._pointHold = 3.2; }
+    this._banner((why ? why + "\n" : "") + (scored ? (mine ? (t.yourPoint || "Your point") : (t.theirPoint || "Their point")) : (t.sideOut || "Side out")), this._pointHold * 1000 - 50, mine ? "good" : "bad");
     if (!mine && this._opp().boss && !this._rage && this.score[1] >= Math.round(fmt.to * 0.55)) { this._rage = true; this.shakeUntil = this.now + 0.4; this._banner(t.bossRage || "RAGE!", 1500, "bad"); }
     this._sound(mine ? "milestone" : "fault");
     if (!mine) this._buzz("fault");
@@ -2059,6 +2167,7 @@
       this._logMatch(won, s, isDaily);
       this._track(isDaily ? "daily-complete" : "duel-complete");
       if (!isDaily && won && !sv.coached) sv.coached = true;
+      this._firstMatch = false;
       this._lastBoss = won && !isDaily && !!this._opp().boss;
       // Coins: soft currency earned by playing (the Daily pays once a day, on the first attempt).
       var firstDaily = isDaily && (!sv.daily || sv.daily.key !== this.daily.key);
@@ -2113,7 +2222,7 @@
     dt *= (b.rate || 1);
     var py = b.y;
     if (!b.bounces && b.ax) b.vx += b.ax * dt;
-    b.vz -= G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
+    b.vz -= G * (b.top && !b.bounces ? TOP_G : 1) * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
     if ((py < 0) !== (b.y < 0) && Math.abs(b.x) < CW + 1.5 && b.z < NET_H + BALL_R) {
       b.y = py; b.vy *= -0.12; b.vx *= 0.3; b.vz = Math.min(b.vz, 0);
       this._sound("bounce");
@@ -2124,6 +2233,7 @@
     if (b.z <= 0 && b.vz < 0) {
       b.z = 0; b.vz *= -0.62; b.vx *= 0.72; b.vy *= 0.72; b.bounces += 1;
       if (b.bounces === 1 && b.spin) { b.vx += b.spin * SPIN_KICK; b.spin = 0; }   // the spin kicks the ball sideways off the bounce
+      if (b.bounces === 1 && b.top) { b.vy *= 1.22; b.vz *= 0.8; b.top = 0; }      // a top spin runs on low and fast after the bounce
       b.ax = 0;
       if (b.dead) { if (b.bounces > 3) b.live = false; return; }
       this._sound("bounce");
@@ -2162,7 +2272,9 @@
     // Placement help: with no stick or key held, your player walks to where the ball can be hit cleanly.
     // Any manual input wins at once, so it never fights the player.
     this._aGoal = null;
-    if (ml < 0.12 && this._assistOn() && !(this.phase === "serve" && this.server === h)) {
+    // It pauses while a swing waits to connect, so it never walks you out of reach of the ball you just swung at.
+    var swingWaits = this.phase === "rally" && this.now < h.swingUntil && !h.swung;
+    if (ml < 0.12 && this._assistOn() && !swingWaits && !(this.phase === "serve" && this.server === h)) {
       var ag = this._assistGoal();
       if (ag) {
         var adx = ag.x - h.x, ady = ag.y - h.y, ad = Math.hypot(adx, ady);
@@ -2180,6 +2292,8 @@
       var dir = srv.team === 0 ? 1 : -1;
       if (srv.human) {
         if (this.now < h.swingUntil && !h.swung) { var sh = aimToShot(h.aimX, Math.max(-0.1, h.aimY), dir); sh.ty = dir * Math.max(10.5, Math.abs(sh.ty)); if (h.spin && !this.drill) sh.spin = h.spin; this._launch(h, sh, 0.7, 0.1); }
+      } else if (this._waitTouch && this.now - this._waitTouch < 5) {
+        this.phaseAt = this.now - 0.4;   // the first serve waits for a touch (or 5 seconds), then comes 0.7 s later
       } else if (this.now - this.phaseAt > 1.1) {
         if (this.drill) {
           var cfg = DRILLS[this.drill.id];
@@ -2191,12 +2305,18 @@
       return;
     }
 
+    if (this._hittable()) { this._greenAt = this.now; this._greenBall = b.id; }
+    // A tap kept from the orange ring fires as soon as the ring turns green; it is dropped if that ball never gets there.
+    if (h.armedBall != null) {
+      if (this.phase !== "rally" || !b || b.id !== h.armedBall || b.lastHitTeam !== 1 || !b.live || b.dead) h.armedBall = null;
+      else if (this._hittable()) { h.armedBall = null; h.greenSwing = true; h.swung = false; h.swingUntil = this.now + 0.26; this._shotAttempt = b.id; }
+    }
     if (this.phase === "rally" && this.now < h.swingUntil && !h.swung) {
       if (this._tryHit(h, this._returnShot(h.aimX, h.aimY, h.shotStyle, h.spin), 0.55)) h.swung = true;
     }
     if (this._shotAttempt != null && (h.swung || this.now >= h.swingUntil)) {
       if (this.phase === "rally" && b.id === this._shotAttempt && !h.swung) {
-        this._shotFeedback = b.lastHitTeam !== 1 || b.y > 0.6 ? "shotEarly" : "shotReach";
+        if (!(this._shotFeedback && this.now < this._shotFeedbackUntil)) this._shotFeedback = b.lastHitTeam !== 1 || b.y > 0.6 ? "shotEarly" : "shotReach";
         this._shotFeedbackUntil = this.now + 1;
       }
       this._shotAttempt = null;
@@ -2206,7 +2326,7 @@
     var steps = 4; for (var i = 0; i < steps; i++) this._stepBall(dt / steps);
     // Watchdog: a rally whose ball is no longer live must end, otherwise the match would hang.
     if (this.phase === "rally" && this.ball && !this.ball.live) this._point(1 - this.ball.lastHitTeam, "out");
-    if (this.phase === "point" && this.now - this.phaseAt > 1.35) this._afterPoint();
+    if (this.phase === "point" && this.now - this.phaseAt > (this._pointHold || 1.35)) this._afterPoint();
   };
 
   // ───────────────────────── Camera ─────────────────────────
@@ -2437,7 +2557,7 @@
     var bd0 = this._project(-CW - 9, CL + 7, 0), bd1 = this._project(CW + 9, CL + 7, 0), bh = Math.max(12, 2.6 * bd0.s);
     g.fillStyle = V.board[0]; g.fillRect(bd0.x, bd0.y - bh, bd1.x - bd0.x, bh);
     g.fillStyle = V.board[1]; g.font = "800 " + Math.round(bh * 0.62) + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-    var name = String(this.opts.appName || "KITCHEN RUSH").toUpperCase();
+    var name = String(this.opts.appName || "DINK DUEL").toUpperCase();
     var reps = g.measureText(name).width * 3.3 < bd1.x - bd0.x ? 1 : 0;   // three names when they fit, one otherwise
     for (var bi = -reps; bi <= reps; bi++) g.fillText(name, W / 2 + bi * (bd1.x - bd0.x) / 3, bd0.y - bh / 2);
     if (V.lights) this._fairyLights(g, V, st0, st1, sh);
@@ -2755,6 +2875,53 @@
   };
 
   // A faint ring where the placement help is taking you, so the movement never looks like the game playing by itself.
+  // True when a swing now would hit the incoming ball legally: the "hit now" moment.
+  Duel.prototype._hittable = function () {
+    var b = this.ball, h = this.human;
+    if (this.phase !== "rally" || !b || !b.live || b.dead || b.lastHitTeam !== 1 || b.y > 0.6 || !h) return false;
+    if (b.bounces === 0 && (b.hits < 3 || (Math.abs(h.y) < KIT && !this._pw("pass")))) return false;
+    return Math.hypot(b.x - h.x, b.y - h.y) <= this._hitReach(h) && b.z <= 8.6;
+  };
+
+  // True when the incoming ball will be within reach in about `secs` seconds (a swing "just before" the green ring).
+  Duel.prototype._hittableSoon = function (secs) {
+    var b = this.ball, h = this.human;
+    if (this.phase !== "rally" || !b || !b.live || b.dead || b.lastHitTeam !== 1 || !h) return false;
+    if (b.bounces === 0 && b.hits < 3) {
+      // Serve or return: it must bounce first, so "soon" means its bounce is close.
+      var pr = this._predict && this._predict(), bt = pr && pr.bounce;
+      if (!bt || bt.t == null || bt.t > secs) return false;
+    }
+    var d = Math.hypot(b.x - h.x, b.y - h.y), v = Math.hypot(b.vx || 0, b.vy || 0);
+    return d - v * secs <= this._hitReach(h);
+  };
+
+  // From level 4 (no timing forgiveness) the green ring can be shorter than a reaction, so an orange ring
+  // warns about READY_LEAD seconds before it: get ready, the ball is coming into reach.
+  Duel.prototype._readyCue = function () {
+    return !this._forgiving() && !this._hittable() && this._hittableSoon(READY_LEAD);
+  };
+  // What the ring at your feet shows: "green" (hit now), "ready" (orange, get ready) or "".
+  Duel.prototype._cueState = function () {
+    return this._hittable() ? "green" : this._readyCue() ? "ready" : "";
+  };
+  Duel.prototype._cueOn = function () { return this._cueState() !== ""; };
+
+  // A green ring at your feet while the ball can be hit: the cue for when to swing. Orange just before it, from level 4.
+  Duel.prototype._drawHitCue = function (g) {
+    var h = this.human, st = h ? this._cueState() : ""; if (!st) return;
+    var p = this._project(h.x, h.y, 0), pulse = reducedMotion() ? 1 : 1 + Math.sin(this.now * 14) * 0.06;
+    g.save(); g.translate(p.x, p.y); g.scale(1, 0.5);
+    if (st === "ready") {
+      g.strokeStyle = "rgba(255,159,28,0.95)"; g.lineWidth = 3;
+      g.beginPath(); g.arc(0, 0, 1.5 * p.s, 0, 7); g.stroke();
+      g.restore(); return;
+    }
+    g.fillStyle = "rgba(60,230,140,0.22)"; g.strokeStyle = "rgba(60,230,140,0.95)"; g.lineWidth = 4;
+    g.beginPath(); g.arc(0, 0, 1.5 * p.s * pulse, 0, 7); g.fill(); g.stroke();
+    g.restore();
+  };
+
   Duel.prototype._drawAssist = function (g) {
     var a = this._aGoal, h = this.human;
     if (!a || a.home || !h || Math.hypot(a.x - h.x, a.y - h.y) < 0.6) return;
@@ -2812,6 +2979,7 @@
   Duel.prototype._spawnCapsule = function () {
     var h = this.human, lo = Math.max(-8, h.zone[0] + 1), hi = Math.min(8, h.zone[1] - 1);
     if (lo >= hi) { lo = -8; hi = 8; }
+    if (!this.save.capsTip) { this.save.capsTip = true; writeSave(this.save); this._banner(this.t.capsuleHint || "Catch the falling capsules: each gives +1 super charge.", 2600); }
     this.capsule = { x: lo + rand() * (hi - lo), y: -(9 + rand() * 8), kind: this._equippedKey() || POWERS[Math.floor(rand() * POWERS.length)], born: this.now, until: this.now + CAPSULE_LIFE * (this._player().lucky ? 1.3 : 1) };
   };
 
@@ -2842,17 +3010,6 @@
     if (this.fx) { this.fx.burst(p.x, p.y, ["rgb(" + POWER_RGB[c.kind] + ")", "#ffffff"], 14, { speed: 280, up: 70 }); this.fx.ring(p.x, p.y, "rgb(" + POWER_RGB[c.kind] + ")", 56); }
   };
 
-  function capIcon(g, kind, r) {
-    g.save(); g.strokeStyle = "#0b1026"; g.fillStyle = "#0b1026"; g.lineWidth = Math.max(1.6, r * 0.24); g.lineCap = "round"; g.lineJoin = "round"; g.beginPath();
-    if (kind === "reach") { g.moveTo(-r, 0); g.lineTo(r, 0); g.moveTo(-r, 0); g.lineTo(-r * 0.5, -r * 0.45); g.moveTo(-r, 0); g.lineTo(-r * 0.5, r * 0.45); g.moveTo(r, 0); g.lineTo(r * 0.5, -r * 0.45); g.moveTo(r, 0); g.lineTo(r * 0.5, r * 0.45); g.stroke(); }
-    else if (kind === "touch") { g.arc(0, 0, r * 0.9, 0, 7); g.moveTo(0, -r * 0.55); g.lineTo(0, 0); g.lineTo(r * 0.45, r * 0.25); g.stroke(); }
-    else if (kind === "power") { for (var i = 0; i < 10; i++) { var a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; g[i ? "lineTo" : "moveTo"](Math.cos(a) * rr, Math.sin(a) * rr); } g.closePath(); g.fill(); }
-    else if (kind === "precision") { g.arc(0, 0, r * 0.7, 0, 7); g.moveTo(-r, 0); g.lineTo(-r * 0.35, 0); g.moveTo(r, 0); g.lineTo(r * 0.35, 0); g.moveTo(0, -r); g.lineTo(0, -r * 0.35); g.moveTo(0, r); g.lineTo(0, r * 0.35); g.stroke(); }
-    else if (kind === "sprint") { g.moveTo(-r, -r * 0.6); g.lineTo(-r * 0.2, 0); g.lineTo(-r, r * 0.6); g.moveTo(r * 0.1, -r * 0.6); g.lineTo(r * 0.9, 0); g.lineTo(r * 0.1, r * 0.6); g.stroke(); }
-    else { g.rect(-r * 0.8, -r * 0.55, r * 1.6, r * 1.1); g.moveTo(-r * 0.8, 0); g.lineTo(r * 0.8, 0); g.stroke(); }
-    g.restore();
-  }
-
   Duel.prototype._drawCapsule = function (g) {
     var c = this.capsule; if (!c) return;
     var age = this.now - c.born, t = Math.min(1, age / 0.9);
@@ -2871,7 +3028,9 @@
     g.beginPath();
     if (g.roundRect) g.roundRect(p.x - w / 2, p.y - h / 2, w, h, h / 2); else g.rect(p.x - w / 2, p.y - h / 2, w, h);
     g.fillStyle = gr; g.fill(); g.lineWidth = 2; g.strokeStyle = "#ffffff"; g.stroke();
-    g.translate(p.x, p.y); capIcon(g, c.kind, h * 0.32);
+    g.translate(p.x, p.y);
+    g.font = "900 " + Math.max(10, Math.round(h * 0.78)) + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = "#0b1026"; g.fillText("+1", 0, h * 0.04);
     g.restore();
   };
 
@@ -2884,7 +3043,7 @@
     g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
     g.font = "italic 900 " + size + "px system-ui, -apple-system, 'Segoe UI', sans-serif";
     g.lineWidth = Math.max(3, size * 0.22); g.strokeStyle = "rgba(4,8,20,0.8)";
-    var label = String(this.t.cleanHit || "CLEAN!");
+    var label = String(c.text || this.t.cleanHit || "CLEAN!");
     g.strokeText(label, x, y); g.fillStyle = "#ffd60a"; g.fillText(label, x, y);
     g.restore();
   };
@@ -2976,7 +3135,7 @@
 
   // ───────────────────────── Focus time (slow motion at contact) ─────────────────────────
   Duel.prototype._slowScale = function () { var v = clamp(0.16 + ((this.daily || this.drill) ? 0 : this._lv()) * 0.035, 0.16, 0.4); return this._pw("touch") ? v * 0.7 : v; };
-  Duel.prototype._slowBudget = function () { return clamp(1.1 - ((this.daily || this.drill) ? 0 : this._lv()) * 0.1, 0.5, 1.1) * (this._pw("touch") ? 1.8 : 1) * this._pstat("focus") * (this.daily ? 1 : DIFFICULTIES[this.drill ? DRILLS[this.drill.id].difficulty : this.save.difficulty].focus) * ((!this.daily && !this.drill && !this.save.coached && this._lv() === 0) ? 1.6 : 1); };   // real seconds per ball
+  Duel.prototype._slowBudget = function () { return clamp(1.1 - ((this.daily || this.drill) ? 0 : this._lv()) * 0.1, 0.5, 1.1) * (this._pw("touch") ? 1.8 : 1) * this._pstat("focus") * (this.daily ? 1 : DIFFICULTIES[this.drill ? DRILLS[this.drill.id].difficulty : this.save.difficulty].focus) * (this._firstGame() ? 1.6 : 1); };   // real seconds per ball
 
   Duel.prototype._wantSlow = function (realDt) {
     var b = this.ball, h = this.human;
@@ -3000,13 +3159,7 @@
     v.addColorStop(0, "rgba(8,12,40,0)");
     v.addColorStop(1, "rgba(8,12,40," + (0.62 * k).toFixed(3) + ")");
     g.fillStyle = v; g.fillRect(0, 0, W, H);
-    // Remaining focus time, drawn as a shrinking ring around the ball
-    var p = this._ballScreen;
-    if (p) {
-      var frac = clamp(this.slowLeft / this._slowBudget(), 0, 1);
-      g.strokeStyle = "rgba(255,214,10," + (0.95 * k).toFixed(3) + ")"; g.lineWidth = 4; g.lineCap = "round";
-      g.beginPath(); g.arc(p.x, p.y, Math.max(18, 1.5 * p.s), -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * frac); g.stroke();
-    }
+    // (The shrinking ring that used to count down the slow motion read as a clock; the green ring at your feet says "hit now" instead.)
     g.globalAlpha = k;
     g.font = "800 " + Math.round(Math.min(W, H) * 0.045) + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     g.lineWidth = 5; g.strokeStyle = "rgba(8,12,40,0.8)"; g.fillStyle = "#ffd60a"; g.lineJoin = "round";
@@ -3077,6 +3230,7 @@
       this._drawDrillBounce(g);
     }
     this._drawAssist(g);
+    this._drawHitCue(g);
     this._drawAim(g);
     this._drawPowerFx(g);
     this._drawCapsule(g);

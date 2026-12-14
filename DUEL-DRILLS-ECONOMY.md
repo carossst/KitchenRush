@@ -2,7 +2,7 @@
 
 ## Recommandation
 
-**Jetons Rush** en français, **Rush Tokens** en anglais. C’est la nouvelle appellation des pièces du Duel. Un ancien solde conserve sa valeur et le jeu utilise la même monnaie pour les personnages et les pouvoirs. Les jetons s’obtiennent en jouant. Les prix et les effets de la boutique sont visibles avant achat.
+**Jetons Dink** en français, **Dink Tokens** en anglais. C’est la nouvelle appellation des pièces du Duel. Un ancien solde conserve sa valeur et le jeu utilise la même monnaie pour les personnages et les pouvoirs. Les jetons s’obtiennent en jouant. Les prix et les effets de la boutique sont visibles avant achat.
 
 [Hearthstone](https://hearthstone.blizzard.com/en-us/news/23534414/revamping-progression-and-rewards-in-hearthstone) associe objectifs, récompenses de progression et or. Kitchen Rush reprend l’idée d’un objectif lisible qui donne envie de réessayer et d’un achat choisi. Les récompenses ici sont fixes, versées à la première réussite de chaque exercice, et les cinq pouvoirs de la boutique ont un prix fixe. Cette boucle se joue entièrement dans le navigateur avec la sauvegarde locale.
 
@@ -12,9 +12,9 @@
 
 | Niveau de l’exercice | Compétence | Premier résultat à 3 sur 5 |
 | --- | --- | --- |
-| Détente | Renvoyer profond au milieu | 30 jetons Rush |
-| Standard | Viser alternativement à gauche puis à droite | 45 jetons Rush |
-| Défi | Déposer une balle dans la cuisine | 60 jetons Rush |
+| Détente | Renvoyer profond au milieu | 30 jetons Dink |
+| Standard | Viser alternativement à gauche puis à droite | 45 jetons Dink |
+| Défi | Déposer une balle dans la cuisine | 60 jetons Dink |
 
 Les trois exercices sont accessibles dès le départ. Chacun utilise son repère, son lancer répétable et son propre temps de visée. Le moteur juge le premier rebond réel de la balle renvoyée. On peut rejouer gratuitement pour améliorer son record. Les essais ne font pas avancer le classement des adversaires. Les personnages, les supers et les capsules n’influencent pas le résultat d’un drill.
 
@@ -28,7 +28,7 @@ Le drill Balle courte permet de basculer entre Toucher et Drive. La visée reste
 
 ## Boutique
 
-| Effet du super | Prix en jetons Rush |
+| Effet du super | Prix en jetons Dink |
 | --- | --- |
 | Ralenti prolongé | 40 |
 | Portée accrue | 60 |
