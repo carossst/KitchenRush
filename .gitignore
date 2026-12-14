@@ -2,3 +2,8 @@
 node_modules/
 .env
 .env.*
+
+# Local database of the scores server: never commit it (it would be public on the site)
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
