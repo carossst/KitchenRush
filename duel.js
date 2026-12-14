@@ -537,6 +537,7 @@
   };
   Duel.prototype._assistHtml = function () {
     var t = this.t, on = !!this.save.assist;
+    if (!this._assistHere()) return '<p class="kr-muted kr-duel-assist-note">' + esc(t.assistLevel1 || "Placement help is for level 1. From level 2 you move to the ball yourself.") + '</p>';
     return '<div class="kr-duel-assist"><button class="kr-duel-switch" role="switch" aria-checked="' + on + '" data-duel="assist">' +
       '<span class="kr-duel-switch-label">' + esc(t.assistLabel || "Placement help") + '</span>' +
       '<span class="kr-duel-switch-track" aria-hidden="true"><span class="kr-duel-switch-thumb"></span></span></button>' +
@@ -1235,7 +1236,7 @@
       (canShare ? '<button class="kr-btn kr-btn--primary" data-duel="share">' + esc(t.shareDaily || "Share the challenge") + '</button>' +
         '<button class="kr-btn kr-btn--secondary" data-duel="card">' + esc(t.saveImage || "Save image") + '</button>' : '') +
       (!daily ? '<button class="kr-btn kr-btn--primary" data-duel="splash-next">' + esc(next) + '</button>' : '') +
-      (!won && !daily && !this.save.assist ? '<button class="kr-btn kr-btn--secondary" data-duel="assist-retry">' + esc(t.assistRetry || "Rematch with placement help") + '</button>' : '') +
+      (!won && !daily && !this.save.assist && this._assistHere() ? '<button class="kr-btn kr-btn--secondary" data-duel="assist-retry">' + esc(t.assistRetry || "Rematch with placement help") + '</button>' : '') +
       (drill ? '<button class="kr-btn kr-btn--secondary" data-duel="splash-drill">' +
         esc((t.drillRecommended || "Practise: {name}").replace("{name}", (t.drillNames || {})[drill] || drill)) + '</button>' : '') +
       '<button class="kr-btn ' + (daily && !canShare ? 'kr-btn--primary' : 'kr-btn--ghost') + '" data-duel="splash-go">' +
@@ -1961,7 +1962,10 @@
 
   // ───────────────────────── Placement help ─────────────────────────
   // Off in the Daily Duel (everyone plays the same match) and in drills (they train footwork).
-  Duel.prototype._assistOn = function () { return !!this.save.assist && !this.daily && !this.drill; };
+  // Placement help walks you to the ball on level 1 only. From level 2 you move yourself: with the help on,
+  // tapping at random still won almost every point (the ring stayed green for over a second).
+  Duel.prototype._assistHere = function () { return !this.daily && !this.drill && this._lv() === 0; };
+  Duel.prototype._assistOn = function () { return !!this.save.assist && this._assistHere(); };
   Duel.prototype._assistGoal = function () {
     var h = this.human, b = this.ball;
     if (!b || this.phase === "point" || this.phase === "menu") return null;
