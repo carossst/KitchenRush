@@ -1614,7 +1614,7 @@
     this._setupActors();
     this._guidedReturn = !this.drill && !this.daily && !this.save.coached;
     // First match: the first serve waits for a first touch, so a beginner reads how to hit before the ball comes.
-    this._waitTouch = this._guidedReturn ? this.now : 0;
+    this._waitTouch = this._guidedReturn ? Math.max(this.now, 0.001) : 0;   // never 0, which means "not waiting"
     this._unlockText = "";
     if (!this.drill && !this.daily) {
       var st = this.save.shotTips || (this.save.shotTips = {}), self2 = this;
