@@ -10,7 +10,6 @@
   "use strict";
 
   var CW = 10, CL = 22, KIT = 7, NET_H = 3, G = 30, BALL_R = 0.24;
-  var WIN_SCORE = 5;
   var DIFFICULTIES = {
     relaxed: { speed: 0.88, reaction: 1.25, error: 1.2, focus: 1.35 },
     standard: { speed: 1, reaction: 1, error: 1, focus: 1 },
@@ -149,7 +148,7 @@
     soft: { difficulty: "challenge", goal: 3, reward: 60, y: [1.5, 7], halfWidth: 6, feed: -10 }
   };
   var POWER_SECONDS = 10, CHARGE_MAX = 3;
-  var CAPSULE_SECONDS = 7, CAPSULE_LIFE = 8;   // a caught capsule gives a power for 7 s; it vanishes after 8 s
+  var CAPSULE_LIFE = 8;   // an uncaught capsule vanishes after 8 s
   var POWER_RGB = { reach: "63,208,255", touch: "180,140,255", power: "255,122,46", precision: "255,214,10", sprint: "60,230,140", pass: "255,93,162" };
 
   // Stored data is untrusted (hand-edited, truncated, from an older version): clamp everything.
@@ -285,12 +284,14 @@
     this._onResize = function () { self._resize(); };
     this._onKey = function (e) { self._key(e, true); };
     this._onKeyUp = function (e) { self._key(e, false); };
-    this._onVis = function () { self.lastTs = 0; };
+    // Leaving the app (call, notification, app switch) pauses a match instead of letting the opponent score.
+    this._onVis = function () { if (document.hidden && self._inMatch()) self._pause(); self.lastTs = 0; };
     window.addEventListener("resize", this._onResize);
     document.addEventListener("keydown", this._onKey);
     document.addEventListener("keyup", this._onKeyUp);
     document.addEventListener("visibilitychange", this._onVis);
-    root.querySelector(".kr-duel-exit").addEventListener("click", function () { self.destroy(); });
+    // During a match the first tap on the exit button pauses and asks; a second tap (or "Quit match") leaves.
+    root.querySelector(".kr-duel-exit").addEventListener("click", function () { if (self._inMatch() && !self.paused) self._pause(); else self.destroy(); });
     this.soundEl.addEventListener("click", function () { self._toggleSound(); });
     this.powerEl.addEventListener("click", function () { self._activatePower(); });
     this.shotStyleEl.addEventListener("click", function () {
@@ -1237,7 +1238,38 @@
     window.KR_CARD.download(o);
   };
 
+  // ───────────────────────── Pause ─────────────────────────
+  Duel.prototype._inMatch = function () {
+    return !!this.root && (this.phase === "serve" || this.phase === "rally" || this.phase === "point");
+  };
+
+  Duel.prototype._pause = function () {
+    if (this.paused || !this._inMatch()) return;
+    var t = this.t;
+    this.paused = true;
+    this.keys = {}; this.joy = null; this.swipe = null;
+    this.panelEl.innerHTML = '<div class="kr-duel-card kr-duel-pause" role="dialog" aria-modal="true" aria-labelledby="kr-duel-pause-title">' +
+      '<h2 id="kr-duel-pause-title" tabindex="-1">' + esc(t.pauseTitle || "Paused") + '</h2>' +
+      '<p>' + esc(this.drill ? (t.pauseTextDrill || "If you quit now, this drill ends here.") : (t.pauseText || "If you quit now, this match will not count.")) + '</p>' +
+      '<button class="kr-btn kr-btn--primary" data-duel="unpause">' + esc(t.pauseResume || "Resume") + '</button>' +
+      '<button class="kr-btn kr-btn--ghost" data-duel="quit-match">' + esc(t.pauseQuit || "Quit match") + '</button>' +
+      '</div>';
+    this.panelEl.classList.add("kr-duel-panel--on");
+    var go = this.panelEl.querySelector('[data-duel="unpause"]');
+    try { go.focus({ preventScroll: true }); } catch (_) { }
+  };
+
+  Duel.prototype._unpause = function () {
+    if (!this.paused) return;
+    this.paused = false;
+    this.lastTs = 0;
+    this.panelEl.classList.remove("kr-duel-panel--on");
+    this.panelEl.innerHTML = "";
+  };
+
   Duel.prototype._panelAction = function (a) {
+    if (a === "unpause") { this._unpause(); return; }
+    if (a === "quit-match") { this.destroy(); return; }
     if (a === "exit") { this.destroy(); return; }
     if (a === "practice") { this._showPractice(); return; }
     if (a === "shop") { this._showShop(); return; }
@@ -1390,6 +1422,7 @@
 
   Duel.prototype._startMatch = function () {
     this.panelEl.classList.remove("kr-duel-panel--on");
+    this.paused = false;
     this._clearScreenTimers();
     this.keys = {}; this.joy = null; this.swipe = null;
     this._lastFault = "";
@@ -1473,8 +1506,15 @@
     if (!this.root) return;
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     var map = { ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowUp: "u", w: "u", ArrowDown: "d", s: "d" };
-    if (k === "Escape" && down) { this.destroy(); return; }
+    if (k === "Escape" && down) {
+      // In a match Escape pauses, and a second Escape resumes; elsewhere it leaves as before.
+      if (this.paused) this._unpause();
+      else if (this._inMatch()) this._pause();
+      else this.destroy();
+      return;
+    }
     if (k === "m" && down && !e.repeat) { this._toggleSound(); return; }
+    if (this.paused) return;
     if (this.phase === "menu") return;
     if (k === " " && e.target === this.shotStyleEl) return;
     if (k === "e" && down && !e.repeat) { this._activatePower(); return; }
@@ -2400,8 +2440,12 @@
 
   Duel.prototype._frame = function (ts) {
     if (!this.root) return;
+    // Behind a menu the court is only a blurred backdrop: redraw it about 8 times a second instead of 60 to save battery.
+    if (this.phase === "menu" && this.lastTs && ts - this.lastTs < 120 && this.panelEl.classList.contains("kr-duel-panel--on")) return;
     var dt = this.lastTs ? clamp((ts - this.lastTs) / 1000, 0, 0.05) : 0.016;
     this.lastTs = ts;
+    // While paused, game time stands still (point delays, power timers and shakes wait too).
+    if (this.paused) dt = 0;
     var frozen = this.freezeUntil && this.now < this.freezeUntil;
     // Focus time: the world slows while the ball is in reach so the shot can be chosen.
     var want = this._wantSlow(dt) ? this._slowScale() : 1;

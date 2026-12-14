@@ -42,5 +42,15 @@ ok(/data-action="apply-update"/.test(index), "the update notice offers a Reload 
 ok(manifest.lang === "en" && !/edition=/.test(manifest.start_url), "manifest.json is the English manifest of the Duel app");
 ok(!/rally\.css|leaderboard|classement/i.test(read("privacy.html") + read("terms.html")), "privacy and terms pages describe this app, not the rally prototype");
 
+// Second round (version 24): rally leftovers removed, debug off on the live site, pause on leaving the app.
+for (const f of ["rally-app.js", "rally-rules.js", "rally.css", "players.js", "server/server.mjs", "manifest-us.json", "simulate.js"]) {
+  ok(!existsSync(new URL("../" + f, import.meta.url)), "rally leftover is back: " + f);
+}
+ok(/debug: \{[\s\S]{0,200}enabled: isLocalhost,/.test(cfg), "debug must be on only on localhost (players must not see raw error text)");
+const duel = read("duel.js");
+ok(/visibilitychange[\s\S]{0,40}_onVis|_onVis = function \(\) \{ if \(document\.hidden && self\._inMatch\(\)\) self\._pause\(\)/.test(duel), "leaving the app during a match must pause it");
+ok(/kr-duel-exit"\)\.addEventListener\("click", function \(\) \{ if \(self\._inMatch\(\) && !self\.paused\) self\._pause\(\)/.test(duel), "the exit button asks before leaving a match");
+ok(/if \(this\.paused\) dt = 0;/.test(duel), "game time must stand still while paused");
+
 console.log(checks + " checks, " + failed + " failed");
 process.exit(failed ? 1 : 0);

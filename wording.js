@@ -105,6 +105,11 @@
     duel: {
       canvasAria: "Match court",
       exit: "Exit match",
+      pauseTitle: "Paused",
+      pauseText: "If you quit now, this match will not count.",
+      pauseTextDrill: "If you quit now, this drill ends here.",
+      pauseResume: "Resume",
+      pauseQuit: "Quit match",
       you: "YOU",
       stageLabel: "Opponent {n}",
       modeAria: "Match type",
@@ -300,6 +305,11 @@
     duelFr: {
       canvasAria: "Terrain de match",
       exit: "Quitter le match",
+      pauseTitle: "Pause",
+      pauseText: "Si vous quittez maintenant, ce match ne comptera pas.",
+      pauseTextDrill: "Si vous quittez maintenant, l\u2019exercice s\u2019arr\u00eate ici.",
+      pauseResume: "Reprendre",
+      pauseQuit: "Quitter le match",
       you: "VOUS",
       stageLabel: "Adversaire {n}",
       modeAria: "Type de match",

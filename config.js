@@ -70,7 +70,7 @@
   window.KR_CONFIG = {
 
     // Product version (UI display, logs, SW cache key)
-    version: "23",
+    version: "24",
     // Optional anonymous statistics (GoatCounter, no cookies). Empty = off. Read HANDOFF.md ("Analytics") before enabling.
     analytics: { goatcounterUrl: "" },
     // The playful roster is the only player-facing naming mode.
@@ -965,7 +965,8 @@
     // DEBUG
     // ============================================
     debug: {
-      enabled: isLocalhost || isGitHubPages,
+      // Only on the owner's own machine: on the live site players should never see raw error text.
+      enabled: isLocalhost,
       logLevel: isLocalhost ? "debug" : (isGitHubPages ? "log" : "warn")
     },
 

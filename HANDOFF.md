@@ -716,5 +716,16 @@ Bugs fixed: tapping a toast threw a ReferenceError and the global handler replac
 buttons had no handler (it is outside `#app`); a new service worker reloaded open pages by itself (now the player taps "Reload");
 errors from other origins (extensions) no longer trigger the error screen; screen shake respects reduced motion; `.kr-screen` uses `100dvh`;
 unused Stripe preconnects removed. New contract checks at the end of `tests/pages.test.mjs`.
-Still on `main` and not loaded by the app: `rally-*.js`, `rally.css`, `players.js` (real athlete names), `server/`, `manifest-us.json`,
-`reports/`, `.env.example`, `simulate.js` and the rally tests (`rally`, `progress`, `server`, `feedback`). Remove them only on the owner's word.
+The rally leftovers (`rally-*.js`, `rally.css`, `players.js`, `server/`, `manifest-us.json`, `reports/`, `.env.example`, `simulate.js`
+and the rally tests) were removed in version 24 on the owner's word; `improve/pickleball-rally` keeps them for reference.
+
+## Pause, debug, cleanup (version 24)
+
+- **Pause**: leaving the app during a match (`visibilitychange` with `document.hidden`) pauses it (`_pause`, `_unpause`, `_inMatch`).
+  The exit button and Escape pause first and ask ("Resume" / "Quit match"); a second tap on the exit button or "Quit match" leaves.
+  While paused, game time stands still (`dt = 0` in `_frame`). The rule tests also set `paused = true`, which is why time must not move.
+  Copy: `pauseTitle`, `pauseText`, `pauseTextDrill`, `pauseResume`, `pauseQuit` (EN + `duelFr`).
+- **Battery**: behind a menu panel the court is redrawn about 8 times a second instead of 60.
+- **Debug** (`config.js`): on only on localhost; the live GitHub Pages site shows the plain error message, never raw error text.
+- **Cleanup**: unused variables removed in `duel.js`, `game.js`, `ui.js` (config values are still validated). `ui-screens.js` still builds
+  `nextPowerHtml` and `weeklyPowerHtml` without showing them: show them or remove them, a product choice.

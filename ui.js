@@ -19,11 +19,6 @@ void function () {
     return String(fn(str));
   }
 
-  function clampInt(n, min, max) {
-    const x = Number(n);
-    if (!Number.isFinite(x)) return min;
-    return Math.max(min, Math.min(max, Math.floor(x)));
-  }
 
   function requiredConfigNumber(value, name, opts) {
     var n = Number(value);
@@ -925,7 +920,6 @@ void function () {
     var worldNetYpx = court.netY * h;
     var worldKitchenLineYpx = court.kitchenLineY * h;
     var worldBaselineYpx = court.baselineY * h;
-    var worldPlayerYpx = court.playerY * h;
     var controlsYpx = court.controlsY * h;
     var worldOpponentYpx = court.opponentY * h;
     var playerHalfDepthPx = Math.max(1, worldBaselineYpx - worldNetYpx);
@@ -936,7 +930,8 @@ void function () {
     var oppScale = requiredConfigNumber(viewCfg.opponentCourtScale, "canvas.views." + activeView + ".opponentCourtScale", { min: 0.1, max: 1 });
     var cameraPerspectivePower = requiredConfigNumber(viewCfg.cameraPerspectivePower, "canvas.views." + activeView + ".cameraPerspectivePower", { min: 1, max: 3 });
     var opponentPerspectivePower = requiredConfigNumber(viewCfg.opponentPerspectivePower, "canvas.views." + activeView + ".opponentPerspectivePower", { min: 1, max: 2 });
-    var sidelineInsetFrac = requiredConfigNumber(this.config?.canvas?.sidelineInsetFrac, "canvas.sidelineInsetFrac", { min: 0.01, max: 0.3 });
+    // Still validated so a broken view config fails loudly, though the inset itself is no longer drawn.
+    requiredConfigNumber(this.config?.canvas?.sidelineInsetFrac, "canvas.sidelineInsetFrac", { min: 0.01, max: 0.3 });
     var nearSidelineInsetFrac = requiredConfigNumber(viewCfg.nearSidelineInsetFrac, "canvas.views." + activeView + ".nearSidelineInsetFrac", { min: 0.01, max: 0.3 });
     var netSidelineInsetFrac = requiredConfigNumber(viewCfg.netSidelineInsetFrac, "canvas.views." + activeView + ".netSidelineInsetFrac", { min: 0.05, max: 0.4 });
     var farSidelineInsetFrac = requiredConfigNumber(viewCfg.farSidelineInsetFrac, "canvas.views." + activeView + ".farSidelineInsetFrac", { min: 0.1, max: 0.45 });
@@ -970,12 +965,6 @@ void function () {
     }
     var worldOppBaselineYpx = Math.max(0, worldNetYpx - oppHalfDepthPx);
     var worldOppKitchenLineYpx = Math.max(0, worldNetYpx - kitchenDepthPx * oppScale);
-    var sidelineInsetPx = w * sidelineInsetFrac;
-    var nearSidelineInsetPx = w * nearSidelineInsetFrac;
-    var netSidelineInsetPx = w * netSidelineInsetFrac;
-    var farSidelineInsetPx = w * farSidelineInsetFrac;
-    var leftSidelineX = sidelineInsetPx;
-    var rightSidelineX = w - sidelineInsetPx;
     var centerLineX = w / 2;
 
     function lerpNum(a, b, t) {
@@ -1914,7 +1903,6 @@ void function () {
       var ballRadiusY = b.radius * (1 - bounceSquashMaxFrac * 0.7 * squash);
       ctx.save();
       ctx.globalAlpha = 0.22;
-      ctx.fillStyle = ctx.fillStyle;
       ctx.beginPath();
       ctx.ellipse(b.x, b.y, ballRadiusX * ballGlowScale, ballRadiusY * ballGlowScale, 0, 0, Math.PI * 2);
       ctx.fill();
