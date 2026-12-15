@@ -64,7 +64,7 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
-## Version 41 (2026-12-15): graphics from the benchmark (title picture, hit stop, cleaner match screen)
+## Version 45 (2026-12-15): graphics from the benchmark (title picture, hit stop, cleaner match screen)
 - Why: a graphics benchmark against pickleball and tennis arcade games and duel fighting games found the match clean but the
   title screen plain (dark background, text logo, half the screen empty), normal hits light, and a few overlaps on the match screen.
 - Title screen: `renderLandingHero` in duel.js draws a still picture (court under evening lights, crowd, two players facing each
@@ -77,6 +77,11 @@ to be broken, and how to verify work.
   drawn (the power chip covers the right end). The slow-motion call-out ("HIT!") moved to a dark pill near the top, fully visible
   almost at once (it was drawn faintly over the opponent).
 - Test: "the player's contact stops the world for a blink (hit stop); an opponent's does not" in tests/duel-rules.mjs.
+
+## Version 43 (2026-12-15): the keyboard aim marker matches the shot
+- Versions 39 and 40 made held arrows aim part way (`KEY_SIDE_AIM`, `KEY_UP_FORCE`), but the aim marker drawn on the court still used full arrows, so it showed the ball landing further out than it did. `_keyAim()` now gives both the shot and the marker.
+- Swipe aim was measured and left as it is: over 48 simulated matches at level 4, a narrower swipe (0.8) halved balls out but won the same (17/48 either way), the balls went into the net instead. At world 3 a side-swiping player wins about 4/24 whatever the width.
+- Test: "on the keyboard the aim marker shows where held arrows really send the ball".
 
 ## Version 40 (2026-12-15): a held up arrow attacks with a firm top spin, not the strongest one
 - On the keyboard, Space with the up arrow held now asks for a top spin at 0.65 force (`KEY_UP_FORCE` in duel.js) instead of the strongest one. Swipe and click are unchanged, and so is the down arrow (drop).
