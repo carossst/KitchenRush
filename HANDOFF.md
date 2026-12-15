@@ -64,6 +64,15 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 52 (2026-12-15): the combo finisher goes to the open side
+- `COMBO_OPEN = 5.5` in `duel.js`: in `_tryHit`, a finisher's `tx` moves to +-5.5 when that side leaves the opponent more room
+  (by more than 0.5) than where it was aimed; a wider aim on the open side is kept. Not against the boss (it is not fooled).
+- Why: the steady player made about 110 finishers per 48 matches but won the point on the finisher only 1 to 3 times, because a
+  finisher to the middle came straight back. Now, stages 4/6/9/12 (48 each): 68 finisher winners instead of 10, points with a
+  finisher won 62% instead of 46%, matches won 86/192 instead of 71. Random tapping 0/48 and hurry 9/48 unchanged.
+- Coach line (EN+FR) and DUEL-GAMEPLAY.md say the 3rd shot goes to the open side. Test: "a combo finisher goes to the open side,
+  unless the player aimed wider there or it is the boss".
+
 ## Version 51 (2026-12-15): the widest swipe aims part way to the side
 - `SWIPE_SIDE_AIM = 0.65` in `duel.js`: `_swipeAim` scales the sideways part, so a full sideways swipe aims like a held side arrow
   (`KEY_SIDE_AIM`), not onto the sideline. The aim marker uses `_swipeAim` too, so it stays honest.
