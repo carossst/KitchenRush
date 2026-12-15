@@ -20,6 +20,8 @@ async function run(browser, mode, who) {
   await page.goto(BASE + "/index.html");
   await page.waitForTimeout(700);
   await page.evaluate(() => { const o = KR_UI.prototype._startDuel; KR_UI.prototype._startDuel = function () { window.__ui = this; return o.call(this); }; });
+  // A player who has already picked a character opens on the select screen (a brand-new player goes straight to the match).
+  await page.evaluate(() => localStorage.setItem("kr:duel", JSON.stringify({ picked: true })));
   await page.click('[data-action="play-duel"]');
   await page.waitForTimeout(300);
   await page.click('[data-duel="setup-cancel"]');  // open the menu to choose the match type

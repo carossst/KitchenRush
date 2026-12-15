@@ -41,7 +41,7 @@
     { name: "Kitchen Ace", tag: "Owns the line", look: 7, trait: "tempo", spin: 0.2, speed: 15.5, react: 0.14, err: 0.9, aggr: 0.95, lobP: 0.2, dinkP: 0.4, volley: true, judge: 0.2, pace: 1.12,
       pal: { jerseyA: "#3a3a4a", jerseyB: "#11111a", shorts: "#000000", hair: "#101018", band: "#ffd60a", paddle: "#ffd60a", trim: "#ffd60a" } },
     // Final boss: bigger, red aura, "rage" at 3 points (faster, harder shots). Never gives a power.
-    { name: "Captain Kitchen", tag: "Final boss: never misses a dink", look: 2, trait: "tempo", boss: true, spin: 0.3, speed: 17, react: 0.1, err: 0.7, aggr: 1, lobP: 0.25, dinkP: 0.45, volley: true, judge: 0.1, pace: 1.18,
+    { name: "Captain Kitchen", tag: "Final boss: never misses a dink", look: 2, trait: "tempo", boss: true, spin: 0.3, speed: 17, react: 0.1, err: 0.7, aggr: 1, lobP: 0.1, dinkP: 0.45, sig: true, volley: true, judge: 0.1, pace: 1.18,
       pal: { jerseyA: "#ffd66e", jerseyB: "#b8860b", shorts: "#1a1a1a", hair: "#101018", band: "#ff3b3b", paddle: "#ff3b3b", trim: "#ff3b3b" } }
   ];
   // Body shapes, so each opponent reads apart even as a dark shape: small and quick, tall, stocky, lanky.
@@ -71,11 +71,22 @@
     if (w < 2 || LADDER[i].boss) return "";
     return TWISTS[(i + w) % 2];
   }
+  // From world 2, every opponent but the boss also plays one new habit, so a world feels different and not only faster:
+  // world 2 lobs over a player who comes to the net, world 3 mixes short and deep balls, and so on in turn.
+  var HABITS = ["lob", "mix"];
+  function worldHabit(lv) {
+    var w = Math.floor(lv / LADDER.length) + 1, i = lv % LADDER.length;
+    if (w < 2 || LADDER[i].boss) return "";
+    return HABITS[(w - 2) % HABITS.length];
+  }
   // Stars for a won level: 1 for the win, 2 for a margin of 3 or more, 3 when the opponent scored very little.
   function starsFor(to, you, them) {
     if (you <= them) return 0;
     return them <= Math.floor(to * 0.35) ? 3 : you - them >= 3 ? 2 : 1;
   }
+  // Captain Kitchen's signature lob: how often it is planned when you stand at the net (normal, then in rage).
+  var BOSS_SIG = 0.3, BOSS_SIG_RAGE = 0.45;
+  var STUCK_LOSSES = 3;   // losses in a row on one level before the result screen offers Relaxed mode
   var WIND_ACC = 3.5;       // ft/s² sideways on a "wind" level (the ball drifts, nobody corrects it)
   var SPIN_ACC = 16;        // ft/s² of curve at full spin; the shot is aimed so it still lands where it was aimed
   var SPIN_KICK = 4.5;      // ft/s sideways kick at the bounce at full spin
@@ -193,6 +204,12 @@
   var KEY_UP_FORCE = 0.65;  // how hard a held up arrow attacks (1 = the strongest top spin)
   var AIM_TIP_HITS = 3;    // aimed returns from level 3 on after which the "make them run" coach line stops
   var MOVE_TIP_HITS = 3;   // returns from level 2 on after which the "move to the ball" coach line stops
+  // Combo (from level 3): returns in a row that are each a different shot (middle, left, right, drop, top spin).
+  // The COMBO_NEED-th one is a finisher: it flies faster and straighter, and the opponent reads it late.
+  // Repeating a shot starts the count again at 1, so tapping the same way (or at random) never builds one.
+  var COMBO_NEED = 3, COMBO_FROM = 2, COMBO_SPEED = 1.12, COMBO_AIM = 0.3, COMBO_LATE = 0.3;
+  var COMBO_TIP_DONE = 2;  // finishers after which the combo coach line stops
+  var COMBO_BAD = 0.85;     // returns at least this stretched (see _tryHit badness) do not count in the combo
   var CAPSULE_LIFE = 8;   // an uncaught capsule vanishes after 8 s
   var POWER_RGB = { reach: "63,208,255", touch: "180,140,255", power: "255,122,46", precision: "255,214,10", sprint: "60,230,140", pass: "255,93,162" };
 
@@ -229,7 +246,10 @@
     d.moveHits = d.moveHits == null && Number(d.stage) > 1 ? MOVE_TIP_HITS : clamp(Math.floor(Number(d.moveHits) || 0), 0, MOVE_TIP_HITS);
     // Level 3 tip "aim away from the opponent": shown until the player has made this many aimed returns.
     d.aimHits = clamp(Math.floor(Number(d.aimHits) || 0), 0, AIM_TIP_HITS);
+    // Level 3 tip "combo": shown until the player has landed this many combo finishers.
+    d.comboHits = clamp(Math.floor(Number(d.comboHits) || 0), 0, COMBO_TIP_DONE);
     d.capsTip = d.capsTip === true;
+    d.bossSigSeen = d.bossSigSeen === true;
     d.shotTips = { drop: !!(d.shotTips && d.shotTips.drop === true), topspin: !!(d.shotTips && d.shotTips.topspin === true) };
     var rs = {};
     if (d.rulesSeen && typeof d.rulesSeen === "object") ["out", "net", "twoBounce", "kitchen", "serveShort", "winner"].forEach(function (k) { if (d.rulesSeen[k] === true) rs[k] = true; });
@@ -249,6 +269,7 @@
     d.endings = en; d.mastery = ma;
     var st = d.streak;
     d.streak = (st && typeof st === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String(st.last))) ? { last: String(st.last), n: clamp(Math.floor(Number(st.n) || 1), 1, 9999) } : null;
+    if (d.streak && /^\d{4}-\d{2}-\d{2}$/.test(String(st.joker))) d.streak.joker = String(st.joker);
     var ms = d.missions;
     if (ms && typeof ms === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String(ms.key))) {
       var pr = {}, dn = {};
@@ -435,7 +456,11 @@
     if (!extra && this._firstGame()) {
       o.speed *= 0.8; o.err *= 1.4; o.react *= 1.4; o.aggr *= 0.6;
     } else if (extra) {
-      o.speed += extra * 1.2; o.err = Math.max(0.4, o.err - extra * 0.15);
+      // From world 2 an opponent is harder mostly through a new habit (see worldHabit), and only a little through raw speed.
+      o.speed += extra * 0.9; o.err = Math.max(0.4, o.err - extra * 0.15);
+      var hb = worldHabit(this._lv());
+      if (hb === "lob") o.lobP = Math.max(o.lobP, 0.35);
+      else if (hb === "mix") o.mix = true;
       o.react = Math.max(0.07, o.react - extra * 0.02); o.pace *= 1 + extra * 0.05;
     }
     o.speed *= level.speed; o.react *= level.reaction; o.err *= level.error;
@@ -491,7 +516,7 @@
     if (result === "win" && this._lastBoss && this._advanced) head += '<p class="kr-muted">' + esc((t.worldUp || "World {w} unlocked: tougher opponents").replace("{w}", this._world())) + '</p>';
     if (result && this._lastEarn) head += '<p class="kr-duel-earn">' + esc((t.earned || "+{n} Dink Tokens").replace("{n}", this._lastEarn)) + '</p>';
     var touch = this._isTouch;
-    var tabs = ["play", "levels", "players", "courts", "progress"], tab = (this.tab && tabs.indexOf(this.tab) >= 0) ? this.tab : "play", tabNames = t.tabs || {};
+    var tabs = this._newcomer() ? ["play"] : ["play", "levels", "players", "courts", "progress"], tab = (this.tab && tabs.indexOf(this.tab) >= 0) ? this.tab : "play", tabNames = t.tabs || {};
     function tabBtn(id) {
       var selected = tab === id;
       return '<button role="tab" class="kr-duel-tab" id="kr-duel-tab-' + id + '" data-duel="tab-' + id +
@@ -508,8 +533,8 @@
       '<h2 class="kr-duel-name">' + esc(opp.name) + '</h2>' +
       '<p class="kr-muted">' + esc((t.tags && t.tags[this._oppIdx()]) || opp.tag || "") + '</p>' +
       (opp.trait && t.traits ? '<p class="kr-muted kr-duel-trait">' + esc((t.traitLabel || "Style: {x}").replace("{x}", t.traits[opp.trait] || "")) + '</p>' : "") +
-      this._twistHtml(this._twist()) +
-      '<div class="kr-duel-tabs" role="tablist">' + tabs.map(tabBtn).join("") + '</div>' +
+      this._twistHtml(this._twist()) + this._habitHtml() +
+      (tabs.length > 1 ? '<div class="kr-duel-tabs" role="tablist">' + tabs.map(tabBtn).join("") + '</div>' : '') +
       panel("play", this._goalHtml(result) + this._streakHtml() +
         this._modeHtml() + this._officialHtml() + this._difficultyHtml() + this._assistHtml() + this._nextUnlockHtml() +
         (this.save.picked ? '<button class="kr-btn kr-btn--secondary" data-duel="resume">' +
@@ -522,12 +547,12 @@
         '<p class="kr-duel-how">' + esc(t.specialHow || "Three clean hits charge your special move. It fires by itself on your next good hit.") + '</p>' +
         '<p class="kr-duel-how">' + esc(this._fmtText()) + '</p>' +
         '<button class="kr-btn kr-btn--ghost" data-duel="tutorial">' + esc(t.tutorialBtn || "Replay the tutorial") + '</button>') +
-      panel("levels", this._levelsHtml()) +
+      (tabs.length > 1 ? panel("levels", this._levelsHtml()) +
       panel("players", this._playerHtml() +
         '<button class="kr-btn kr-btn--ghost" data-duel="select">' + esc(t.selectOpen || "Open the select screen") + '</button>' +
         this._collectionHtml()) +
       panel("courts", this._venueHtml()) +
-      panel("progress", this._progressHtml()) +
+      panel("progress", this._progressHtml()) : '') +
       '<button class="kr-btn kr-btn--primary kr-duel-go" data-duel="go">' + esc(result ? (result === "win" ? (t.next || "Next opponent") : (t.retry || "Rematch")) : (t.start || "Start match")) + '</button>' +
       '<button class="kr-btn kr-btn--ghost" data-duel="exit">' + esc(t.home || "Back to menu") + '</button>' +
       '<button class="kr-btn kr-btn--ghost kr-duel-lang" data-duel="lang" lang="' + (this.lang === "fr" ? "en" : "fr") + '">' + (this.lang === "fr" ? "English" : "Français") + '</button>' +
@@ -551,6 +576,14 @@
     if (!tw) return "";
     var t = this.t;
     return '<p class="kr-duel-twist kr-duel-twist--' + tw + '"><strong>' + esc((t.twistNames || {})[tw] || tw) + '</strong> ' + esc((t.twistDescs || {})[tw] || "") + '</p>';
+  };
+  // What makes this opponent different: the boss's signature shot, or the habit of the current world.
+  Duel.prototype._habitHtml = function () {
+    if (this.daily || this.drill) return "";
+    var t = this.t, opp = this._opp(), hb = worldHabit(this._lv());
+    if (opp.sig) return '<p class="kr-duel-twist kr-duel-twist--habit"><strong>' + esc(t.bossSigName || "Signature shot") + '</strong> ' + esc(t.bossSigHow || "When a \"!\" lights up over Captain Kitchen, a deep lob is coming. Step back.") + '</p>';
+    if (!hb) return "";
+    return '<p class="kr-duel-twist kr-duel-twist--habit"><strong>' + esc((t.habitNames || {})[hb] || hb) + '</strong> ' + esc((t.habitDescs || {})[hb] || "") + '</p>';
   };
   Duel.prototype._assistHtml = function () {
     var t = this.t, on = !!this.save.assist;
@@ -848,6 +881,12 @@
     return !this.daily && !this.drill && this.save.coached && this._lv() >= 2 && !this._moveTipOn() && (this.save.aimHits || 0) < AIM_TIP_HITS;
   };
 
+  // From level 3, once "make them run" is done: the combo line, until two finishers.
+  Duel.prototype._comboOn = function () { return !this.daily && !this.drill && this._lv() >= COMBO_FROM; };
+  Duel.prototype._comboTipOn = function () {
+    return this._comboOn() && this.save.coached && !this._moveTipOn() && !this._aimTipOn() && (this.save.comboHits || 0) < COMBO_TIP_DONE;
+  };
+
   // Tutorial coach: one short hint at a time during the first match.
   Duel.prototype._coachTick = function () {
     var el = this.coachEl; if (!el) return;
@@ -862,6 +901,7 @@
     }
     if (!key && this._moveTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "moveTip";
     if (!key && this._aimTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "aimTip";
+    if (!key && this._comboTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "comboTip";
     if (this.phase === "rally" && this.now < this._shotFeedbackUntil && this._shotFeedback) key = this._shotFeedback;
     if (this.phase === "point" && this._ruleText) key = "rule";
     if (this.phase === "serve" && this._unlockText && this.score[0] + this.score[1] === 0 && !key) key = "unlock";
@@ -1136,12 +1176,18 @@
       return '<li class="' + (done ? "kr-duel-mission--done" : "") + '"><span>' + esc((names[x.id] || x.id).replace("{n}", x.n)) + '</span><b>' + (done ? "\u2713" : p + "/" + x.n) + '</b></li>';
     }).join("") + '</ul></div>';
   };
-  // Coming back on consecutive days: +5 tokens per day of the streak (up to +35). Missing a day only restarts the count.
+  // Coming back on consecutive days: +5 tokens per day of the streak (up to +35). One missed day a week is forgiven;
+  // a longer gap only restarts the count.
   Duel.prototype._checkStreak = function () {
     var sv = this.save, today = dayKey(0), st = sv.streak;
     if (st && st.last === today) return;
-    var n = (st && st.last === dayKey(-1)) ? st.n + 1 : 1;
+    var n = 1, joker = (st && st.joker) || "";
+    this._streakJoker = false;
+    if (st && st.last === dayKey(-1)) n = st.n + 1;
+    // One missed day is forgiven, at most once a week, so a single busy day does not wipe a long streak.
+    else if (st && st.last === dayKey(-2) && (!joker || joker <= dayKey(-7))) { n = st.n + 1; joker = today; this._streakJoker = true; }
     sv.streak = { last: today, n: n };
+    if (joker) sv.streak.joker = joker;
     this._streakBonus = n > 1 ? 5 * Math.min(n, 7) : 0;
     if (this._streakBonus) sv.coins = clamp((Number(sv.coins) || 0) + this._streakBonus, 0, 999999);
     writeSave(sv);
@@ -1150,7 +1196,8 @@
     var t = this.t, st = this.save.streak, out = "";
     if (this._streakBonus && st) out = '<p class="kr-duel-earn">' + esc((t.streakBonus || "Day {n} in a row! +{c} Dink Tokens").replace("{n}", st.n).replace("{c}", this._streakBonus)) + '</p>';
     else if (st && st.n > 1) out = '<p class="kr-muted">' + esc((t.streakLine || "Streak: {n} days").replace("{n}", st.n)) + '</p>';
-    this._streakBonus = 0;
+    if (this._streakJoker && out) out += '<p class="kr-muted">' + esc(t.streakJoker || "You missed a day, and your streak kept going. That happens once a week.") + '</p>';
+    this._streakBonus = 0; this._streakJoker = false;
     return out;
   };
   Duel.prototype._mastery = function (p) { var w = (this.save.mastery || {})[p.id] || 0; return w >= 10 ? 2 : w >= 3 ? 1 : 0; };
@@ -1167,12 +1214,18 @@
     return '<p class="kr-duel-unlock">' + esc(txt.replace("{name}", this._pname(next))) + '</p>';
   };
 
+  // A brand-new player (never picked a character, no level won yet) goes straight to the match: the player and court
+  // choices, and the menu tabs, open after the first win.
+  Duel.prototype._newcomer = function () {
+    return !this.daily && !this.save.picked && this.stage < 1;
+  };
   Duel.prototype._beginMatchSetup = function () {
     this.daily = null;
     this.drillReturn = false;
-    this.matchSetup = true;
     this.previewPlayer = null;
     this.previewVenue = this._venueId();
+    if (this._newcomer()) { this.matchSetup = false; this._showVersus(); return; }
+    this.matchSetup = true;
     this._showSelect();
   };
 
@@ -1295,7 +1348,7 @@
     var court = (t.venues || {})[this._venueId()] || "";
     var reduced = false; try { reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (_) { }
     this.panelEl.innerHTML =
-      '<div class="kr-duel-card kr-duel-versus-card">' + (this.daily ? '' : this._setupSteps(2)) + '<button class="kr-duel-versus" data-duel="versus-go">' +
+      '<div class="kr-duel-card kr-duel-versus-card">' + (this.daily || this._newcomer() ? '' : this._setupSteps(2)) + '<button class="kr-duel-versus" data-duel="versus-go">' +
       '<span class="kr-duel-vs-side kr-duel-vs-side--l"><canvas width="150" height="168" aria-hidden="true" data-portrait="' + mine.id + '"></canvas><strong>' + esc(this.daily ? (t.you || "YOU") : this._pname(mine)) + '</strong></span>' +
       '<span class="kr-duel-vs-mid" aria-hidden="true">' + esc(t.versusVs || "VS") + '</span>' +
       '<span class="kr-duel-vs-side kr-duel-vs-side--r"><canvas width="150" height="168" aria-hidden="true" data-opp="1"></canvas><strong>' + esc(opp.name) + '</strong></span>' +
@@ -1340,6 +1393,8 @@
         '<button class="kr-btn kr-btn--secondary" data-duel="card">' + esc(t.saveImage || "Save image") + '</button>' : '') +
       (!daily ? '<button class="kr-btn kr-btn--primary" data-duel="splash-next">' + esc(next) + '</button>' : '') +
       (!won && !daily && !this.save.assist && this._assistHere() ? '<button class="kr-btn kr-btn--secondary" data-duel="assist-retry">' + esc(t.assistRetry || "Rematch with placement help") + '</button>' : '') +
+      (!won && !daily && this._stuck() ? '<p class="kr-duel-result-note">' + esc(t.stuckNote || "Three tries on this level. Relaxed mode slows the opponent down; you can switch back any time in the menu.") + '</p>' +
+        '<button class="kr-btn kr-btn--secondary" data-duel="relax-retry">' + esc(t.relaxRetry || "Rematch in Relaxed mode") + '</button>' : '') +
       (drill ? '<button class="kr-btn kr-btn--secondary" data-duel="splash-drill">' +
         esc((t.drillRecommended || "Practise: {name}").replace("{name}", (t.drillNames || {})[drill] || drill)) + '</button>' : '') +
       '<button class="kr-btn ' + (daily && !canShare ? 'kr-btn--primary' : 'kr-btn--ghost') + '" data-duel="splash-go">' +
@@ -1351,6 +1406,17 @@
     this._announce(title);
     this.panelEl.scrollTop = 0;
     this.panelEl.querySelector(".kr-btn--primary").focus({ preventScroll: true });
+  };
+
+  // Three losses in a row on the level just played (and not already in Relaxed mode): the result screen offers Relaxed mode.
+  Duel.prototype._stuck = function () {
+    if (this.save.difficulty === "relaxed") return false;
+    var h = this.save.history || [], lv = this._lv(), n = 0;
+    for (var i = h.length - 1; i >= 0 && n < STUCK_LOSSES; i--) {
+      if (h[i].stage !== lv || h[i].you >= h[i].them) break;
+      n++;
+    }
+    return n >= STUCK_LOSSES;
   };
 
   // Character ending, shown once on the result screen after the boss is beaten with that character.
@@ -1644,6 +1710,7 @@
     if (a === "go") { if (this._lastResult !== "lose") this.level = null; this._beginMatchSetup(); return; }
     if (a === "assist") { this.save.assist = !this.save.assist; writeSave(this.save); this._showMenu(this._lastResult, a); return; }
     if (a === "assist-retry") { this.save.assist = true; writeSave(this.save); this._startMatch(); return; }
+    if (a === "relax-retry") { this.save.difficulty = "relaxed"; writeSave(this.save); this._startMatch(); return; }
     if (a === "lvl-play") {
       var lp = this.levelPick != null && this.levelPick <= this.stage ? this.levelPick : this.stage;
       this.level = lp < this.stage ? lp : null; this.daily = null;
@@ -1715,6 +1782,7 @@
     this.charge = this._player().startCharge || 0;
     this.power = null;
     this.special = 0; this._cine = null; this._cineSlowUntil = 0;
+    this.combo = { n: 0, last: "" };
     RNG = this.daily ? seeded(this.daily.seed) : Math.random;
     this._firstMatch = false; this._firstMatch = this._firstGame();
     this._setupActors();
@@ -1744,7 +1812,7 @@
     // Wind level: a new gust for every point (strength and side). RNG is only drawn on a wind level, so the Daily stays seeded the same.
     this._wind = this._twist() === "wind" ? (rand() < 0.5 ? -1 : 1) * WIND_ACC * (0.6 + rand() * 0.4) : 0;
     this.phaseAt = this.now;
-    this.actors.forEach(function (a) { a.x = a.homeX; a.y = a.homeY; a.vx = a.vy = 0; a.swingUntil = 0; a.planId = -1; });
+    this.actors.forEach(function (a) { a.x = a.homeX; a.y = a.homeY; a.vx = a.vy = 0; a.swingUntil = 0; a.planId = -1; a.sig = false; });
     var team = this._teamActors(this.serverTeam);
     var srv = team[this.serveTurn[this.serverTeam] % team.length];
     this.server = srv;
@@ -1963,6 +2031,8 @@
     var speed = (smash ? 58 : shot.speed) * (pw ? 1.15 : pp ? 1.06 : 1);
     if (a.human && this._pw("precision")) sigma *= 0.45;
     if (shot.special) { smash = shot.special === "meteor"; speed = shot.speed; sigma = 0; badness = 0; }
+    if (shot.combo) { sigma *= COMBO_AIM; badness = 0; }   // a combo finisher goes where it was aimed and clears the net
+    b.combo = !!shot.combo;   // the opponent reads a finisher late (see _ai)
     // (Rally ramp is applied as the ball clock rate `b.rate`, set below: speeding up the shot itself cannot work
     // because the arc must still clear the net.)
     var tx = shot.tx + gauss() * sigma, ty = shot.ty + gauss() * sigma * 1.3;
@@ -1996,6 +2066,8 @@
     b.top = shot.top ? 1 : 0;
     b.live = true; b.held = false; b.lastHitTeam = a.team; b.lastHitter = a; b.bounces = 0; b.hits += 1; b.id = ++this.ballId;
     b.special = shot.special || ""; b.from = { x: b.x, y: b.y, z: b.z };
+    b.stretched = !a.human && a.team === 1 && badness >= 0.5;   // you made them run for it
+    if (!a.human) { a.sig = false; if (a.skill && a.skill.mix) this._mixDeep = !this._mixDeep; }   // signature lob played; "mix" turns short/deep
     if (a.human && spin && this._m) this._m.spins = (this._m.spins || 0) + 1;
     b.rate = (1 + clamp(Math.max(0, b.hits - 1) * 0.035, 0, 0.3)) * (this._twist() === "fast" ? 1.12 : 1);
     if (this._m) this._m.maxRally = Math.max(this._m.maxRally, b.hits);
@@ -2040,6 +2112,42 @@
     return a.human ? 4.7 * this._pstat("reach") * (this._pw("reach") ? 1.35 : 1) : 3.4;
   };
 
+  // ───────────────────────── Combo ─────────────────────────
+  // Which shot a return was, for the combo: a drop, a top spin, or a plain ball to the left, the middle or the right.
+  Duel.prototype._shotFamily = function (shot, ax) {
+    if (shot && shot.kind === "drop") return "drop";
+    if (shot && shot.kind === "topspin") return "top";
+    return ax <= -0.3 ? "left" : ax >= 0.3 ? "right" : "mid";
+  };
+  // Counts the human's return in the combo and returns the new count (COMBO_NEED or more = this return is the finisher).
+  // Only decent contacts count (badness under 0.6); a lost point breaks the chain (see _point).
+  Duel.prototype._comboStep = function (shot, ax, badness) {
+    var c = this.combo || (this.combo = { n: 0, last: "" });
+    if (!this._comboOn() || shot.special || shot.loft) return 0;
+    if (badness >= COMBO_BAD) return 0;   // a badly stretched return neither counts nor breaks the chain
+    var fam = this._shotFamily(shot, ax);
+    c.n = fam !== c.last ? c.n + 1 : 1; c.last = fam;
+    var n = c.n;
+    if (n >= COMBO_NEED) {
+      c.n = 0; c.last = "";
+      if (this._m) this._m.combos = (this._m.combos || 0) + 1;
+      if (this._comboTipOn()) { this.save.comboHits = (this.save.comboHits || 0) + 1; writeSave(this.save); }
+    }
+    return n;
+  };
+  // The hit counter over the ball ("COMBO x2"), and on the finisher a gold burst and a short freeze.
+  Duel.prototype._comboFx = function (n) {
+    var b = this.ball, fin = n >= COMBO_NEED, p = this._project(b.x, b.y, b.z), reduced = !this.fx || this.fx.reduced;
+    var text = fin ? (this.t.comboFinish || "COMBO!") : String(this.t.comboCount || "COMBO x{n}").replace("{n}", n);
+    this._clean = { t: this.now, x: p.x, y: p.y, still: reduced, text: text };
+    if (!fin) return;
+    this._buzz("smash");
+    if (reduced) return;
+    this.freezeUntil = Math.max(this.freezeUntil || 0, this.now + 0.07);
+    this.fx.burst(p.x, p.y, ["#ffd60a", "#ffffff", "#ff8a3d"], 22, { speed: 400, up: 50 });
+    this.fx.ring(p.x, p.y, "#ffd60a", 80);
+  };
+
   Duel.prototype._tryHit = function (a, shot, sigma) {
     var b = this.ball;
     // A dead ball (point already awarded, e.g. into the net) must never be hit: that restarted the rally phase and froze the match.
@@ -2066,6 +2174,9 @@
     // A charged special fires by itself on the next decent hit, so it never asks for an extra button.
     var kind = a.human ? this._specialKind() : "", fired = "";
     if (kind && this.special >= SPECIAL_NEED && badness < 0.6) { shot = this._specialShot(kind); this.special = 0; fired = kind; }
+    var combo = a.human && !fired ? this._comboStep(shot, a.aimX, badness) : 0;
+    // The finisher: a plain ball or a top spin goes faster; a drop keeps its soft pace (a faster drop would sail long).
+    if (combo >= COMBO_NEED) shot = Object.assign({}, shot, { combo: true, speed: shot.kind === "drop" ? shot.speed : shot.speed * COMBO_SPEED });
     this._launch(a, shot, sigma + badness * 2.6, badness);
     if (fired) this._fireSpecial(fired);
     else if (kind && b.hits > 2 && badness < 0.2) this._chargeSpecial();
@@ -2075,10 +2186,11 @@
       this._clean = { t: this.now, x: cp.x, y: cp.y };
       this.fx.ring(cp.x, cp.y, "#ffd60a", 46);
     } else if (a.human && b.hits > 2 && badness < 0.2) this._clean = { t: this.now, x: 0, y: 0, still: true };
-    if (a.human && !fired && shot.kind) {
+    if (a.human && !fired && shot.kind && combo < 2) {
       var sp = this._project(b.x, b.y, b.z), reduced = this.fx && this.fx.reduced;
       this._clean = { t: this.now, x: sp.x, y: sp.y, still: !!reduced || !this.fx, text: (this.t.shotNames || {})[shot.kind] || shot.kind };
     }
+    if (combo >= 2) this._comboFx(combo);
     return true;
   };
 
@@ -2172,6 +2284,12 @@
   Duel.prototype._aiShot = function (a) {
     var k = a.skill, dir = a.team === 0 ? 1 : -1, foes = this._teamActors(1 - a.team);
     var atNet = foes.some(function (f) { return Math.abs(f.y) < KIT + 2; });
+    // The boss's signature shot, announced by the "!" over its head: a deep lob to the side away from you.
+    // (This is called every frame while the ball is playable, so the flag is cleared in _launch, on the real hit.)
+    if (a.sig) {
+      var fx = foes.length ? foes.reduce(function (s, f) { return s + f.x; }, 0) / foes.length : 0;
+      return { tx: (fx > 0 ? -1 : 1) * 5.5, ty: dir * 18.5, speed: 30, loft: true, sig: true };
+    }
     if (atNet && rand() < k.lobP) return { tx: (rand() - 0.5) * 12, ty: dir * 18, speed: 30, loft: true };
     var best = null, bestS = -1;
     var xs = [-7.6, -4, 0, 4, 7.6], ds = [3.8, 13, 18.6];
@@ -2185,6 +2303,7 @@
       else if (tr === "sides") s += Math.abs(tx) * 0.45;
       else if (tr === "left") s += (tx < 0 ? 2.5 : 0);
       else if (tr === "right") s += (tx > 0 ? 2.5 : 0);
+      if (k.mix && j === (this._mixDeep ? 2 : 0)) s += 5;   // "mix" habit: short ball, then deep ball, in turn
       if (s > bestS) { bestS = s; best = { tx: tx, ty: ty, speed: (j === 0 ? 20 : j === 1 ? 32 : 43) * k.pace * ((k.boss && this._rage) ? 1.1 : 1) }; }
     }
     if (k.trait === "tempo") { this._tempo = !this._tempo; best.speed *= this._tempo ? 1.25 : 0.78; }
@@ -2207,7 +2326,13 @@
         a.goalX = pr.after.x;
         a.goalY = clamp(pr.after.y + dir * 1.2, a.team === 0 ? -CL - 5 : 1, a.team === 0 ? -1 : CL + 5);
         // A curved ball and a special shot are read a little late.
-        a.reactAt = this.now + k.react * (0.8 + rand() * 0.5) + Math.abs(b.spin || 0) * 0.12 + (b.special ? (k.boss ? 0.12 : 0.28) : 0);
+        a.reactAt = this.now + k.react * (0.8 + rand() * 0.5) + Math.abs(b.spin || 0) * 0.12 + (b.special ? (k.boss ? 0.12 : 0.28) : 0) + (b.combo && !k.boss ? COMBO_LATE : 0);
+      }
+      a.sig = false;
+      if (k.sig && !this.drill && a.mine && !a.leave && b.hits >= 2 && this._teamActors(1 - a.team).some(function (f) { return Math.abs(f.y) < KIT + 2; }) &&
+        rand() < (this._rage ? BOSS_SIG_RAGE : BOSS_SIG)) {
+        a.sig = true;
+        if (!this.save.bossSigSeen && !this.daily) { this.save.bossSigSeen = true; writeSave(this.save); this._banner(this.t.bossSig || "When the \"!\" lights up over Captain Kitchen, a deep lob is coming: step back!", 2600, "bad"); }
       }
     }
     var gx = a.homeX, gy = a.homeY;
@@ -2233,7 +2358,9 @@
 
   // The short reason shown on every point, then the rule behind it the first time it happens.
   Duel.prototype._pointText = function (team, reason, by) {
-    var t = this.t, who = this._pointWho(team, reason, by), lines = (t.pointWhy || {})[reason] || {};
+    var t = this.t, who = this._pointWho(team, reason, by), lines = (t.pointWhy || {})[reason] || {}, b = this.ball;
+    // A point the opponent gave away after you made it run says so, so good placement gets the credit.
+    if (team === 0 && (reason === "out" || reason === "net") && b && b.stretched && b.lastHitTeam === 1) return t.pointWhyStretch || "You made them run: their stretched shot missed.";
     return lines[who] || lines.you || "";
   };
 
@@ -2243,6 +2370,8 @@
     var whyText = this._pointText(team, reason, by);
     var b = this.ball; if (b) b.live = false;
     this.phase = "point";
+    // A lost point breaks the combo; a won point keeps it, so the chain can run over several short points.
+    if (team !== 0) this.combo = { n: 0, last: "" };
     this._pointTeam = team;
     this._guidedReturn = false;
     this._coachSuccessUntil = 0;
@@ -2859,6 +2988,13 @@
       this._ring(g, a.x, a.y, 3.2 + pu * 0.18, 0, Math.PI * 2, true);
       g.save(); g.fillStyle = "rgba(255,59,59," + (rg ? 0.3 : 0.18) + ")"; g.fill(); g.strokeStyle = "rgba(255,90,90,0.95)"; g.lineWidth = 3; g.stroke(); g.restore();
       if (rg && this.fx && !this.fx.reduced && Math.random() < 0.5) { var bp = this._project(a.x, a.y, 4); this.fx.burst(bp.x + (Math.random() - 0.5) * 20, bp.y, ["#ff3b3b", "#ffd60a"], 1, { speed: 50, up: 120, life: 520, gravity: -60, size: 2.6 }); }
+      // The tell: a "!" over the boss from the moment it plans its signature lob until it hits it.
+      if (a.sig && b && b.live && !b.dead) {
+        var fs = clamp(28 * sc, 18, 44), bang = 1 + (this.fx && this.fx.reduced ? 0 : Math.abs(Math.sin(this.now * 10)) * 0.2);
+        g.save(); g.font = "900 " + Math.round(fs * bang) + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "bottom";
+        g.lineWidth = 4; g.strokeStyle = "#0b1026"; g.fillStyle = "#ffd60a";
+        g.strokeText("!", p.x, p.y - 100 * sc); g.fillText("!", p.x, p.y - 100 * sc); g.restore();
+      }
     }
     // The special shot lights its hitter up for as long as the ball is on its way.
     var aura = a.human && ((this._cine && (this.realNow || 0) - this._cine.t < 0.9) || (b && b.special && b.lastHitTeam === a.team && b.live && !b.dead)) ? POWER_RGB[this._player().sup] || "" : "";

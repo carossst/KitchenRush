@@ -64,7 +64,7 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
-## Version 45 (2026-12-15): graphics from the benchmark (title picture, hit stop, cleaner match screen)
+## Version 48 (2026-12-15): graphics from the benchmark (title picture, hit stop, cleaner match screen)
 - Why: a graphics benchmark against pickleball and tennis arcade games and duel fighting games found the match clean but the
   title screen plain (dark background, text logo, half the screen empty), normal hits light, and a few overlaps on the match screen.
 - Title screen: `renderLandingHero` in duel.js draws a still picture (court under evening lights, crowd, two players facing each
@@ -77,6 +77,38 @@ to be broken, and how to verify work.
   drawn (the power chip covers the right end). The slow-motion call-out ("HIT!") moved to a dark pill near the top, fully visible
   almost at once (it was drawn faintly over the opponent).
 - Test: "the player's contact stops the world for a blink (hit stop); an opponent's does not" in tests/duel-rules.mjs.
+
+## Version 47 (2026-12-15): GameGene review pistes (boss signature, world habits, placement credit, first visit, streak joker, Relaxed offer)
+
+From the GameGene review of version 37 (Caro asked to do all the pistes). None of these balance changes was measured with the
+persona simulation: run it (24+ matches per line) before tuning further.
+- **Boss signature lob**: `LADDER` boss has `sig: true` and random `lobP` 0.25 -> 0.1. When it plans a ball (`_ai`, new `b.id`) and
+  the player is at the net (`|y| < KIT + 2`, rally ball `hits >= 2`), it plans a deep lob to the side away from the player with
+  probability `BOSS_SIG` 0.3 (`BOSS_SIG_RAGE` 0.45 in rage); `a.sig` draws a pulsing "!" over the boss until the hit
+  (`_aiShot` returns `{ loft, sig }` and clears it). First time: banner `bossSig` (`save.bossSigSeen`). Menu line `bossSigName/How`.
+- **World habits** (`worldHabit(lv)`, `HABITS`): from world 2, non-boss opponents get one habit: world 2 "lob" (`lobP >= 0.35`),
+  world 3 "mix" (`o.mix`: short then deep in turn, via `_mixDeep`), and so on in turn. Raw speed scaling per world lowered
+  `extra * 1.2` -> `extra * 0.9`. Menu line `_habitHtml` (`habitNames/Descs`).
+- **Placement credit**: `_launch` marks `b.stretched` when the computer hits with `badness >= 0.5`; if that ball goes out or into
+  the net, the point text is `pointWhyStretch` ("You made them run"). Builds on v38 `aimTip`.
+- **First visit**: `_newcomer()` (no character picked, stage 0, not Daily) skips player and court screens (straight to
+  `_showVersus`, no step bar) and the menu shows only the Play tab. Tests seed `{ picked: true }` to keep the old path.
+- **Streak joker**: `_checkStreak` forgives one missed day (`last === dayKey(-2)`) at most once a week (`streak.joker` date);
+  note `streakJoker`.
+- **Relaxed offer**: after `STUCK_LOSSES` (3) losses in a row on the level just played and not already Relaxed, the result
+  screen offers `relax-retry` (sets `save.difficulty = "relaxed"`). Character attachment (piste 5) and the drill after a loss
+  (piste 6) were already in the game.
+
+## Version 46 (2026-12-15): combo, three different shots in a row
+- From level 3 (`COMBO_FROM`), returns that are each a different shot (middle, left, right, drop, top spin; `_shotFamily`) count up: "COMBO x2" shows over the ball, and the 3rd (`COMBO_NEED`) is a finisher.
+  The finisher keeps its aim (`COMBO_AIM` cuts the spread), always clears the net, a plain ball or top spin goes 12% faster (a drop keeps its pace), and the computer player reads it 0.3 s late (`COMBO_LATE`; the boss reads it on time). Gold burst, short freeze, buzz.
+- Playing the same shot twice starts again at 1, so tapping (always the middle) never builds a combo. A badly stretched return (`COMBO_BAD`) does not count; a lost point breaks the chain, a won point keeps it, because most points last one or two of your returns. A character's signature shot takes priority. Off in the Daily Duel and in drills.
+- Coach line `comboTip` (EN and FR) after "make them run", until 2 finishers (`save.comboHits`).
+- Why: depth without a new button, in the spirit of real pickleball (vary depth and width, then take the opening). Precedents: Downwell's combo (rewards skill, no difficulty menu), Devil May Cry's style rank (vary your attacks).
+- Simulation, 96 matches per level, human-like timing (MISS 0.3, MRT 0.55, PERR 2.5), main then this version: random tapper 5/6/1/0/4 then 8/10/0/0/5 (no finisher), random swiper 4/7/1/0/5 then 7/8/0/0/8, hurried middle player 54/77/57/47/32 then 49/67/54/38/35 (no finisher; spread is noise), varied player 78/89/76/52/44 then 67/88/80/73/42 (levels 3, 4, 6, boss, 11).
+  At the boss, 192 matches: varied player 121 then 143, club player 116 then 136, side aimer 132 then 154. A point after a finisher is won 0.29 to 0.46 of the time, against 0.25 to 0.38 after a normal return. The ladder still gets harder (Ace > boss > level 11).
+- Measured again on top of PR #52 (version 45, boss signature lob), 192 matches at the boss: varied player 107 then 144, club player 110 then 124, side aimer 130 then 148, hurried middle player 69 then 77 (no finisher, noise). Level 11: 85 then 83, 73 then 93, 87 then 91, 73 then 68. Random tapper and swiper still win 0 to 7 of 96 at every level.
+- Tests: "from level 3 three different shots in a row make a combo..." and "from level 3 a coach line explains the combo..." in tests/duel-rules.mjs.
 
 ## Version 43 (2026-12-15): the keyboard aim marker matches the shot
 - Versions 39 and 40 made held arrows aim part way (`KEY_SIDE_AIM`, `KEY_UP_FORCE`), but the aim marker drawn on the court still used full arrows, so it showed the ball landing further out than it did. `_keyAim()` now gives both the shot and the marker.
