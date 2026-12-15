@@ -594,6 +594,17 @@ const results = await page.evaluate(() => {
     d.paused = true;
     return eq([up, downY, middle], [0.65, -1, 0]);
   });
+  t("the player's contact stops the world for a blink (hit stop); an opponent's does not", () => {
+    fresh(); const h = d.actors.find((a) => a.human), ai = d.actors.find((a) => a.team === 1);
+    d.realNow = 100; d._hitStopUntil = 0;
+    d.ball = ball({ x: h.x, y: h.y, z: 1, lastHitTeam: 1, bounces: 1, hits: 3 });
+    d._launch(h, { tx: 0, ty: 12, speed: 30 }, 0, 0);
+    const mine = Math.round((d._hitStopUntil - d.realNow) * 1000);
+    d._hitStopUntil = 0; d.ball = ball({ x: ai.x, y: ai.y, z: 1, lastHitTeam: 0, bounces: 1, hits: 4 });
+    d._launch(ai, { tx: 0, ty: -12, speed: 30 }, 0, 0);
+    const theirs = d._hitStopUntil;
+    return eq([mine, theirs, d._hitPulse.human], [40, 0, false]);
+  });
   t("on the keyboard the aim marker shows where held arrows really send the ball", () => {
     fresh(); d.paused = false; d.phase = "rally"; const h = hitter(0, -12);
     const press = (k, down) => d._key({ key: k, target: null, repeat: false, preventDefault() {} }, down);
