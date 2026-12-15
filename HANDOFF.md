@@ -64,6 +64,14 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 39 (2026-12-15): a held arrow key aims part way to the side
+
+- Before: Space with a side arrow held aimed onto the sideline (`aimX` = 1), and most of those balls went out.
+  Simulation, 24 matches each, a player who aims away from the opponent with a flat shot, levels 4 and 6:
+  full side aim 3 and 7 wins (60 and 78 balls out), 0.8 17 and 15, 0.65 15 and 19 (no ball out), 0.5 12 and 15.
+- Now `KEY_SIDE_AIM = 0.65` scales the side part of the keyboard aim. Click and swipe aiming are unchanged.
+  The keyboard `aimTip` line says to hold the arrow again (it said to click while the arrow aimed fully wide).
+
 ## Version 38 (2026-12-15): "make them run" coach line from level 3
 
 - Simulation on version 37 (24 matches per line, same bots as before): a player who taps down the middle, or plays drops
