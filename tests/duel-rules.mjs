@@ -12,6 +12,8 @@ page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 await page.goto(BASE + "/index.html");
 await page.waitForTimeout(700);
 await page.evaluate(() => { const o = KR_UI.prototype._startDuel; KR_UI.prototype._startDuel = function () { window.__ui = this; return o.call(this); }; });
+// A player who has already picked a character, so the Duel opens on the select screen (a brand-new player skips it; tested below).
+await page.evaluate(() => localStorage.setItem("kr:duel", JSON.stringify({ picked: true })));
 await page.click('[data-action="play-duel"]');
 await page.waitForTimeout(300);
 
@@ -436,8 +438,11 @@ const results = await page.evaluate(() => {
     const day = (o) => new Date(Date.now() + o * 864e5).toISOString().slice(0, 10);
     d.save.coins = 0; d.save.streak = { last: day(-1), n: 2 }; d._checkStreak(); const a = [d.save.streak.n, d.save.coins];
     d.save.streak = { last: day(-5), n: 9 }; d._checkStreak(); const b = d.save.streak.n; d._checkStreak(); const c = d.save.streak.n;
-    d._streakBonus = 0;
-    return eq([a, b, c], [[3, 15], 1, 1]);
+    d.save.streak = { last: day(-2), n: 4 }; d._checkStreak(); const j1 = [d.save.streak.n, d.save.streak.joker === day(0)];
+    d.save.streak = { last: day(-2), n: 4, joker: day(-3) }; d._checkStreak(); const j2 = d.save.streak.n;
+    d.save.streak = { last: day(-2), n: 4, joker: day(-8) }; d._checkStreak(); const j3 = d.save.streak.n;
+    d._streakBonus = 0; d._streakJoker = false;
+    return eq([a, b, c, j1, j2, j3], [[3, 15], 1, 1, [5, true], 1, 5]);
   });
   t("beating the boss unlocks the character's ending on the result screen", () => {
     d.save.endings = {}; d.save.player = "touch"; d.save.official = false; fresh(); d.stage = 6; d.score = [11, 3]; d._afterPoint();
@@ -782,6 +787,62 @@ const results = await page.evaluate(() => {
     const first = d._unlockText === d.t.shotUnlock.drop; fresh(); const again = d._unlockText;
     d.stage = 0;
     return eq([first, again, d.save.shotTips.drop], [true, "", true]);
+  });
+  t("a brand-new player goes straight to the versus screen, and the menu shows only the Play tab", () => {
+    const keep = [d.save.picked, d.stage, d.level];
+    d.save.picked = false; d.stage = 0; d.level = null; d.daily = null; d._beginMatchSetup();
+    const vs = [!!d.panelEl.querySelector(".kr-duel-versus"), !!d.panelEl.querySelector(".kr-duel-steps"), !!d.panelEl.querySelector('[data-duel="selok"]')];
+    d._clearScreenTimers(); d._showMenu(); const tabsNew = d.panelEl.querySelectorAll(".kr-duel-tab").length;
+    d.save.picked = true; d._showMenu(); const tabsPicked = d.panelEl.querySelectorAll(".kr-duel-tab").length;
+    d.save.picked = keep[0]; d.stage = keep[1]; d.level = keep[2];
+    return eq([vs, tabsNew, tabsPicked], [[true, false, false], 0, 5]);
+  });
+  t("Captain Kitchen's signature lob: announced, deep, away from you, only when you are at the net", () => {
+    const keep = [d.stage, d.level, d.mode]; d.mode = "singles"; d.stage = 6; d.level = null; fresh(); d._rage = false;
+    const boss = d.actors.find((a) => a.team === 1), h = d.human;
+    const plans = (hy) => {
+      let n = 0;
+      for (let i = 0; i < 60; i++) {
+        h.x = 3; h.y = hy; boss.x = 0; boss.y = 16; boss.planId = -1; boss.sig = false;
+        d.ball = ball({ x: 0, y: -2, z: 3, vx: 0, vy: 26, vz: 6, lastHitTeam: 0, hits: 3 }); d._ai(boss, 0.001);
+        if (boss.sig) n++;
+      }
+      return n;
+    };
+    const atNet = plans(-6), back = plans(-20);
+    boss.sig = true; h.x = 3; h.y = -6; const shot = d._aiShot(boss), still = boss.sig === true;
+    d.ball = ball({ x: 0, y: 16, z: 2, lastHitTeam: 0, hits: 3, bounces: 1 }); d._launch(boss, shot, 0, 0);
+    const tell = [shot.loft === true, shot.sig === true, shot.tx < 0, shot.ty < -17, still, boss.sig === false, d.save.bossSigSeen === true];
+    d.stage = keep[0]; d.level = keep[1]; d.mode = keep[2];
+    return atNet >= 3 && atNet <= 40 && back === 0 && tell.every(Boolean) ? true : "atNet " + atNet + " back " + back + " tell " + JSON.stringify(tell);
+  });
+  t("from world 2 opponents get a habit (lob, then mix), never the boss", () => {
+    const keep = [d.stage, d.level]; d.level = null;
+    d.stage = 8; const w2 = d._opp(); const html2 = d._habitHtml();
+    d.stage = 15; const w3 = d._opp();
+    d.stage = 13; const bossW2 = d._opp();
+    d.stage = 1; const w1 = d._opp();
+    d.stage = keep[0]; d.level = keep[1];
+    return eq([w2.lobP >= 0.35, !!w2.mix, !!w3.mix, !!bossW2.mix, bossW2.lobP, !!w1.mix, html2.indexOf("kr-duel-twist--habit") > 0], [true, false, true, false, 0.1, false, true]);
+  });
+  t("a point given away by a stretched opponent credits your placement", () => {
+    fresh(); d.ball = ball({ y: 0.05, vy: -10, lastHitTeam: 1, hits: 4, stretched: true }); d._stepBall(0.016);
+    const credit = d.bannerEl.textContent.indexOf(d.t.pointWhyStretch) >= 0;
+    fresh(); d.ball = ball({ y: 0.05, vy: -10, lastHitTeam: 1, hits: 4 }); d._stepBall(0.016);
+    const plain = d.bannerEl.textContent.indexOf(d.t.pointWhyStretch) < 0;
+    return eq([d.score, credit, plain], [[1, 0], true, true]);
+  });
+  t("three losses in a row on a level offer a rematch in Relaxed mode", () => {
+    const keep = [d.save.history, d.save.difficulty, d.stage, d.level]; d.stage = 2; d.level = null; d.daily = null;
+    const loss = { d: 1, stage: 2, mode: "singles", you: 3, them: 7 };
+    d.save.difficulty = "standard"; d.save.history = [loss, loss, loss]; const stuck = d._stuck();
+    d._lastScore = [3, 7]; d._lastEarn = 0; d._lastDailyIdx = null; d._lastResult = "lose"; d._lastFault = "out"; d.phase = "menu"; d._showSplash("lose");
+    const btn = !!d.panelEl.querySelector('[data-duel="relax-retry"]');
+    d.save.history = [loss, { d: 1, stage: 2, mode: "singles", you: 7, them: 3 }, loss, loss]; const twoOnly = d._stuck();
+    d.save.history = [loss, loss, loss]; d.save.difficulty = "relaxed"; const relaxed = d._stuck();
+    d.save.difficulty = "standard"; d._panelAction("relax-retry"); const switched = d.save.difficulty; d.paused = true;
+    d.save.history = keep[0]; d.save.difficulty = keep[1]; d.stage = keep[2]; d.level = keep[3];
+    return eq([stuck, btn, twoOnly, relaxed, switched], [true, true, false, false, "relaxed"]);
   });
   t("corrupted saved data is sanitised", () => {
     d.destroy();

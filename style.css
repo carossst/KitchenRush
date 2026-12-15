@@ -2593,6 +2593,7 @@ body:has(.kr-duel) #update-toast {
 .kr-duel-twist { margin: var(--space-4) 0 0; padding: var(--space-6) var(--space-10); border-radius: var(--r-md); font-size: var(--fs-xs); background: rgb(88 160 255 / var(--kr-a-16)); border: 1px solid rgb(88 160 255 / var(--kr-a-40)); }
 .kr-duel-twist strong { color: rgb(var(--text-strong)); margin-right: var(--space-4); }
 .kr-duel-twist--fast { background: rgb(255 122 46 / var(--kr-a-16)); border-color: rgb(255 122 46 / var(--kr-a-40)); }
+.kr-duel-twist--habit { background: rgb(170 110 255 / var(--kr-a-16)); border-color: rgb(170 110 255 / var(--kr-a-40)); }
 
 .kr-duel-special-line { margin: var(--space-4) 0; font-size: var(--fs-xs); font-weight: 700; color: rgb(var(--text-strong)); padding-left: var(--space-10); border-left: 3px solid var(--sp, rgb(var(--accent-warm))); }
 
