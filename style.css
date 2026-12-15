@@ -2524,6 +2524,9 @@ body:has(.kr-duel) #update-toast {
   .kr-duel-coach { font-size: .9rem; padding: .6rem .75rem; }
 }
 @media (prefers-reduced-motion: reduce) { .kr-duel-power--ready { animation: none; } }
+/* The score call ("0-0-2") adds a line under the score, and on a 320 px screen the names wrap too: keep the Super button below the bar. */
+.kr-duel-call { line-height: 1.1; }
+@media (max-width: 360px) { .kr-duel-power { top: calc(env(safe-area-inset-top, 0px) + 7.5rem); } }
 
 
 /* Landing CTA: calmer arcade green, less neon. */
