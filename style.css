@@ -2435,6 +2435,35 @@ body:has(.kr-duel) #update-toast {
 .kr-landing-player strong { font-size: var(--fs-sm); line-height: 1.1; }
 .kr-landing-player span { font-size: var(--fs-xs); color: rgb(var(--text)); }
 
+/* Title screen picture (drawn by duel.js renderLandingHero): it fades into the page at the bottom,
+   and the logo sits on that fade with a dark outline so it reads on any part of the picture. */
+.kr-landing-hero {
+  width: min(100%, 520px);
+  margin: 0 auto;
+  -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 68%, transparent 100%);
+}
+.kr-landing-hero canvas { display: block; width: 100%; height: auto; aspect-ratio: 480 / 300; }
+.kr-landing-hero + .kr-wordmark {
+  position: relative;
+  z-index: 1;
+  margin-top: -3.4rem;
+  font-size: calc(var(--fs-hero) * 1.2);
+  font-weight: 900;
+  text-shadow: 2px 0 0 #0b1026, -2px 0 0 #0b1026, 0 2px 0 #0b1026, 0 -2px 0 #0b1026, 0 5px 0 #0b1026, 0 8px 22px rgb(0 0 0 / .55);
+}
+.kr-landing-hero + .kr-wordmark .kr-wordmark-accent {
+  filter: drop-shadow(2px 0 0 #0b1026) drop-shadow(-2px 0 0 #0b1026) drop-shadow(0 4px 0 #0b1026) drop-shadow(0 8px 14px rgb(0 0 0 / .5));
+}
+/* The cast strip scrolls by swipe, wheel or keys; no system scrollbar under it, a soft fade says there is more. */
+.kr-landing-body .kr-landing-cast {
+  margin-top: var(--gap-3);
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent);
+  mask-image: linear-gradient(90deg, #000 82%, transparent);
+}
+.kr-landing-body .kr-landing-cast::-webkit-scrollbar { display: none; }
+
 /* ── Duel: missions, streak, next unlock, official toggle, score call, endings ── */
 .kr-duel-official { width: 100%; }
 .kr-duel-missions { padding: var(--gap-2); border-radius: var(--r-md); background: rgb(var(--bg) / var(--kr-a-40)); }

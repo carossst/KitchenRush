@@ -64,6 +64,20 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 41 (2026-12-15): graphics from the benchmark (title picture, hit stop, cleaner match screen)
+- Why: a graphics benchmark against pickleball and tennis arcade games and duel fighting games found the match clean but the
+  title screen plain (dark background, text logo, half the screen empty), normal hits light, and a few overlaps on the match screen.
+- Title screen: `renderLandingHero` in duel.js draws a still picture (court under evening lights, crowd, two players facing each
+  other, ball in flight) above the logo; it fades into the page and the logo sits on it with a dark outline. The cast strip moved
+  under the play button and has no system scrollbar (a fade on the right says it scrolls).
+- Hit stop: the player's contact stops game time for `HIT_STOP` = 40 ms of real time (slow motion does not stretch it), with a
+  white flash (`HIT_FLASH` = 90 ms, skipped under reduced motion) and the ball squashed along its flight for 120 ms. Smashes keep their
+  60 ms freeze. Opponent shots do not stop the world, so the player's timing is untouched.
+- Match screen: the stand board names sit at the quarters, not behind the opponent's head; under 600 px wide only the left one is
+  drawn (the power chip covers the right end). The slow-motion call-out ("HIT!") moved to a dark pill near the top, fully visible
+  almost at once (it was drawn faintly over the opponent).
+- Test: "the player's contact stops the world for a blink (hit stop); an opponent's does not" in tests/duel-rules.mjs.
+
 ## Version 40 (2026-12-15): a held up arrow attacks with a firm top spin, not the strongest one
 - On the keyboard, Space with the up arrow held now asks for a top spin at 0.65 force (`KEY_UP_FORCE` in duel.js) instead of the strongest one. Swipe and click are unchanged, and so is the down arrow (drop).
 - Why: in 24 simulated matches per level, arrow up then Space won 10/24 (level 4) and 8/24 (level 6), with 27 and 30 balls out and 39 and 45 in the net. At 0.65 it won 22/24 and 15/24, with 2 and 0 out.

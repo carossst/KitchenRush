@@ -404,7 +404,7 @@
             powerBallHtml +
           '</div></div>' +
           '<div class="kr-landing-body">' +
-            (duel && duel.renderLandingCast ? '<ul class="kr-landing-cast" tabindex="0"></ul>' : '') +
+            (duel && duel.renderLandingHero ? '<div class="kr-landing-hero" aria-hidden="true"><canvas></canvas></div>' : '') +
             (function (name) {
               var parts = name.split(" ");
               var last = parts.length > 1 ? parts.pop() : "";
@@ -417,9 +417,11 @@
                 ''
               : '') +
             (duel ? "" : firstLandingHtml) +
+            (duel && duel.renderLandingCast ? '<ul class="kr-landing-cast" tabindex="0"></ul>' : '') +
           '</div>' +
         '</div>';
 
+      if (duel && duel.renderLandingHero) duel.renderLandingHero(this.appEl.querySelector(".kr-landing-hero canvas"), fr ? "fr" : "en");
       if (duel && duel.renderLandingCast) duel.renderLandingCast(this.appEl.querySelector(".kr-landing-cast"), w, fr ? "fr" : "en");
       this._reattachFooter();
     };

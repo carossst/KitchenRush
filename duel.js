@@ -188,6 +188,8 @@
   // Orange "get ready" ring from level 4: how early it shows before the green one.
   var READY_LEAD = 0.3;
   var KEY_SIDE_AIM = 0.65;  // how far to the side a held arrow key aims (1 = onto the sideline)
+  var HIT_STOP = 0.04;      // seconds the world holds still when the player makes contact (hit stop; a smash holds 0.06)
+  var HIT_FLASH = 0.09;     // seconds (real time) of the white impact flash on the player's contact
   var KEY_UP_FORCE = 0.65;  // how hard a held up arrow attacks (1 = the strongest top spin)
   var AIM_TIP_HITS = 3;    // aimed returns from level 3 on after which the "make them run" coach line stops
   var MOVE_TIP_HITS = 3;   // returns from level 2 on after which the "move to the ball" coach line stops
@@ -969,6 +971,75 @@
     }, 850);
     ["pointerdown", "wheel", "focusin"].forEach(function (event) {
       host.addEventListener(event, function () { clearInterval(timer); }, { once: true });
+    });
+  }
+
+  // Title screen picture: a court under evening lights with two players squaring up and the ball in the air,
+  // so the first screen shows the game instead of a plain background. Drawn once (a still picture: nothing moves).
+  function renderLandingHero(cv, lang) {
+    if (!cv || !window.KR_CHARACTERS) return;
+    var g = cv.getContext && cv.getContext("2d"); if (!g) return;
+    var W = 480, H = 300, dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    // Sky: the page's night blue at the top, so the picture melts into the screen.
+    var sky = g.createLinearGradient(0, 0, 0, H * 0.5);
+    sky.addColorStop(0, "rgba(11,16,38,0)"); sky.addColorStop(1, "#1d3b78");
+    g.fillStyle = sky; g.fillRect(0, 0, W, H * 0.5);
+    // Floodlights.
+    [[W * 0.1, H * 0.06], [W * 0.9, H * 0.06]].forEach(function (l) {
+      var lg = g.createRadialGradient(l[0], l[1], 2, l[0], l[1], W * 0.42);
+      lg.addColorStop(0, "rgba(255,248,214,0.85)"); lg.addColorStop(0.12, "rgba(255,240,190,0.35)"); lg.addColorStop(1, "rgba(255,240,190,0)");
+      g.fillStyle = lg; g.fillRect(0, 0, W, H);
+      g.fillStyle = "#fff8d6"; g.beginPath(); g.arc(l[0], l[1], 5, 0, 7); g.fill();
+    });
+    // Crowd stand with coloured dots, then the green apron.
+    var sy = H * 0.3, sh = H * 0.12, cols = ["#ff5d8f", "#ffd60a", "#3fd0ff", "#9af0c4", "#ffffff", "#ff8a3d", "#b28dff"], seed = 7;
+    var rnd = function () { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    g.fillStyle = "#16224d"; g.fillRect(0, sy - sh, W, sh);
+    for (var r = 0; r < 3; r++) for (var x = 4 + (r % 2) * 4; x < W; x += 9) {
+      g.fillStyle = cols[Math.floor(rnd() * cols.length)]; g.beginPath(); g.arc(x, sy - sh + 7 + r * 11 + rnd() * 2, 2.8, 0, 7); g.fill();
+    }
+    g.fillStyle = "#0b1026"; g.fillRect(0, sy - 3, W, 5);
+    var gr = g.createLinearGradient(0, sy, 0, H); gr.addColorStop(0, "#2aa865"); gr.addColorStop(1, "#1d7a4c");
+    g.fillStyle = gr; g.fillRect(0, sy, W, H - sy);
+    // Court in perspective: far baseline at the top, near baseline below the picture.
+    var yF = H * 0.36, yN = H * 1.28, hF = W * 0.2, hN = W * 0.62;
+    var pt = function (u, t) { var k = Math.pow(t, 1.35), y = yF + (yN - yF) * k, hw = hF + (hN - hF) * k; return [W / 2 + u * hw, y]; };
+    var quad = function (u0, t0, u1, t1, fill) {
+      var a = pt(u0, t0), b = pt(u1, t0), c = pt(u1, t1), d = pt(u0, t1);
+      g.fillStyle = fill; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(c[0], c[1]); g.lineTo(d[0], d[1]); g.closePath(); g.fill();
+    };
+    quad(-1.12, -0.04, 1.12, 1.1, "#2f6fd1");
+    quad(-1, 0, 1, 1, "#3c82ec");
+    quad(-1, 0.34, 1, 0.66, "#ff7a3d");
+    g.strokeStyle = "#ffffff"; g.lineWidth = 2.4; g.lineJoin = "round";
+    var line = function (u0, t0, u1, t1) { var a = pt(u0, t0), b = pt(u1, t1); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
+    line(-1, 0, 1, 0); line(-1, 0, -1, 1); line(1, 0, 1, 1); line(-1, 0.34, 1, 0.34); line(-1, 0.66, 1, 0.66);
+    line(0, 0, 0, 0.34); line(0, 0.66, 0, 1);
+    // Net with posts.
+    var nl = pt(-1.1, 0.5), nr = pt(1.1, 0.5), nh = 18;
+    g.fillStyle = "rgba(10,16,40,0.55)"; g.fillRect(nl[0], nl[1] - nh, nr[0] - nl[0], nh);
+    g.strokeStyle = "rgba(255,255,255,0.35)"; g.lineWidth = 1;
+    for (var nx = nl[0]; nx < nr[0]; nx += 7) { g.beginPath(); g.moveTo(nx, nl[1] - nh); g.lineTo(nx, nl[1]); g.stroke(); }
+    g.strokeStyle = "#ffffff"; g.lineWidth = 3; g.beginPath(); g.moveTo(nl[0], nl[1] - nh); g.lineTo(nr[0], nr[1] - nh); g.stroke();
+    g.fillStyle = "#0b1026"; g.fillRect(nl[0] - 3, nl[1] - nh - 4, 5, nh + 6); g.fillRect(nr[0] - 2, nr[1] - nh - 4, 5, nh + 6);
+    // Ball in flight between the two players, with a trail and an impact spark.
+    var bx = W * 0.56, by = H * 0.33;
+    for (var i = 7; i >= 1; i--) {
+      g.fillStyle = "rgba(244,255,138," + (0.5 - i * 0.06).toFixed(2) + ")";
+      g.beginPath(); g.arc(bx - i * 11, by + i * i * 1.6, 9 - i * 0.7, 0, 7); g.fill();
+    }
+    var bl = g.createRadialGradient(bx, by, 2, bx, by, 34); bl.addColorStop(0, "rgba(255,255,220,0.8)"); bl.addColorStop(1, "rgba(255,255,220,0)");
+    g.fillStyle = bl; g.beginPath(); g.arc(bx, by, 34, 0, 7); g.fill();
+    var bg = g.createRadialGradient(bx - 3, by - 3, 1, bx, by, 10); bg.addColorStop(0, "#fdffb8"); bg.addColorStop(0.6, "#e6ff2e"); bg.addColorStop(1, "#a6c400");
+    g.fillStyle = bg; g.beginPath(); g.arc(bx, by, 10, 0, 7); g.fill(); g.strokeStyle = "#0b1026"; g.lineWidth = 1.6; g.stroke();
+    // Two players, big and facing each other across the picture.
+    var left = PLAYERS[0], right = PLAYERS[2] || PLAYERS[1];
+    [[left, W * 0.2, 1, 0.7, "swingForehand", 0.35], [right, W * 0.8, -1, -0.7, "ready", null]].forEach(function (c) {
+      var p = c[0]; if (!p) return;
+      window.KR_CHARACTERS.draw(g, { x: c[1], y: H * 0.93, scale: 3.4, now: 0, state: c[4], swingT: c[5], side: c[2], facing: "front", role: "player",
+        palette: Object.assign({}, HUMAN_PAL, LOOKS[0], p.pal, playerLook(p, lang) || {}), lookX: c[3] });
     });
   }
   function getPlayerProfile(id, wording, lang) {
@@ -1945,13 +2016,17 @@
     this._sound("smash");
     if (a.human) this._buzz(smash ? "smash" : "hit");
     var p = this._project(b.x, b.y, b.z);
-    this._hitPulse = { x: p.x, y: p.y, t: this.now, smash: !!smash };
+    this._hitPulse = { x: p.x, y: p.y, t: this.now, smash: !!smash, human: !!a.human, rt: this.realNow || 0 };
     if (this.fx) {
       this.fx.burst(p.x, p.y, smash ? ["#ffd60a", "#ffffff", "#ff8a3d"] : ["#ffffff", "#e8ff3a"], smash ? 20 : 8, { speed: smash ? 380 : 200, up: 40 });
       this.fx.ring(p.x, p.y, smash ? "#ffd60a" : "#ffffff", smash ? 70 : 34);
       if (smash) this.fx.punch(0.025, this.now * 1000);
     }
+    // Hit stop, as in fighting games: the world holds still for a blink (real time, so slow motion does not
+    // stretch it) when the player makes contact, so every shot lands with weight; a smash keeps its longer freeze.
+    // Opponent shots do not stop the world, so the player's own timing is never touched.
     if (smash) this.freezeUntil = this.now + 0.06;
+    else if (a.human) this._hitStopUntil = (this.realNow || 0) + HIT_STOP;
     void dir;
   };
 
@@ -2603,8 +2678,11 @@
     g.fillStyle = V.board[0]; g.fillRect(bd0.x, bd0.y - bh, bd1.x - bd0.x, bh);
     g.fillStyle = V.board[1]; g.font = "800 " + Math.round(bh * 0.62) + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     var name = String(this.opts.appName || "DINK DUEL").toUpperCase();
-    var reps = g.measureText(name).width * 3.3 < bd1.x - bd0.x ? 1 : 0;   // three names when they fit, one otherwise
-    for (var bi = -reps; bi <= reps; bi++) g.fillText(name, W / 2 + bi * (bd1.x - bd0.x) / 3, bd0.y - bh / 2);
+    // The names sit at the quarters, never in the middle where the opponent's head stands. On a narrow screen only the
+    // left one is drawn: the power chip sits over the right end of the board there.
+    var bw = bd1.x - bd0.x, two = W >= 600 && g.measureText(name).width * 2.6 < bw;
+    g.fillText(name, W / 2 - bw / 4, bd0.y - bh / 2);
+    if (two) g.fillText(name, W / 2 + bw / 4, bd0.y - bh / 2);
     if (V.lights) this._fairyLights(g, V, st0, st1, sh);
     // Court apron + playing surface (each court has its own colors; the kitchen stays the warm zone)
     if (C.rim) {
@@ -2880,18 +2958,34 @@
       gl.addColorStop(0, "rgba(" + prgb + ",0.6)"); gl.addColorStop(1, "rgba(" + prgb + ",0)");
       g.fillStyle = gl; g.beginPath(); g.arc(p.x, p.y, r * gr2, 0, 7); g.fill(); g.restore();
     }
-    var pulse = this._hitPulse;
+    var pulse = this._hitPulse, squash = 0;
     if (pulse) {
       var age = this.now - pulse.t;
       if (age < 0.34) {
         var q = age / 0.34, pr = r * (1.4 + q * (pulse.smash ? 5.2 : 3.4));
         g.save(); g.globalAlpha = (1 - q) * 0.9; g.strokeStyle = pulse.smash ? "#ffd60a" : "#f4ff8a"; g.lineWidth = Math.max(2, r * 0.28);
         g.beginPath(); g.arc(p.x, p.y, pr, 0, Math.PI * 2); g.stroke(); g.restore();
+        // White impact flash on the player's contact (skipped under reduced motion), and the ball squashes for a moment.
+        var fage = (this.realNow || 0) - (pulse.rt || 0);
+        if (pulse.human && !calm && fage < HIT_FLASH) {
+          var fq = fage / HIT_FLASH, fr = r * (pulse.smash ? 4.2 : 3.2) * (0.7 + fq * 0.5);
+          g.save(); g.globalCompositeOperation = "lighter";
+          var fl = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, fr);
+          fl.addColorStop(0, "rgba(255,255,255," + (0.95 * (1 - fq)).toFixed(2) + ")"); fl.addColorStop(0.45, "rgba(255,255,240," + (0.5 * (1 - fq)).toFixed(2) + ")"); fl.addColorStop(1, "rgba(255,255,255,0)");
+          g.fillStyle = fl; g.beginPath(); g.arc(p.x, p.y, fr, 0, 7); g.fill(); g.restore();
+        }
+        if (!calm && fage < 0.12) squash = 1 - fage / 0.12;
       } else this._hitPulse = null;
     }
     var gr = g.createRadialGradient(p.x - r * 0.35, p.y - r * 0.4, r * 0.1, p.x, p.y, r);
     gr.addColorStop(0, "#fdffb8"); gr.addColorStop(0.6, "#e6ff2e"); gr.addColorStop(1, "#a6c400");
-    g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill();
+    g.fillStyle = gr; g.beginPath();
+    if (squash) {
+      // Stretched along its flight, flattened across it.
+      var np = this._project(b.x + b.vx * 0.05, b.y + b.vy * 0.05, b.z + BALL_R + b.vz * 0.05), ang = Math.atan2(np.y - p.y, np.x - p.x) || 0;
+      g.ellipse(p.x, p.y, r * (1 + 0.38 * squash), r * (1 - 0.26 * squash), ang, 0, 7);
+    } else g.arc(p.x, p.y, r, 0, 7);
+    g.fill();
     g.strokeStyle = "#0b1026"; g.lineWidth = 1.4; g.stroke();
     this._ballScreen = p;
   };
@@ -3205,11 +3299,16 @@
     v.addColorStop(1, "rgba(8,12,40," + (0.62 * k).toFixed(3) + ")");
     g.fillStyle = v; g.fillRect(0, 0, W, H);
     // (The shrinking ring that used to count down the slow motion read as a clock; the green ring at your feet says "hit now" instead.)
-    g.globalAlpha = k;
-    g.font = "800 " + Math.round(Math.min(W, H) * 0.045) + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.lineWidth = 5; g.strokeStyle = "rgba(8,12,40,0.8)"; g.fillStyle = "#ffd60a"; g.lineJoin = "round";
-    var label = String(this.t.focus || "AIM!");
-    g.strokeText(label, W / 2, H * 0.3); g.fillText(label, W / 2, H * 0.3);
+    // The call-out sits in a dark pill near the top, under the score: drawn in the middle of the court it fell on the
+    // opponent and showed through faintly while it faded in.
+    g.globalAlpha = Math.min(1, k * 2.5);
+    var fs = Math.round(clamp(Math.min(W, H) * 0.045, 16, 30)), label = String(this.t.focus || "AIM!"), fy = Math.max(84, H * 0.115);
+    g.font = "800 " + fs + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    var lw = g.measureText(label).width + fs * 1.4, lh = fs * 1.7;
+    g.fillStyle = "rgba(8,12,40,0.86)"; g.beginPath();
+    if (g.roundRect) g.roundRect(W / 2 - lw / 2, fy - lh / 2, lw, lh, lh / 2); else g.rect(W / 2 - lw / 2, fy - lh / 2, lw, lh);
+    g.fill(); g.strokeStyle = "rgba(255,214,10,0.9)"; g.lineWidth = 2; g.stroke();
+    g.fillStyle = "#ffd60a"; g.fillText(label, W / 2, fy + 1);
     g.globalAlpha = 1;
   };
 
@@ -3250,10 +3349,12 @@
     if (this._cineSlowUntil && (this.realNow || 0) < this._cineSlowUntil && !this.paused) want = Math.min(want, 0.3);
     this.timeScale += (want - this.timeScale) * Math.min(1, dt * 16);
     var rdt = dt;
-    dt *= this.timeScale;
+    // Hit stop: game time stands still for a blink after the player's contact (see HIT_STOP).
+    var stopped = this._hitStopUntil && (this.realNow || 0) < this._hitStopUntil;
+    dt = stopped ? 0 : dt * this.timeScale;
     this.now += dt;
     this.realNow = (this.realNow || 0) + rdt;
-    if (!frozen && !this.paused) this._update(dt);
+    if (!frozen && !stopped && !this.paused) this._update(dt);
     this._powerHud();
     this._coachTick();
 
@@ -3301,6 +3402,7 @@
   window.KR_DUEL = {
     start: function (opts) { return new Duel(opts || {}); },
     renderLandingCast: renderLandingCast,
+    renderLandingHero: renderLandingHero,
     getPlayerProfile: getPlayerProfile,
     paintProfilePortrait: paintProfilePortrait,
     hasPlayed: function () {
