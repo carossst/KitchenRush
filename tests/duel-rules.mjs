@@ -613,6 +613,13 @@ const results = await page.evaluate(() => {
     press("ArrowUp", false); press("ArrowRight", false); d.paused = true;
     return eq([marker.x, marker.y, shot[0], shot[1]], [0.65, 0.65, 0.65, 0.65]);
   });
+  t("a full sideways swipe aims part way to the side, not onto the sideline", () => {
+    const keep = d.swipe, far = d.W;
+    d.swipe = { id: 1, ox: 100, oy: 300, x: 100 + far, y: 300, pts: [] }; const right = d._swipeAim();
+    d.swipe = { id: 1, ox: 100, oy: 300, x: 100 - far, y: 300 - far, pts: [] }; const leftUp = d._swipeAim();
+    d.swipe = keep;
+    return eq([right.x, right.y, leftUp.x, leftUp.y], [0.65, 0, -0.65, 1]);
+  });
   t("each new world the boss gets half as much tougher as the other opponents", () => {
     const keep = [d.stage, d.level, d.daily];
     const at = (st) => { d.stage = st; d.level = null; d.daily = null; return d._opp(); };
