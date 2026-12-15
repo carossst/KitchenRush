@@ -531,6 +531,18 @@ const results = await page.evaluate(() => {
     d.stage = keep[0]; d.level = keep[1]; d.save.moveHits = keep[2];
     return eq([lv1, lv2, counted, after], ["", "moveTip", 1, ""]);
   });
+  t("from level 3 a coach line says to aim away from the opponent, until 3 aimed returns", () => {
+    const keep = [d.stage, d.level, d.save.moveHits, d.save.aimHits]; d.level = null;
+    const show = () => { fresh(); d._shotFeedback = ""; d._shotFeedbackUntil = 0; d.ball = ball({ y: 10, lastHitTeam: 1 }); d._coachKey = "x"; d._coachTick(); return d._coachKey; };
+    const ret = (ax) => { const h = hitter(0, -12); h.aimX = ax; d.ball = ball({ x: 0, y: -12, z: 2, lastHitTeam: 1, bounces: 1, hits: 3 }); d._launch(h, { tx: ax * 8, ty: 15, speed: 30 }, 0, 0); };
+    d.save.moveHits = 3; d.save.aimHits = 0; d.stage = 1; const lv2 = show(); d.stage = 2; const lv3 = show();
+    d.save.moveHits = 0; const moveFirst = show(); d.save.moveHits = 3;
+    show(); ret(0); const straight = d.save.aimHits; ret(-0.6); const aimed = d.save.aimHits;
+    d.save.aimHits = 3; const after = show();
+    d.stage = keep[0]; d.level = keep[1]; d.save.moveHits = keep[2]; d.save.aimHits = keep[3];
+    const both = [d.t.aimTipTouch, d.t.aimTipKeys, window.KR_WORDING.duelFr.aimTipTouch, window.KR_WORDING.duelFr.aimTipKeys].every((x) => typeof x === "string" && x.length > 20);
+    return eq([lv2, lv3, moveFirst, straight, aimed, after, both], ["", "aimTip", "moveTip", 0, 1, "", true]);
+  });
   t("a strong opponent nets a stretched ball much less often than a weak one", () => {
     const ai = d.actors.find((a) => a.team === 1), keep = ai.skill;
     const nets = (err) => {
