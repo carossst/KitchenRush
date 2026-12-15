@@ -199,6 +199,7 @@
   // Orange "get ready" ring from level 4: how early it shows before the green one.
   var READY_LEAD = 0.3;
   var KEY_SIDE_AIM = 0.65;  // how far to the side a held arrow key aims (1 = onto the sideline)
+  var KEY_UP_FORCE = 0.65;  // how hard a held up arrow attacks (1 = the strongest top spin)
   var AIM_TIP_HITS = 3;    // aimed returns from level 3 on after which the "make them run" coach line stops
   var MOVE_TIP_HITS = 3;   // returns from level 2 on after which the "move to the ball" coach line stops
   var CAPSULE_LIFE = 8;   // an uncaught capsule vanishes after 8 s
@@ -1789,7 +1790,9 @@
     if (k === "q" || k === "r") { this.keys[k === "q" ? "cl" : "cr"] = down; return; }
     // A held side arrow aims KEY_SIDE_AIM of the way to the side: aiming fully wide sent most balls out
     // (arrow then Space won 10 and 11 of 24 simulated matches at levels 4 and 6, 16 and 15 at 0.65). Click aiming is unchanged.
-    if (k === " " && down && !e.repeat) { e.preventDefault(); this._swing(((this.keys.r ? 1 : 0) - (this.keys.l ? 1 : 0)) * KEY_SIDE_AIM, (this.keys.u ? 1 : 0) - (this.keys.d ? 1 : 0), (this.keys.cr ? 0.8 : 0) - (this.keys.cl ? 0.8 : 0)); }
+    // A held up arrow attacks at KEY_UP_FORCE: the strongest top spin went out or into the net so often that
+    // arrow up then Space won 10 and 8 of 24 simulated matches at levels 4 and 6 (22 and 15 at 0.65). The down arrow is unchanged.
+    if (k === " " && down && !e.repeat) { e.preventDefault(); this._swing(((this.keys.r ? 1 : 0) - (this.keys.l ? 1 : 0)) * KEY_SIDE_AIM, this.keys.u && !this.keys.d ? KEY_UP_FORCE : this.keys.d && !this.keys.u ? -1 : 0, (this.keys.cr ? 0.8 : 0) - (this.keys.cl ? 0.8 : 0)); }
     if (k === " ") e.preventDefault();
   };
 

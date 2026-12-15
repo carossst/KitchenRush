@@ -557,6 +557,15 @@ const results = await page.evaluate(() => {
     d.paused = true;
     return eq([left, right, middle], [-0.65, 0.65, 0]);
   });
+  t("on the keyboard a held up arrow attacks with a firm top spin, not the strongest one", () => {
+    fresh(); d.paused = false; d.phase = "rally"; const h = hitter(0, -12);
+    const press = (k, down) => d._key({ key: k, target: null, repeat: false, preventDefault() {} }, down);
+    d.keys = {}; press("ArrowUp", true); press(" ", true); const up = h.aimY; press(" ", false); press("ArrowUp", false);
+    d.keys = {}; press("ArrowDown", true); press(" ", true); const downY = h.aimY; press(" ", false); press("ArrowDown", false);
+    d.keys = {}; press(" ", true); const middle = h.aimY; press(" ", false);
+    d.paused = true;
+    return eq([up, downY, middle], [0.65, -1, 0]);
+  });
   t("a strong opponent nets a stretched ball much less often than a weak one", () => {
     const ai = d.actors.find((a) => a.team === 1), keep = ai.skill;
     const nets = (err) => {
