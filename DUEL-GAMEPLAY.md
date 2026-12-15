@@ -20,7 +20,7 @@ En double, le partenaire est fiable aux premiers niveaux (peu d’erreurs, cible
 
 | Niveau | Effet |
 | --- | --- |
-| Détente | L’adversaire se déplace moins vite, réagit plus tard et commet plus d’erreurs. La fenêtre de visée est plus longue. |
+| Détente | L’adversaire se déplace moins vite, réagit plus tard et commet plus d’erreurs. La fenêtre de visée est plus longue, et votre joueur atteint une balle un peu plus loin (portée x1,15, sauf dans le Duel quotidien et les exercices). |
 | Standard | Le réglage historique du Duel. |
 | Défi | L’adversaire couvre le terrain plus vite, réagit plus tôt et place mieux ses coups. La fenêtre de visée est plus courte. |
 
