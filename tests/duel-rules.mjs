@@ -564,6 +564,20 @@ const results = await page.evaluate(() => {
     d.stage = keep[0]; d.level = keep[1]; d.daily = keep[2];
     return eq([lv2, same, chain, broken, afterPoint, hit, fin, daily], [[0, 0, 0], [1, 1, 1], [1, 2, 3, 1], [1, 2, 0, 3], [2, 0], true, true, [0, 0, 0]]);
   });
+  t("a combo finisher goes to the open side, unless the player aimed wider there or it is the boss", () => {
+    const keep = [d.stage, d.level, d.daily]; d.level = null; d.daily = null;
+    const opp = () => d.actors.find((a) => a.team === 1);
+    const finish = (stage, oppX, ax) => {
+      d.stage = stage; fresh(); d.combo = { n: 2, last: "drop" }; opp().x = oppX;
+      const h = hitter(0, -12); h.aimX = ax; h.greenSwing = false;
+      d.ball = ball({ x: 0.4, y: -12, z: 2, lastHitTeam: 1, bounces: 1, hits: 3 });
+      d._tryHit(h, d._shotFor(ax, 0), 0.3);
+      return Math.round(d._predict().bounce.x);
+    };
+    const res = [finish(2, -3, 0) >= 5, finish(2, 3, 0) <= -5, finish(2, 3, -0.9) <= -7, Math.abs(finish(6, -3, 0)) <= 1];
+    [d.stage, d.level, d.daily] = keep;
+    return eq(res, [true, true, true, true]);
+  });
   t("from level 3 a coach line explains the combo once the aiming line is done, until 2 combos", () => {
     const keep = [d.stage, d.level, d.save.moveHits, d.save.aimHits, d.save.comboHits]; d.level = null;
     const show = () => { fresh(); d._shotFeedback = ""; d._shotFeedbackUntil = 0; d.ball = ball({ y: 10, lastHitTeam: 1 }); d._coachKey = "x"; d._coachTick(); return d._coachKey; };

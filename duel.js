@@ -210,6 +210,7 @@
   // The COMBO_NEED-th one is a finisher: it flies faster and straighter, and the opponent reads it late.
   // Repeating a shot starts the count again at 1, so tapping the same way (or at random) never builds one.
   var COMBO_NEED = 3, COMBO_FROM = 2, COMBO_SPEED = 1.12, COMBO_AIM = 0.3, COMBO_LATE = 0.3;
+  var COMBO_OPEN = 5.5;     // the finisher goes this far to the side with the most room (unless the player aimed wider there)
   var COMBO_TIP_DONE = 2;  // finishers after which the combo coach line stops
   var COMBO_BAD = 0.85;     // returns at least this stretched (see _tryHit badness) do not count in the combo
   var CAPSULE_LIFE = 8;   // an uncaught capsule vanishes after 8 s
@@ -2184,6 +2185,17 @@
     var combo = a.human && !fired ? this._comboStep(shot, a.aimX, badness) : 0;
     // The finisher: a plain ball or a top spin goes faster; a drop keeps its soft pace (a faster drop would sail long).
     if (combo >= COMBO_NEED) shot = Object.assign({}, shot, { combo: true, speed: shot.kind === "drop" ? shot.speed : shot.speed * COMBO_SPEED });
+    // The finisher goes to the open side: a finisher hit to the middle came straight back to the opponent, so three
+    // different shots in a row won the point only 1 to 3 times in about 110 combos per 48 matches. The boss is not
+    // fooled: against it the finisher stays where it was aimed.
+    if (combo >= COMBO_NEED) {
+      var foes = this._teamActors(1 - a.team), gapAt = function (x) { return Math.min.apply(null, foes.map(function (f) { return Math.abs(f.x - x); })); };
+      if (!foes.some(function (f) { return f.skill && f.skill.boss; })) {
+        var openX = shot.tx;
+        [COMBO_OPEN, -COMBO_OPEN].forEach(function (x) { if (gapAt(x) > gapAt(openX) + 0.5) openX = x; });
+        shot.tx = openX;
+      }
+    }
     this._launch(a, shot, sigma + badness * 2.6, badness);
     if (fired) this._fireSpecial(fired);
     else if (kind && b.hits > 2 && badness < 0.2) this._chargeSpecial();
