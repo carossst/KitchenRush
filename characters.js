@@ -93,7 +93,7 @@
    *   side   : +1 paddle on the right of the screen, -1 on the left
    *   facing : "back" (player) or "front" (opponent)
    *   lookX  : -1..1, where the eyes look (front view only)
-   *   palette: optional overrides merged over the role palette; `build` {w, h} widens or stretches the body; also `hairStyle`:
+   *   palette: optional overrides merged over the role palette; `build` {w, h} widens or stretches the body (the head stays round); `headScale` (default 1.22); also `hairStyle`:
    *            short | ponytail | bob | long | bun | curly; `beard` (true); `acc`: cap | capBack | glasses (+ `capColor`)
  *   swingT : optional 0..1 swing progress
    *   lite   : skip gradients and small details (low perf tier)
@@ -220,6 +220,13 @@
     }
 
     // ── Head ──
+    // Heads are drawn bigger than life so the face reads on a phone, and stay round whatever the
+    // build: the body's stretch is undone around the neck. `headScale` in the palette overrides it.
+    var hs = pal.headScale || 1.22;
+    ctx.save();
+    ctx.translate(twist * 0.5, -14);
+    ctx.scale(hs / (build.w || 1), hs / (build.h || 1));
+    ctx.translate(-twist * 0.5, 14);
     var hy = -23 + (swinging ? 0.6 : 0) + (slump ? 2.4 : 0) + (ready ? 0.8 : 0);
     var hx = twist * 0.5;
     var style = String(pal.hairStyle || (front ? "short" : "ponytail"));
@@ -369,6 +376,8 @@
       ctx.ellipse(hx + 10, hy + 2, 1.6, 2.4, 0, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    ctx.restore();
 
     // ── Paddle arm (in front) ──
     var sx = side * 8.5 + twist, sy = -9;
