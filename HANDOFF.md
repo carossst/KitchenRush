@@ -64,7 +64,7 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
-## Version 42 (2026-12-15): GameGene review pistes (boss signature, world habits, placement credit, first visit, streak joker, Relaxed offer)
+## Version 45 (2026-12-15): GameGene review pistes (boss signature, world habits, placement credit, first visit, streak joker, Relaxed offer)
 
 From the GameGene review of version 37 (Caro asked to do all the pistes). None of these balance changes was measured with the
 persona simulation: run it (24+ matches per line) before tuning further.
@@ -84,6 +84,12 @@ persona simulation: run it (24+ matches per line) before tuning further.
 - **Relaxed offer**: after `STUCK_LOSSES` (3) losses in a row on the level just played and not already Relaxed, the result
   screen offers `relax-retry` (sets `save.difficulty = "relaxed"`). Character attachment (piste 5) and the drill after a loss
   (piste 6) were already in the game.
+
+## Version 43 (2026-12-15): the keyboard aim marker matches the shot
+- Versions 39 and 40 made held arrows aim part way (`KEY_SIDE_AIM`, `KEY_UP_FORCE`), but the aim marker drawn on the court still used full arrows, so it showed the ball landing further out than it did. `_keyAim()` now gives both the shot and the marker.
+- Swipe aim was measured and left as it is: over 48 simulated matches at level 4, a narrower swipe (0.8) halved balls out but won the same (17/48 either way), the balls went into the net instead. At world 3 a side-swiping player wins about 4/24 whatever the width.
+- Test: "on the keyboard the aim marker shows where held arrows really send the ball".
+
 ## Version 40 (2026-12-15): a held up arrow attacks with a firm top spin, not the strongest one
 - On the keyboard, Space with the up arrow held now asks for a top spin at 0.65 force (`KEY_UP_FORCE` in duel.js) instead of the strongest one. Swipe and click are unchanged, and so is the down arrow (drop).
 - Why: in 24 simulated matches per level, arrow up then Space won 10/24 (level 4) and 8/24 (level 6), with 27 and 30 balls out and 39 and 45 in the net. At 0.65 it won 22/24 and 15/24, with 2 and 0 out.
