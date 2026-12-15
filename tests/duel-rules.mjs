@@ -438,6 +438,12 @@ const results = await page.evaluate(() => {
     d.serverTeam = 1; d.srvActor = opp; d.score = [0, 2]; d._beginServe(); const them = [d.server === opp, opp.x < 0, d.human.x > 0, d.ball.box];
     return eq([even, odd, them], [[true, true, true, -1], [true, true, 1], [true, true, true, 1]]);
   });
+  t("placement help keeps the receiver in the diagonal court until the serve, and the serve banner has no stray dot", () => {
+    d.save.official = false; d.mode = "singles"; fresh(); const opp = d.actors[1]; d.save.assist = true;
+    d.serverTeam = 1; d.srvActor = opp; d.score = [0, 0]; d._beginServe(); const x0 = d.human.x;
+    const goal = d._assistGoal(); const banner = String((d.bannerEl && d.bannerEl.textContent) || "");
+    return eq([x0 > 0, goal, /\u00b7\s*$/.test(banner.trim())], [true, null, false]);
+  });
   t("official serve: a serve into the wrong court is a fault, the diagonal court is good", () => {
     fresh(); d.ball = ball({ x: 3, y: 15, z: 0, vz: -1, hits: 1, isServe: true, box: -1 }); d._stepBall(0.016); const wrong = [won(), d._lastFault || ""];
     fresh(); d.ball = ball({ x: -3, y: 15, z: 0, vz: -1, hits: 1, isServe: true, box: -1 }); d._stepBall(0.016); const good = [won(), d.phase];

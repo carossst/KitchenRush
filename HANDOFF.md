@@ -70,6 +70,7 @@ to be broken, and how to verify work.
   that lands in the wrong court is a fault (`serveBox` reason). Doubles: 0-0-2 start with the right-court player, the pair switches
   courts after each point it wins, server 1 then server 2, then side out (`_placeForServe`, `_switchCourts`, `_rightCourt`,
   `_partner`, `srvActor`). First side out shows a one-time rule line (`rulesSeen.sideOut`). The banner says from which side you serve.
+  Placement help (level 1) no longer walks the receiver back to the middle before the serve, so it waits in the diagonal court.
 - Serve pose: underhand swing (`swingServe`) and a ready pose (`serveReady`) in `characters.js`; the paddle stays in the strong hand
   between shots (`pal.hand`, default right).
 - Looks: `lookFun` per edition now also sets strong hand, outfit colours, build (height/width) and cap or visor, as a light resemblance

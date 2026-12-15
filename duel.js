@@ -1849,7 +1849,8 @@
     var instruction = this._isTouch ? (this.t.yourServeTouch || "Tap the right side to serve, or swipe up to aim.") :
       (this.t.yourServe || "Press Space or click to serve.");
     var call = this._scoreCall(), from = srv.human ? (this._courtRight(srv) ? this.t.serveFromRight || "You serve from the right." : this.t.serveFromLeft || "You serve from the left.") + " " : "";
-    this._banner((call ? call + " \u00b7 " : "") + (srv.human ? from + instruction : ""), 0);
+    var tail = srv.human ? from + instruction : "";
+    this._banner(call && tail ? call + " \u00b7 " + tail : call || tail, 0);
     this._updateScore();
   };
 
@@ -2261,7 +2262,8 @@
   Duel.prototype._assistOn = function () { return !!this.save.assist && this._assistHere(); };
   Duel.prototype._assistGoal = function () {
     var h = this.human, b = this.ball;
-    if (!b || this.phase === "point" || this.phase === "menu") return null;
+    // Before the serve, stay in the service court you were placed in (diagonal to the server).
+    if (!b || this.phase === "point" || this.phase === "menu" || this.phase === "serve") return null;
     var incoming = b.live && !b.dead && b.lastHitTeam !== h.team;
     if (!incoming) return { x: h.homeX, y: h.homeY, home: true };
     var key = b.id + ":" + (b.bounces || 0);
