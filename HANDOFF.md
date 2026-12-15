@@ -64,6 +64,27 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 39 (2026-12-15): GameGene review pistes (boss signature, world habits, placement credit, first visit, streak joker, Relaxed offer)
+
+From the GameGene review of version 37 (Caro asked to do all the pistes). None of these balance changes was measured with the
+persona simulation: run it (24+ matches per line) before tuning further.
+- **Boss signature lob**: `LADDER` boss has `sig: true` and random `lobP` 0.25 -> 0.1. When it plans a ball (`_ai`, new `b.id`) and
+  the player is at the net (`|y| < KIT + 2`, rally ball `hits >= 2`), it plans a deep lob to the side away from the player with
+  probability `BOSS_SIG` 0.3 (`BOSS_SIG_RAGE` 0.45 in rage); `a.sig` draws a pulsing "!" over the boss until the hit
+  (`_aiShot` returns `{ loft, sig }` and clears it). First time: banner `bossSig` (`save.bossSigSeen`). Menu line `bossSigName/How`.
+- **World habits** (`worldHabit(lv)`, `HABITS`): from world 2, non-boss opponents get one habit: world 2 "lob" (`lobP >= 0.35`),
+  world 3 "mix" (`o.mix`: short then deep in turn, via `_mixDeep`), and so on in turn. Raw speed scaling per world lowered
+  `extra * 1.2` -> `extra * 0.9`. Menu line `_habitHtml` (`habitNames/Descs`).
+- **Placement credit**: `_launch` marks `b.stretched` when the computer hits with `badness >= 0.5`; if that ball goes out or into
+  the net, the point text is `pointWhyStretch` ("You made them run"). Builds on v38 `aimTip`.
+- **First visit**: `_newcomer()` (no character picked, stage 0, not Daily) skips player and court screens (straight to
+  `_showVersus`, no step bar) and the menu shows only the Play tab. Tests seed `{ picked: true }` to keep the old path.
+- **Streak joker**: `_checkStreak` forgives one missed day (`last === dayKey(-2)`) at most once a week (`streak.joker` date);
+  note `streakJoker`.
+- **Relaxed offer**: after `STUCK_LOSSES` (3) losses in a row on the level just played and not already Relaxed, the result
+  screen offers `relax-retry` (sets `save.difficulty = "relaxed"`). Character attachment (piste 5) and the drill after a loss
+  (piste 6) were already in the game.
+
 ## Version 38 (2026-12-15): "make them run" coach line from level 3
 
 - Simulation on version 37 (24 matches per line, same bots as before): a player who taps down the middle, or plays drops
