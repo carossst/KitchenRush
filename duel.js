@@ -11,9 +11,11 @@
 
   var CW = 10, CL = 22, KIT = 7, NET_H = 3, G = 30, BALL_R = 0.24;
   var DIFFICULTIES = {
-    relaxed: { speed: 0.88, reaction: 1.25, error: 1.2, focus: 1.35 },
-    standard: { speed: 1, reaction: 1, error: 1, focus: 1 },
-    challenge: { speed: 1.12, reaction: 0.82, error: 0.8, focus: 0.8 }
+    // reach: the human's hit reach. Relaxed gives a little more, because a slow player mostly lost balls that passed
+    // just out of reach (closest at 4.7 to 5.5 units): 9 and 17 wins of 48 at level 4, in Standard and Relaxed.
+    relaxed: { speed: 0.88, reaction: 1.25, error: 1.2, focus: 1.35, reach: 1.15 },
+    standard: { speed: 1, reaction: 1, error: 1, focus: 1, reach: 1 },
+    challenge: { speed: 1.12, reaction: 0.82, error: 0.8, focus: 0.8, reach: 1 }
   };
   var STORE_KEY = "kr:duel";
   // Local-only playtest log (never sent anywhere): used for balancing, exported by the player on request.
@@ -2158,7 +2160,10 @@
   };
 
   Duel.prototype._hitReach = function (a) {
-    return a.human ? 4.7 * this._pstat("reach") * (this._pw("reach") ? 1.35 : 1) : 3.4;
+    if (!a.human) return 3.4;
+    // The match difficulty counts too (Relaxed reaches a little further); the Daily Duel and drills keep the plain reach.
+    var level = (this.daily || this.drill) ? null : DIFFICULTIES[this.save.difficulty];
+    return 4.7 * this._pstat("reach") * (this._pw("reach") ? 1.35 : 1) * (level && level.reach || 1);
   };
 
   // ───────────────────────── Combo ─────────────────────────

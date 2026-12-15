@@ -64,6 +64,17 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 55 (2026-12-15): Relaxed mode reaches a little further
+- What: in Relaxed mode the player's hit reach is 1.15 times the normal one (DIFFICULTIES.relaxed.reach). Standard and
+  Challenge keep 1. The Daily Duel and drills always keep the plain reach. The "three tries" note now says Relaxed also
+  gives a little more reach (EN + FR), and DUEL-GAMEPLAY.md says it too.
+- Why: a slow player who reacts late (sim persona "hurry") lost mostly balls that passed just out of reach (closest
+  approach 4.7 to 5.5 units, reach 4.7). On version 54 at level 4 it won 9/48 in Standard and 17/48 in Relaxed; at level 6,
+  13/48 and 8/48, so the mode offered to help did not really help. With the extra reach in Relaxed: 23 and 24/48 at level 4,
+  27 and 21/48 at level 6 (two runs each), 24/48 at level 9. Random tapping in Relaxed stays at 0-2/48.
+  Slower opponent shots in Relaxed (pace x0.88) were tried and not kept: 15/48 at levels 4 and 6, no clear gain.
+- Test: "Relaxed mode gives a little more reach, but not in the Daily Duel or a drill".
+
 ## Version 54 (2026-12-15): official service rules, inspired looks for the 12 players
 - Service follows USA Pickleball in every format (not only the boss): only the serving side scores (side-out scoring everywhere);
   the server stands on the right when the server's score is even and on the left when odd (singles), serves diagonally, and a serve

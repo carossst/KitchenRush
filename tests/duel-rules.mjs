@@ -797,6 +797,18 @@ const results = await page.evaluate(() => {
     d.save.difficulty = keepDiff; d.paused = true;
     return eq([relaxed, ready, fired, lv2], [true, "ready", true, ""]);
   });
+  t("Relaxed mode gives a little more reach, but not in the Daily Duel or a drill", () => {
+    const keepDiff = d.save.difficulty, keepDaily = d.daily, keepDrill = d.drill;
+    d.stage = 3; d.level = null; d.daily = null; d.drill = null; fresh(); const h = hitter(0, -12);
+    d.save.difficulty = "standard"; const std = d._hitReach(h);
+    d.save.difficulty = "challenge"; const hard = d._hitReach(h);
+    d.save.difficulty = "relaxed"; const rel = d._hitReach(h);
+    d.ball = ball({ x: 0, y: -12 + std + 0.3, z: 1.5, lastHitTeam: 1, bounces: 1, hits: 4 }); const inReach = d._hittable();
+    const plain = (k, v) => { d[k] = v; d.save.difficulty = "relaxed"; const r = d._hitReach(h); d.save.difficulty = "standard"; const s2 = d._hitReach(h); d[k] = null; return r === s2; };
+    const drill = plain("drill", { id: "deep" }), daily = plain("daily", { key: "2099-01-01", idx: 0, seed: 1 });
+    d.daily = keepDaily; d.drill = keepDrill; d.save.difficulty = keepDiff; d.paused = true;
+    return eq([Math.round(rel / std * 100), hard === std, inReach, drill, daily], [115, true, true, true, true]);
+  });
   t("placement help pauses while a swing waits to connect", () => {
     d.stage = 0; d.level = null; fresh(); forgiving(); d.save.assist = true; d.paused = false;
     const h = hitter(-6, -14); d.ball = ball({ x: 4, y: -2, z: 3, vy: -14, lastHitTeam: 1, bounces: 0, hits: 4 });
