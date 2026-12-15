@@ -108,22 +108,28 @@
   var PLAYERS = [
     { id: "touch",     sup: "touch",     cost: 0,   pal: { jerseyA: "#d5b4ff", jerseyB: "#7b4dff", shorts: "#2b1a5c", paddle: "#ffd60a", band: "#ffffff" }, stats: { focus: 1.4 },
       look: { fr: { hairStyle: "short", hair: "#20182e", skin: "#e2ab82" }, en: { hairStyle: "short", hair: "#4a2c17", skin: "#f4c7a1" } },
-      lookFun: { fr: { hairStyle: "curly", hair: "#352820", skin: "#c68c5e" }, en: { hairStyle: "short", hair: "#79553f", skin: "#f4c7a1", acc: "cap" } } },
+      lookFun: { fr: { hairStyle: "curly", hair: "#1f1712", skin: "#d9a074", hand: "right", jerseyA: "#bfe2ff", jerseyB: "#5aa7e8", shorts: "#c9ced8", band: "#1c2f6e", build: { w: 1.02, h: 1.16 } },
+        en: { hairStyle: "short", hair: "#4a3324", skin: "#f4c7a1", acc: "cap", capColor: "#f4f6fb", hand: "right", jerseyA: "#eaf4ff", jerseyB: "#7fb8ea", shorts: "#f4f6fb", build: { w: 0.96, h: 1.08 } } } },
     { id: "sprint",    sup: "sprint",    cost: 120, pal: { jerseyA: "#9af0c4", jerseyB: "#22b07d", shorts: "#0e4f3a", paddle: "#ff8a3d", band: "#ffffff", build: { w: 0.86, h: 0.9 } }, stats: { speed: 1.12 },
       look: { fr: { hairStyle: "curly", hair: "#1d1512", skin: "#c68c5e" }, en: { hairStyle: "short", hair: "#1d1512", skin: "#a8734d" } },
-      lookFun: { fr: { hairStyle: "curly", hair: "#29221e", skin: "#e2ab82", beard: true }, en: { hairStyle: "short", hair: "#382b25", skin: "#f4c7a1", acc: "cap" } } },
+      lookFun: { fr: { hairStyle: "curly", hair: "#29221e", skin: "#e2ab82", beard: true, hand: "right", build: { w: 0.88, h: 1.0 } },
+        en: { hairStyle: "short", hair: "#8a6a48", skin: "#f4c7a1", acc: "cap", capColor: "#f4f6fb", hand: "right", jerseyA: "#f4fff8", jerseyB: "#7fdc9a", build: { w: 0.84, h: 1.04 } } } },
     { id: "reach",     sup: "reach",     cost: 160, pal: { jerseyA: "#ffe27a", jerseyB: "#f5a524", shorts: "#7a4b12", paddle: "#3fd0ff", band: "#ff5d8f", build: { w: 0.9, h: 1.17 } }, stats: { reach: 1.15 },
       look: { fr: { hairStyle: "short", hair: "#c9632b", skin: "#f7d7bd" }, en: { hairStyle: "ponytail", hair: "#e8c66a", skin: "#f1c9a5" } },
-      lookFun: { fr: { hairStyle: "short", hair: "#4a3a2c", skin: "#f4c7a1", beard: true, acc: "capBack", capColor: "#f1efe6" }, en: { hairStyle: "ponytail", hair: "#d5b56a", skin: "#f4c7a1" } } },
+      lookFun: { fr: { hairStyle: "short", hair: "#4a3a2c", skin: "#f4c7a1", beard: true, acc: "capBack", capColor: "#f1efe6", hand: "right" },
+        en: { hairStyle: "ponytail", hair: "#e6c873", skin: "#f4c7a1", acc: "visor", capColor: "#ffffff", hand: "right", jerseyA: "#ffc2dc", jerseyB: "#ff5fa2", shorts: "#ffffff", band: "#ffffff", build: { w: 0.84, h: 0.96 } } } },
     { id: "precision", sup: "precision", cost: 200, pal: { jerseyA: "#8ad8ff", jerseyB: "#0f6fd6", shorts: "#06254d", paddle: "#ff5d8f", band: "#ffffff", build: { w: 0.92, h: 1.04 } }, stats: {}, startCharge: 1,
       look: { fr: { hairStyle: "bob", hair: "#4a2c17", skin: "#f1c9a5" }, en: { hairStyle: "curly", hair: "#15131c", skin: "#6b4226" } },
-      lookFun: { fr: { hairStyle: "ponytail", hair: "#705342", skin: "#f4c7a1" }, en: { hairStyle: "ponytail", hair: "#29211f", skin: "#a8734d" } } },
+      lookFun: { fr: { hairStyle: "ponytail", hair: "#705342", skin: "#f4c7a1", hand: "right", build: { w: 0.86, h: 0.88 } },
+        en: { hairStyle: "long", hair: "#1a1412", skin: "#8d5a3b", hand: "right", build: { w: 0.9, h: 1.06 } } } },
     { id: "power",     sup: "power",     cost: 240, pal: { jerseyA: "#ff9d8a", jerseyB: "#e2452f", shorts: "#6b1408", paddle: "#1f2340", paddleEdge: "#ffd60a", band: "#1f2340", build: { w: 1.26, h: 0.98 } }, stats: {}, smash: true,
       look: { fr: { hairStyle: "long", hair: "#c9632b", skin: "#f7d7bd" }, en: { hairStyle: "short", hair: "#d9d9e3", skin: "#f4c7a1" } },
-      lookFun: { fr: { hairStyle: "bun", hair: "#c6ae83", skin: "#f4c7a1" }, en: { hairStyle: "short", hair: "#896647", skin: "#f4c7a1" } } },
+      lookFun: { fr: { hairStyle: "bun", hair: "#c6ae83", skin: "#f4c7a1", hand: "right" },
+        en: { hairStyle: "short", hair: "#7a5638", skin: "#f4c7a1", hand: "right", build: { w: 1.0, h: 1.0 } } } },
     { id: "pass",      sup: "pass",      cost: 280, pal: { jerseyA: "#ffb3c7", jerseyB: "#ff5d8f", shorts: "#ffffff", paddle: "#9af0c4", band: "#9af0c4", build: { w: 1.07, h: 0.95 } }, stats: {}, lucky: true,
       look: { fr: { hairStyle: "bun", hair: "#101018", skin: "#e2ab82" }, en: { hairStyle: "ponytail", hair: "#6b3a1e", skin: "#f4c7a1" } },
-      lookFun: { fr: { hairStyle: "ponytail", hair: "#a07c52", skin: "#f4c7a1" }, en: { hairStyle: "ponytail", hair: "#604537", skin: "#f4c7a1", acc: "cap" } } }
+      lookFun: { fr: { hairStyle: "ponytail", hair: "#a07c52", skin: "#f4c7a1", hand: "right", build: { w: 0.92, h: 0.98 } },
+        en: { hairStyle: "ponytail", hair: "#604537", skin: "#f4c7a1", acc: "cap", hand: "right", build: { w: 0.92, h: 1.02 } } } }
   ];
   // The Daily Duel is played on equal terms: a plain character with no super power and no passive.
   var DAILY_PLAYER = { id: "base", sup: "", cost: 0, pal: {}, stats: {}, look: null };
@@ -255,7 +261,7 @@
     d.bossSigSeen = d.bossSigSeen === true;
     d.shotTips = { drop: !!(d.shotTips && d.shotTips.drop === true), topspin: !!(d.shotTips && d.shotTips.topspin === true) };
     var rs = {};
-    if (d.rulesSeen && typeof d.rulesSeen === "object") ["out", "net", "twoBounce", "kitchen", "serveShort", "winner"].forEach(function (k) { if (d.rulesSeen[k] === true) rs[k] = true; });
+    if (d.rulesSeen && typeof d.rulesSeen === "object") ["out", "net", "twoBounce", "kitchen", "serveShort", "serveBox", "sideOut", "winner"].forEach(function (k) { if (d.rulesSeen[k] === true) rs[k] = true; });
     d.rulesSeen = rs;
     var stars = {};
     if (d.stars && typeof d.stars === "object") Object.keys(d.stars).forEach(function (k) {
@@ -752,7 +758,7 @@
   };
 
   Duel.prototype._matchAdvice = function () {
-    var map = { net: "deep", out: "angle", twoBounce: "deep", kitchen: "soft", serveShort: "deep", winner: "deep" };
+    var map = { net: "deep", out: "angle", twoBounce: "deep", kitchen: "soft", serveShort: "deep", serveBox: "angle", winner: "deep" };
     var counts = {}, best = 0, reason = this._lastFault;
     ((this._m && this._m.pts) || []).forEach(function (point) {
       var code = point.slice(2);
@@ -932,8 +938,9 @@
     return (fun && ROSTER.fun[lang === "fr" ? "fr" : "en"][p.id]) || ROSTER.neutral[p.id] || p.id;
   }
   Duel.prototype._pname = function (p) { return playerName(p, this.lang); };
-  // Look per edition. With duelNames "fun" a character may carry an "inspired" look (`lookFun`, same shape as `look`: hair style, hair colour,
-  // skin; generic cartoon traits only, never a portrait). Until the owner supplies those traits, `lookFun` is absent and `look` is used.
+  // Look per edition. With duelNames "fun" a character may carry an "inspired" look (`lookFun`: hair style, hair colour, skin, and since v53
+  // a light resemblance the players agreed to: strong hand, outfit colours (jerseyA/B, shorts, band), silhouette (build), cap or visor; no logos).
+  // Traits it leaves out keep the generic value. Stats never change with the look.
   function playerLook(p, lang) {
     if (!p) return null;
     var l = lang === "fr" ? "fr" : "en", cfg = window.KR_CONFIG;
@@ -941,6 +948,8 @@
     return fun ? Object.assign({}, base || {}, fun) : base;   // missing traits (unverified) keep the generic value
   }
   Duel.prototype._plook = function (p) { return playerLook(p, this.lang); };
+  // The colours a character is drawn in (its shirt can change with the inspired look).
+  function playerPal(p, lang) { return Object.assign({}, p.pal, playerLook(p, lang) || {}); }
   Duel.prototype._pstat = function (k) { return (this._player().stats && this._player().stats[k]) || 1; };
   Duel.prototype._chargeMax = function () { return this._player().chargeNeed || CHARGE_MAX; };
   Duel.prototype._capDelay = function (s) { return s * (this._player().lucky ? 0.6 : 1); };
@@ -950,7 +959,7 @@
     var pid = this.previewPlayer || cur.id, P = cur;
     PLAYERS.forEach(function (p) { if (p.id === pid) P = p; });
     var self = this, chips = PLAYERS.map(function (p) {
-      var owned = p.cost === 0 || !!(sv.owned && sv.owned[p.id]), a = p.pal.jerseyA || HUMAN_PAL.jerseyA, b = p.pal.jerseyB || HUMAN_PAL.jerseyB;
+      var owned = p.cost === 0 || !!(sv.owned && sv.owned[p.id]), pp = playerPal(p, self.lang), a = pp.jerseyA || HUMAN_PAL.jerseyA, b = pp.jerseyB || HUMAN_PAL.jerseyB;
       return '<button class="kr-duel-chip' + (cur.id === p.id ? " kr-duel-chip--eq" : "") + (P.id === p.id ? " kr-duel-chip--pick" : "") + '" data-duel="pl-' + p.id + '" aria-pressed="' + (P.id === p.id ? "true" : "false") + '"><i class="kr-duel-swatch" style="background:linear-gradient(135deg,' + a + "," + b + ')"></i>' + esc(self._pname(p)) + (owned ? "" : " · " + p.cost) + "</button>";
     }).join("");
     var owned = P.cost === 0 || !!(sv.owned && sv.owned[P.id]), equipped = cur.id === P.id, afford = coins >= P.cost;
@@ -970,7 +979,7 @@
     // Fit the tallest body shapes too: the figure reaches about 14 x build height + 27 units above the hips.
     var y = cv.height * (up ? 0.8 : 0.75), top = 14 * ((pal.build && pal.build.h) || 1) + 27 + (up ? 12 : 0);
     var scale = Math.min(cv.width / (up ? 72 : 62), (y - cv.height * 0.03) / top);
-    window.KR_CHARACTERS.draw(g, { x: cv.width * 0.45, y: y, scale: scale, now: 0, state: state || "idle", side: 1, facing: "front", role: role, palette: pal, lookX: 0 });
+    window.KR_CHARACTERS.draw(g, { x: cv.width * 0.45, y: y, scale: scale, now: 0, state: state || "idle", side: pal && pal.hand === "left" ? 1 : -1, facing: "front", role: role, palette: pal, lookX: 0 });
   }
 
   Duel.prototype._paintPortraits = function () {
@@ -995,7 +1004,7 @@
     var skills = locale.castSkills || {};
     host.setAttribute("aria-label", locale.castLabel || "Duel players");
     host.innerHTML = PLAYERS.map(function (p) {
-      return '<li><a href="#player-profile" class="kr-landing-player" style="--player-color:' + esc(p.pal.jerseyB) + '" data-action="player-profile" data-player-id="' + esc(p.id) + '">' +
+      return '<li><a href="#player-profile" class="kr-landing-player" style="--player-color:' + esc(playerPal(p, lang).jerseyB) + '" data-action="player-profile" data-player-id="' + esc(p.id) + '">' +
         '<canvas width="128" height="132" aria-hidden="true"></canvas><strong>' + esc(playerName(p, lang)) + '</strong>' +
         '<span>' + esc(skills[p.id] || "") + '</span></a></li>';
     }).join("");
@@ -1128,11 +1137,12 @@
   // First guided match: first to 5. Daily and ladder steps 1-4: rally scoring to 7, win by 2. Steps 5-6: rally scoring to 11, win by 2.
   // Final boss, or every match when "Official match" is on: real side-out scoring to 11, win by 2 (only the serving side scores; doubles calls "0-0-2").
   Duel.prototype._fmt = function () {
-    if (this.daily) return { id: "short", to: 7, by: 2, sideout: false };
-    if (this._firstGame()) return { id: "first", to: 5, by: 1, sideout: false };
+    // Every match uses the official (side-out) scoring since v53: only the serving side scores. Shorter matches only lower the target.
+    if (this.daily) return { id: "short", to: 7, by: 2, sideout: true };
+    if (this._firstGame()) return { id: "first", to: 5, by: 1, sideout: true };
     var opp = LADDER[this._oppIdx()];
     if (this.save.official || opp.boss) return { id: "official", to: 11, by: 2, sideout: true };
-    return this._oppIdx() >= 4 ? { id: "long", to: 11, by: 2, sideout: false } : { id: "short", to: 7, by: 2, sideout: false };
+    return this._oppIdx() >= 4 ? { id: "long", to: 11, by: 2, sideout: true } : { id: "short", to: 7, by: 2, sideout: true };
   };
   // The first guided match keeps its format and its easier opponent until it ends, even after the first return
   // marks the tutorial as done (before, it switched from "first to 5" to "7, win by 2" in the middle of the match).
@@ -1142,8 +1152,8 @@
   };
   Duel.prototype._fmtText = function () {
     var f = this._fmt(), t = this.t;
-    if (f.sideout) return t.fmtOfficial || "Official: to 11, win by 2, only the serving side scores.";
-    return (f.by > 1 ? (t.fmtRally || "First to {n}, win by 2. Every rally scores.") : (t.fmtFirst || "First to {n}.")).replace("{n}", f.to);
+    if (f.id === "official") return t.fmtOfficial || "Official: to 11, win by 2, only the serving side scores.";
+    return (f.by > 1 ? (t.fmtRally || "First to {n}, win by 2. Only the serving side scores.") : (t.fmtFirst || "First to {n}. Only the serving side scores.")).replace("{n}", f.to);
   };
   // Score call of official play: server's score, receiver's score, and the server number in doubles ("4-2-1").
   Duel.prototype._scoreCall = function () {
@@ -1266,7 +1276,7 @@
       (this.matchSetup ? this._setupSteps(0) : '') +
       '<h2 class="kr-duel-name" tabindex="-1">' + esc(t.selectTitle || "Choose your player") + '</h2>' +
       '<p class="kr-duel-coins">' + esc((t.coins || "Dink Tokens: {n}").replace("{n}", coins)) + '</p>' +
-      '<div class="kr-duel-hero" style="--duel-player-color:' + P.pal.jerseyB + '"><canvas width="240" height="260" aria-hidden="true" data-portrait="' + P.id + '"></canvas><div class="kr-duel-hero-info">' +
+      '<div class="kr-duel-hero" style="--duel-player-color:' + playerPal(P, this.lang).jerseyB + '"><canvas width="240" height="260" aria-hidden="true" data-portrait="' + P.id + '"></canvas><div class="kr-duel-hero-info">' +
       '<strong class="kr-duel-hero-name">' + esc(this._pname(P)) + '</strong>' +
       '<p class="kr-duel-super">' + esc(sup) + '</p>' + (spLine ? '<p class="kr-duel-special-line" style="--sp:rgb(' + POWER_RGB[P.sup] + ')">' + esc(spLine) + '</p>' : '') + '<p class="kr-duel-shirt-slogan">“' + esc(slogans[P.id] || "") + '”</p><p class="kr-duel-weakness"><strong>' + esc(t.weaknessLabel || "Weakness") + ':</strong> ' + esc(weaknesses[P.id] || "") + '</p>' +
       '<p class="kr-muted">' + esc(sk[P.id] || "") + '</p>' +
@@ -1804,6 +1814,7 @@
     this.serverTeam = this.drill || this._guidedReturn ? 1 : 0;
     this.serveTurn = [0, 0];
     this.serverNum = (!this.drill && this._fmt().sideout && this.mode === "doubles") ? 2 : 1;   // official doubles starts "0-0-2"
+    this.srvActor = this._rightCourt(this.serverTeam);   // the first server stands in the right court
     this._updateScore();
     this._syncShotStyle();
     this._beginServe();
@@ -1819,12 +1830,11 @@
     this._wind = this._twist() === "wind" ? (rand() < 0.5 ? -1 : 1) * WIND_ACC * (0.6 + rand() * 0.4) : 0;
     this.phaseAt = this.now;
     this.actors.forEach(function (a) { a.x = a.homeX; a.y = a.homeY; a.vx = a.vy = 0; a.swingUntil = 0; a.planId = -1; a.sig = false; });
-    var team = this._teamActors(this.serverTeam);
-    var srv = team[this.serveTurn[this.serverTeam] % team.length];
-    this.server = srv;
-    srv.y = (srv.team === 0 ? -1 : 1) * (CL + 0.8);
+    var srv = this.srvActor && this.srvActor.team === this.serverTeam && this.actors.indexOf(this.srvActor) >= 0 ? this.srvActor : this._rightCourt(this.serverTeam);
+    this.server = this.srvActor = srv;
+    var box = this._placeForServe(srv);
     this.capsule = null;
-    this.ball = { x: srv.x + 1.2, y: srv.y, z: 3.4, vx: 0, vy: 0, vz: 0, live: false, held: true, lastHitTeam: srv.team, bounces: 0, hits: 0, isServe: true, id: (this.ballId = (this.ballId || 0) + 1) };
+    this.ball = { x: srv.x + 1.2, y: srv.y, z: 3.4, vx: 0, vy: 0, vz: 0, live: false, held: true, lastHitTeam: srv.team, bounces: 0, hits: 0, isServe: true, box: box, id: (this.ballId = (this.ballId || 0) + 1) };
     if (this.fx) this.fx.trailClear();
     if (this.drill) {
       this.drill.mark = null;
@@ -1838,9 +1848,39 @@
     }
     var instruction = this._isTouch ? (this.t.yourServeTouch || "Tap the right side to serve, or swipe up to aim.") :
       (this.t.yourServe || "Press Space or click to serve.");
-    var call = this._scoreCall();
-    this._banner((call ? call + " \u00b7 " : "") + (srv.human ? instruction : ""), 0);
+    var call = this._scoreCall(), from = srv.human ? (this._courtRight(srv) ? this.t.serveFromRight || "You serve from the right." : this.t.serveFromLeft || "You serve from the left.") + " " : "";
+    this._banner((call ? call + " \u00b7 " : "") + (srv.human ? from + instruction : ""), 0);
     this._updateScore();
+  };
+
+  // ───────────────────────── Official service: courts, diagonal, server rotation ─────────────────────────
+  // A side's right court is +x for the near side (team 0) and -x for the far side (team 1), seen from its own baseline.
+  var SERVE_X = 4.5;
+  Duel.prototype._courtRight = function (a) { return a.team === 0 ? a.x > 0 : a.x < 0; };
+  // The player of a team who stands in the right court (singles: the only player).
+  Duel.prototype._rightCourt = function (team) {
+    var T = this._teamActors(team);
+    if (T.length < 2) return T[0];
+    return T.filter(function (a) { return team === 0 ? a.homeX > 0 : a.homeX < 0; })[0] || T[0];
+  };
+  Duel.prototype._partner = function (a) { var T = this._teamActors(a.team); return T.length > 1 ? (T[0] === a ? T[1] : T[0]) : a; };
+  // Puts the server behind the baseline in the court the rules give and the receiver diagonally across; returns the side of x the serve must land on.
+  // Singles: from the right when the server's score is even, from the left when it is odd. Doubles: the players keep the courts they switched to (see _point).
+  Duel.prototype._placeForServe = function (srv) {
+    var right = srv.team === 0 ? 1 : -1;
+    if (this.drill) { srv.y = (srv.team === 0 ? -1 : 1) * (CL + 0.8); return 0; }
+    if (this._teamActors(srv.team).length < 2) {
+      srv.x = right * SERVE_X * (this.score[srv.team] % 2 === 0 ? 1 : -1);
+      var rc = this._teamActors(1 - srv.team)[0];
+      if (rc) rc.x = -srv.x;
+    }
+    srv.y = (srv.team === 0 ? -1 : 1) * (CL + 0.8);
+    return srv.x > 0 ? -1 : 1;
+  };
+  // In doubles the serving pair switches courts after each point it scores.
+  Duel.prototype._switchCourts = function (team) {
+    var T = this._teamActors(team); if (T.length < 2) return;
+    var hx = T[0].homeX, z = T[0].zone; T[0].homeX = T[1].homeX; T[0].zone = T[1].zone; T[1].homeX = hx; T[1].zone = z;
   };
 
   Duel.prototype._updateScore = function () {
@@ -2090,7 +2130,7 @@
     if (a.human && b.hits > 1 && Math.abs(a.aimX || 0) >= 0.3 && this._aimTipOn()) { this.save.aimHits = (this.save.aimHits || 0) + 1; writeSave(this.save); }
     if (a.human && b.hits > 1 && this._moveTipOn()) { this.save.moveHits = (this.save.moveHits || 0) + 1; writeSave(this.save); }
     b.isServe = b.hits === 1;
-    a.swingAnim = this.now + 0.3; a.swung = true;
+    a.swingAnim = this.now + 0.3; a.swung = true; a.serveSwing = b.isServe;
     a.side = b.x >= a.x ? 1 : -1;
     this.phase = "rally";
     if (a.human && this.bannerEl.textContent) this._banner("", 0);
@@ -2355,6 +2395,7 @@
       }
     }
     var gx = a.homeX, gy = a.homeY;
+    if (this.phase === "serve") { gx = a.x; gy = a.y; }   // everyone waits in place for the serve (the receiver stays in the diagonal court)
     if (incoming && a.mine && !a.leave) { if (this.now >= a.reactAt) { gx = a.goalX; gy = a.goalY; } else { gx = a.x; gy = a.y; } }
     else if (b && b.live) gx = a.homeX + clamp(b.x - a.homeX, -3, 3) * 0.35;
     var dx = gx - a.x, dy = gy - a.y, d = Math.hypot(dx, dy), step = k.speed * ((k.boss && this._rage) ? 1.18 : 1) * dt;
@@ -2370,7 +2411,7 @@
   // Who lost the point, for the banner: "you", "partner", "team" (your side, no single culprit) or "them".
   Duel.prototype._pointWho = function (team, reason, by) {
     if (team === 0) return "them";
-    var b = this.ball, a = by || ((reason === "out" || reason === "net" || reason === "serveShort") && b ? b.lastHitter : null);
+    var b = this.ball, a = by || ((reason === "out" || reason === "net" || reason === "serveShort" || reason === "serveBox") && b ? b.lastHitter : null);
     if (a) return a.human ? "you" : "partner";
     return this.mode === "doubles" && !this.daily ? "team" : "you";
   };
@@ -2398,11 +2439,12 @@
     var fmt = this._fmt(), scored = true;
     if (fmt.sideout) {
       // Official (side-out) scoring: only the serving side scores. In doubles a lost rally passes the serve to the partner (server 2), then to the other side.
-      if (team === this.serverTeam) this.score[team] += 1;
+      var dbl = this._teamActors(this.serverTeam).length > 1;
+      if (team === this.serverTeam) { this.score[team] += 1; if (dbl) this._switchCourts(team); }
       else {
         scored = false;
-        if (this.mode === "doubles" && this.serverNum === 1) { this.serverNum = 2; this.serveTurn[this.serverTeam] += 1; }
-        else { this.serverTeam = team; this.serverNum = 1; this.serveTurn[team] += 1; }
+        if (dbl && this.serverNum === 1) { this.serverNum = 2; this.serveTurn[this.serverTeam] += 1; this.srvActor = this._partner(this.srvActor || this._rightCourt(this.serverTeam)); }
+        else { this.serverTeam = team; this.serverNum = 1; this.serveTurn[team] += 1; this.srvActor = this._rightCourt(team); }
       }
     } else {
       this.score[team] += 1;
@@ -2415,11 +2457,12 @@
     this._updateScore();
     var t = this.t, mine = team === 0;
     if (!mine) this._lastFault = reason;
-    var why = whyText || { out: t.out || "Out!", net: t.net || "Net!", twoBounce: t.twoBounce || "It had to bounce!", kitchen: t.kitchen || "Kitchen fault!", serveShort: t.serveShort || "Serve too short!", winner: "" }[reason] || "";
+    var why = whyText || { out: t.out || "Out!", net: t.net || "Net!", twoBounce: t.twoBounce || "It had to bounce!", kitchen: t.kitchen || "Kitchen fault!", serveShort: t.serveShort || "Serve too short!", serveBox: t.serveBox || "Wrong service court!", winner: "" }[reason] || "";
     // The first time each kind of point happens, the coach line explains the rule and the pause is longer to read it.
     var seen = this.save.rulesSeen || (this.save.rulesSeen = {}), rule = (t.pointRules || {})[reason];
     this._ruleText = ""; this._pointHold = 1.35;
     if (rule && !seen[reason] && !this.daily) { seen[reason] = true; writeSave(this.save); this._ruleText = rule; this._pointHold = 3.2; }
+    else if (!scored && !seen.sideOut && !this.daily && t.sideOutRule) { seen.sideOut = true; writeSave(this.save); this._ruleText = t.sideOutRule; this._pointHold = 3.2; }
     this._banner((why ? why + "\n" : "") + (scored ? (mine ? (t.yourPoint || "Your point") : (t.theirPoint || "Their point")) : (t.sideOut || "Side out")), this._pointHold * 1000 - 50, mine ? "good" : "bad");
     if (!mine && this._opp().boss && !this._rage && this.score[1] >= Math.round(fmt.to * 0.55)) { this._rage = true; this.shakeUntil = this.now + 0.4; this._banner(t.bossRage || "RAGE!", 1500, "bad"); }
     this._sound(mine ? "milestone" : "fault");
@@ -2527,6 +2570,7 @@
         if (side === b.lastHitTeam) this._point(1 - b.lastHitTeam, "net");
         else if (!inCourt) this._point(1 - b.lastHitTeam, "out");
         else if (b.isServe && Math.abs(b.y) < KIT) this._point(1 - b.lastHitTeam, "serveShort");
+        else if (b.isServe && b.box && b.x * b.box < -0.15) this._point(1 - b.lastHitTeam, "serveBox");   // a serve must land in the diagonal court
         if (this.phase === "point") { b.live = true; b.dead = true; }
       } else if (b.bounces === 2) { this._point(b.lastHitTeam, "winner"); b.live = true; b.dead = true; }
     }
@@ -2565,15 +2609,15 @@
       var srv = this.server; b.x = srv.x + 1.2 * (srv.team === 0 ? 1 : -1); b.y = srv.y; b.z = 3.4;
       var dir = srv.team === 0 ? 1 : -1;
       if (srv.human) {
-        if (this.now < h.swingUntil && !h.swung) { var sh = aimToShot(h.aimX, Math.max(-0.1, h.aimY), dir); sh.ty = dir * Math.max(10.5, Math.abs(sh.ty)); if (h.spin && !this.drill) sh.spin = h.spin; this._launch(h, sh, 0.7, 0.1); }
+        if (this.now < h.swingUntil && !h.swung) { var sh = aimToShot(h.aimX, Math.max(-0.1, h.aimY), dir); sh.ty = dir * Math.max(10.5, Math.abs(sh.ty)); if (b.box) sh.tx = b.box * 4.6 + clamp(h.aimX, -1, 1) * 3.4; if (h.spin && !this.drill) sh.spin = h.spin; this._launch(h, sh, 0.7, 0.1); }
       } else if (this._waitTouch && this.now - this._waitTouch < 5) {
         this.phaseAt = this.now - 0.4;   // the first serve waits for a touch (or 5 seconds), then comes 0.7 s later
       } else if (this.now - this.phaseAt > 1.1) {
         if (this.drill) {
           var cfg = DRILLS[this.drill.id];
           this._launch(srv, { tx: h.homeX, ty: cfg.feed, speed: 26, loft: true }, 0, 0);
-        } else if (this._guidedReturn) this._launch(srv, { tx: h.homeX, ty: -14, speed: 26, loft: true }, 0, 0);
-        else this._launch(srv, { tx: (rand() - 0.5) * 13, ty: dir * (12 + rand() * 6), speed: 34 * srv.skill.pace }, srv.skill.err * 0.6, 0.1);
+        } else if (this._guidedReturn) this._launch(srv, { tx: b.box ? b.box * Math.max(2.5, Math.abs(h.x)) : h.homeX, ty: -14, speed: 26, loft: true }, 0, 0);
+        else this._launch(srv, { tx: (b.box || (rand() < 0.5 ? -1 : 1)) * (1.8 + rand() * 5.6), ty: dir * (12 + rand() * 6), speed: 34 * srv.skill.pace }, srv.skill.err * 0.6, 0.1);
       }
       this.actors.forEach(function (a) { if (!a.human && a !== srv) self._ai(a, dt); });
       return;
@@ -2996,8 +3040,11 @@
 
   Duel.prototype._drawActor = function (g, a) {
     var p = this._project(a.x, a.y, 0), sc = p.s * (this.H / this.W > 1.25 ? 0.142 : 0.112) * (a.skill && a.skill.boss ? 1.35 : (a.team === 1 ? 1.2 : 1)), sp = Math.hypot(a.vx, a.vy), b = this.ball;
-    var state = this.now < a.swingAnim ? "swingForehand" : (sp > 1.5 ? (Math.abs(a.vx) > Math.abs(a.vy) ? (a.vx < 0 ? "runLeft" : "runRight") : "running") : "idle");
-    if (this.now >= a.swingAnim && b) a.side = b.x >= a.x ? 1 : -1;
+    // The serve is underhand: the server waits with the paddle low, then swings from low to high.
+    var state = this.now < a.swingAnim ? (a.serveSwing ? "swingServe" : "swingForehand") : this.phase === "serve" && a === this.server && b && b.held ? "serveReady" : (sp > 1.5 ? (Math.abs(a.vx) > Math.abs(a.vy) ? (a.vx < 0 ? "runLeft" : "runRight") : "running") : "idle");
+    // Between shots the paddle stays in the strong hand (a front view mirrors it); it crosses over only for a ball clearly on the other side.
+    var hand = a.pal && a.pal.hand === "left" ? -1 : 1, handSide = a.team === 0 ? hand : -hand;
+    if (this.now >= a.swingAnim) a.side = b && b.live && !b.dead && Math.abs(b.x - a.x) > 1.5 ? (b.x >= a.x ? 1 : -1) : handSide;
     // Body language: celebrate or slump after a point, crouch ready while the ball is coming.
     var since = this.now - this.phaseAt;
     if (this.phase === "point" && this._pointTeam != null && since > 0.2 && since < 1.3 && this.now >= a.swingAnim && sp < 1.5) state = a.team === this._pointTeam ? "cheer" : "slump";
