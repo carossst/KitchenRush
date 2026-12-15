@@ -64,6 +64,21 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 54 (2026-12-15): official service rules, inspired looks for the 12 players
+- Service follows USA Pickleball in every format (not only the boss): only the serving side scores (side-out scoring everywhere);
+  the server stands on the right when the server's score is even and on the left when odd (singles), serves diagonally, and a serve
+  that lands in the wrong court is a fault (`serveBox` reason). Doubles: 0-0-2 start with the right-court player, the pair switches
+  courts after each point it wins, server 1 then server 2, then side out (`_placeForServe`, `_switchCourts`, `_rightCourt`,
+  `_partner`, `srvActor`). First side out shows a one-time rule line (`rulesSeen.sideOut`). The banner says from which side you serve.
+  Placement help (level 1) no longer walks the receiver back to the middle before the serve, so it waits in the diagonal court.
+- Serve pose: underhand swing (`swingServe`) and a ready pose (`serveReady`) in `characters.js`; the paddle stays in the strong hand
+  between shots (`pal.hand`, default right).
+- Looks: `lookFun` per edition now also sets strong hand, outfit colours, build (height/width) and cap or visor, as a light resemblance
+  (no logos). `playerPal(p, lang)` merges it for chips, landing cast and select hero. Stats do not change.
+- Effect (sim, 48 matches per stage, seed 7): win rates unchanged; rallies per match rise on ladder steps (club step 4: 14.2 -> 18.8,
+  1.8 -> 2.5 min) because only the server scores; the boss was already official. Wrong-court serves almost never happen.
+- Tests: official serve singles, wrong-court fault, doubles rotation 0-0-2, first side-out rule line, inspired looks.
+
 ## Version 53 (2026-12-15): Relaxed mode keeps the orange get-ready ring
 - `_readyCue` in `duel.js` no longer turns the orange ring off whenever timing is forgiving: it stays off on levels 1-3 and in
   forgiving drills, but shows in Relaxed mode from level 4, as in Standard.

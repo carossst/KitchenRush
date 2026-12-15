@@ -88,13 +88,13 @@
 
   /**
    * opts: { x, y, scale, now, state, side, facing, role, lookX, lite }
-   *   state  : idle | ready | cheer | slump | running | runLeft | runRight | runUp | runDown | swing | swingForehand | swingBackhand
-   *            ready: knees bent, paddle up, waiting for the ball. cheer: hop with both arms up. slump: head down, paddle low.
+   *   state  : idle | ready | cheer | slump | running | runLeft | runRight | runUp | runDown | swing | swingForehand | swingBackhand | swingServe | serveReady
+   *            swingServe: underhand serve, low to high; serveReady: waiting to serve, paddle low. ready: knees bent, paddle up, waiting for the ball. cheer: hop with both arms up. slump: head down, paddle low.
    *   side   : +1 paddle on the right of the screen, -1 on the left
    *   facing : "back" (player) or "front" (opponent)
    *   lookX  : -1..1, where the eyes look (front view only)
    *   palette: optional overrides merged over the role palette; `build` {w, h} widens or stretches the body (the head stays round); `headScale` (default 1.22); also `hairStyle`:
-   *            short | ponytail | bob | long | bun | curly; `beard` (true); `acc`: cap | capBack | glasses (+ `capColor`)
+   *            short | ponytail | bob | long | bun | curly; `beard` (true); `acc`: cap | capBack | visor | glasses (+ `capColor`)
  *   swingT : optional 0..1 swing progress
    *   lite   : skip gradients and small details (low perf tier)
    *   aura   : optional "r,g,b" colour: a glow behind the body and a coloured swoosh (special move); `still` keeps it static
@@ -275,6 +275,12 @@
       roundRect(ctx, hx - 10.6, hy - 5.2, 21.2, 3.4, 1.6);
       ctx.fill();
       ctx.stroke();
+      // Optional visor: a band with a short brim, hair showing on top (pal.capColor, default white)
+      if (pal.acc === "visor") {
+        ctx.fillStyle = pal.capColor || "#ffffff";
+        roundRect(ctx, hx - 10.8, hy - 6, 21.6, 4.4, 1.8); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(hx, hy - 1.9, 10.6, 2.3, 0, 0, Math.PI); ctx.fill(); ctx.stroke();
+      }
       // Optional cap (pal.acc "cap" or "capBack"; colour pal.capColor, default the shirt colour)
       if (pal.acc === "cap" || pal.acc === "capBack") {
         ctx.fillStyle = pal.capColor || pal.jerseyB;
@@ -359,8 +365,8 @@
         ctx.beginPath(); ctx.ellipse(hx, hy + 8.6, 5.2, 2.6, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = pal.hair;
       }
-      ctx.fillStyle = pal.band;
-      roundRect(ctx, hx - 10.4, hy - 3.4, 20.8, 3.2, 1.5);
+      ctx.fillStyle = pal.acc === "visor" ? pal.capColor || "#ffffff" : pal.band;
+      roundRect(ctx, hx - 10.4, hy - 3.4, 20.8, pal.acc === "visor" ? 4 : 3.2, 1.5);
       ctx.fill();
       ctx.stroke();
       if (pal.acc === "cap" || pal.acc === "capBack") {
@@ -382,7 +388,13 @@
     // ── Paddle arm (in front) ──
     var sx = side * 8.5 + twist, sy = -9;
     var handX, handY, padAngle;
-    if (swinging) {
+    if (state === "swingServe") {
+      // Underhand serve: the paddle head starts below the wrist, behind the hip, and swings low to high in front.
+      handX = sx + side * (-1 + sweep * 7); handY = sy + 15 - sweep * 12; padAngle = side * (2.9 - sweep * 2.5);
+    } else if (state === "serveReady") {
+      // Waiting to serve: paddle low by the hip, head pointing down.
+      handX = sx + side * 1.5; handY = sy + 14 + Math.sin(t * 3.2) * 0.4; padAngle = side * 2.6;
+    } else if (swinging) {
       // Sweep from wide outside to across the body.
       var a = (-0.25 + sweep * 1.9);
       handX = sx + side * Math.cos(a) * 12.5;

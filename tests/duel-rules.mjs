@@ -24,18 +24,20 @@ const results = await page.evaluate(() => {
   // Rule checks run with strict timing (later levels); the forgiving early-level timing has its own checks below.
   const fresh = () => { d.save.coached = true; d._startMatch(); d.paused = true; d.phase = "rally"; d.power = null; d.charge = 0; d.score = [0, 0]; d._forgiving = () => false; };
   const forgiving = () => { delete d._forgiving; };
+  // Who won the point just played (null while the rally goes on). Scoring is side-out, so the score alone does not say it.
+  const won = () => (d.phase === "point" ? d._pointTeam : null);
   const ball = (o) => Object.assign({ x: 0, y: 0, z: 1, vx: 0, vy: 0, vz: 0, live: true, held: false, dead: false, lastHitTeam: 0, bounces: 0, hits: 2, isServe: false, id: ++d.ballId }, o);
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b) || ("got " + JSON.stringify(a) + " expected " + JSON.stringify(b));
   const hitter = (x, y) => { d.human.x = x; d.human.y = y; return d.human; };
 
-  t("ball into the net: point for the other team", () => { fresh(); d.ball = ball({ y: -0.05, vy: 10 }); d._stepBall(0.016); return eq(d.score, [0, 1]); });
-  t("first bounce out of bounds: point for the other team", () => { fresh(); d.ball = ball({ y: 23, z: 0, vz: -1, hits: 4 }); d._stepBall(0.016); return eq(d.score, [0, 1]); });
+  t("ball into the net: point for the other team", () => { fresh(); d.ball = ball({ y: -0.05, vy: 10 }); d._stepBall(0.016); return eq(won(), 1); });
+  t("first bounce out of bounds: point for the other team", () => { fresh(); d.ball = ball({ y: 23, z: 0, vz: -1, hits: 4 }); d._stepBall(0.016); return eq(won(), 1); });
   t("first bounce in bounds: rally continues", () => { fresh(); d.ball = ball({ y: 15, z: 0, vz: -1, hits: 4 }); d._stepBall(0.016); return eq([d.score, d.phase], [[0, 0], "rally"]); });
-  t("serve landing in the kitchen is a fault", () => { fresh(); d.ball = ball({ y: 4, z: 0, vz: -1, hits: 1, isServe: true }); d._stepBall(0.016); return eq(d.score, [0, 1]); });
-  t("second bounce wins the point for the hitter", () => { fresh(); d.ball = ball({ y: 15, z: 0, vz: -1, bounces: 1, hits: 4 }); d._stepBall(0.016); return eq(d.score, [1, 0]); });
-  t("ball landing back on the hitter's own side is a net fault", () => { fresh(); d.ball = ball({ y: -8, z: 0, vz: -1, hits: 4 }); d._stepBall(0.016); return eq(d.score, [0, 1]); });
-  t("volley before the 3rd shot is a fault", () => { fresh(); const h = hitter(0, -12); d.ball = ball({ x: 0, y: -12.5, z: 2, lastHitTeam: 1, hits: 1 }); d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); return eq(d.score, [0, 1]); });
-  t("volley while standing in the kitchen is a fault", () => { fresh(); const h = hitter(0, -3); d.ball = ball({ x: 0, y: -3.5, z: 2, lastHitTeam: 1, hits: 3 }); d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); return eq(d.score, [0, 1]); });
+  t("serve landing in the kitchen is a fault", () => { fresh(); d.ball = ball({ y: 4, z: 0, vz: -1, hits: 1, isServe: true }); d._stepBall(0.016); return eq(won(), 1); });
+  t("second bounce wins the point for the hitter", () => { fresh(); d.ball = ball({ y: 15, z: 0, vz: -1, bounces: 1, hits: 4 }); d._stepBall(0.016); return eq(won(), 0); });
+  t("ball landing back on the hitter's own side is a net fault", () => { fresh(); d.ball = ball({ y: -8, z: 0, vz: -1, hits: 4 }); d._stepBall(0.016); return eq(won(), 1); });
+  t("volley before the 3rd shot is a fault", () => { fresh(); const h = hitter(0, -12); d.ball = ball({ x: 0, y: -12.5, z: 2, lastHitTeam: 1, hits: 1 }); d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); return eq(won(), 1); });
+  t("volley while standing in the kitchen is a fault", () => { fresh(); const h = hitter(0, -3); d.ball = ball({ x: 0, y: -3.5, z: 2, lastHitTeam: 1, hits: 3 }); d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); return eq(won(), 1); });
   t("Kitchen Pass power allows that volley", () => { fresh(); const h = hitter(0, -3); d.power = { key: "pass", until: d.now + 5 }; d.ball = ball({ x: 0, y: -3.5, z: 2, lastHitTeam: 1, hits: 3 }); const r = d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); return eq([r, d.score, d.ball.lastHitTeam], [true, [0, 0], 0]); });
   t("legal volley outside the kitchen is returned", () => { fresh(); const h = hitter(0, -12); d.ball = ball({ x: 0, y: -12.5, z: 2, lastHitTeam: 1, hits: 3 }); const r = d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); return eq([r, d.score, d.ball.vy > 0], [true, [0, 0], true]); });
   t("a dead ball can never be hit", () => { fresh(); const h = hitter(0, -12); d.ball = ball({ x: 0, y: -12.5, z: 2, lastHitTeam: 1, bounces: 1, hits: 3, dead: true }); return eq(d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0), false); });
@@ -399,13 +401,13 @@ const results = await page.evaluate(() => {
     d.mode = "singles";
     return eq([vs, fixed, singles, share, doubles], [true, true, true, true, true]);
   });
-  t("match format: first match 5, ladder 7 then 11, boss and Official mode use real scoring", () => {
+  t("match format: first match 5, ladder 7 then 11, every match uses real (side-out) scoring", () => {
     const keep = [d.stage, d.save.official, d.save.coached]; d.save.official = false;
     d.save.coached = false; d.stage = 0; const first = d._fmt().to; d.save.coached = true;
     const a = [d._fmt().to, d._fmt().sideout]; d.stage = 4; const b = d._fmt().to; d.stage = 6; const c = [d._fmt().to, d._fmt().sideout];
     d.stage = 1; d.save.official = true; const o = d._fmt().sideout;
     d.stage = keep[0]; d.save.official = keep[1]; d.save.coached = keep[2];
-    return eq([first, a, b, c, o], [5, [7, false], 11, [11, true], true]);
+    return eq([first, a, b, c, o], [5, [7, true], 11, [11, true], true]);
   });
   t("win by 2: 7-6 goes on, 8-6 ends", () => {
     d.stage = 0; d.save.official = false; fresh(); d.score = [7, 6]; d._afterPoint(); const goes = d.phase !== "menu";
@@ -427,6 +429,47 @@ const results = await page.evaluate(() => {
     d.phase = "rally"; d._point(0, "winner"); const after3 = [d.serverTeam, d.serverNum];
     d.save.official = false; d.mode = "singles";
     return eq([start, after1, after2, after3], ["0-0-2", [1, 1], [1, 2, [0, 0]], [0, 1]]);
+  });
+  t("official serve, singles: even score serves from the right, odd from the left, receiver diagonally across", () => {
+    d.save.official = false; d.mode = "singles"; fresh(); d.serverTeam = 0; d.srvActor = d.human;
+    d.score = [0, 0]; d._beginServe(); const opp = d.actors[1];
+    const even = [d.server === d.human, d.human.x > 0, opp.x === -d.human.x, d.ball.box];
+    d.score = [3, 0]; d._beginServe(); const odd = [d.human.x < 0, opp.x === -d.human.x, d.ball.box];
+    d.serverTeam = 1; d.srvActor = opp; d.score = [0, 2]; d._beginServe(); const them = [d.server === opp, opp.x < 0, d.human.x > 0, d.ball.box];
+    return eq([even, odd, them], [[true, true, true, -1], [true, true, 1], [true, true, true, 1]]);
+  });
+  t("placement help keeps the receiver in the diagonal court until the serve, and the serve banner has no stray dot", () => {
+    d.save.official = false; d.mode = "singles"; fresh(); const opp = d.actors[1]; d.save.assist = true;
+    d.serverTeam = 1; d.srvActor = opp; d.score = [0, 0]; d._beginServe(); const x0 = d.human.x;
+    const goal = d._assistGoal(); const banner = String((d.bannerEl && d.bannerEl.textContent) || "");
+    return eq([x0 > 0, goal, /\u00b7\s*$/.test(banner.trim())], [true, null, false]);
+  });
+  t("official serve: a serve into the wrong court is a fault, the diagonal court is good", () => {
+    fresh(); d.ball = ball({ x: 3, y: 15, z: 0, vz: -1, hits: 1, isServe: true, box: -1 }); d._stepBall(0.016); const wrong = [won(), d._lastFault || ""];
+    fresh(); d.ball = ball({ x: -3, y: 15, z: 0, vz: -1, hits: 1, isServe: true, box: -1 }); d._stepBall(0.016); const good = [won(), d.phase];
+    fresh(); d.ball = ball({ x: 0.1, y: 15, z: 0, vz: -1, hits: 1, isServe: true, box: -1 }); d._stepBall(0.016); const line = won();
+    return eq([wrong[0], good, line, !!d.t.serveBox, !!d.t.pointRules.serveBox], [1, [null, "rally"], null, true, true]);
+  });
+  t("official serve, doubles: the right-court player serves first, the pair switches courts on each point won", () => {
+    d.save.official = false; d.mode = "doubles"; d.side = "right"; d.save.coached = true; d._startMatch(); d.paused = true;
+    const s1 = d.server, start = [s1.team, s1.homeX > 0, d._scoreCall()];
+    d.phase = "rally"; d._point(0, "winner"); d._beginServe(); const won1 = [d.score.slice(), d.server === s1, s1.homeX < 0, d.server.x < 0, d.ball.box, d._scoreCall()];
+    d.phase = "rally"; d._point(1, "winner"); d._beginServe(); const out = [d.serverTeam, d.serverNum, d.server.homeX < 0, d._scoreCall()];
+    d.phase = "rally"; d._point(0, "winner"); d._beginServe(); const s2 = [d.serverTeam, d.serverNum, d.server === d._partner(d._rightCourt(1)) || d.server.homeX > 0];
+    d.mode = "singles";
+    return eq([start, won1, out, s2], [[0, true, "0-0-2"], [[1, 0], true, true, true, 1, "1-0-2"], [1, 1, true, "0-1-1"], [1, 2, true]]);
+  });
+  t("a first side out explains the rule once", () => {
+    fresh(); d.save.rulesSeen = { winner: true }; d.serverTeam = 0; d._point(1, "winner"); const first = d._ruleText === d.t.sideOutRule;
+    d.phase = "rally"; d.serverTeam = 0; d._point(1, "winner"); const again = d._ruleText === "";
+    return eq([first, again, d.score], [true, true, [0, 0]]);
+  });
+  t("inspired looks: strong hand, outfit and build follow the edition, stats do not", () => {
+    const tc = T.cast.find((p) => p.id === "touch"); window.KR_CONFIG.duelNames = "fun";
+    d.lang = "fr"; const fr = d._plook(tc); d.lang = "en"; const en = d._plook(tc);
+    window.KR_CONFIG.duelNames = "neutral"; d.lang = "fr"; const neutral = d._plook(tc); d.lang = window.KR_LANG || "en";
+    const hands = T.cast.every((p) => p.lookFun.fr.hand && p.lookFun.en.hand);
+    return eq([fr.hand, fr.jerseyB !== en.jerseyB, fr.build.h > 1.1, neutral.jerseyB === undefined, hands], ["right", true, true, true, true]);
   });
   t("daily missions: progress, reward once, none in drills", () => {
     d.drill = null; d.save.missions = null; d.save.coins = 0; const m = d._missions(), id = m.list[0].id, n = m.list[0].n;
