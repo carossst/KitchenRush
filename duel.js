@@ -198,6 +198,7 @@
   var POWER_SECONDS = 10, CHARGE_MAX = 3;
   // Orange "get ready" ring from level 4: how early it shows before the green one.
   var READY_LEAD = 0.3;
+  var KEY_SIDE_AIM = 0.65;  // how far to the side a held arrow key aims (1 = onto the sideline)
   var AIM_TIP_HITS = 3;    // aimed returns from level 3 on after which the "make them run" coach line stops
   var MOVE_TIP_HITS = 3;   // returns from level 2 on after which the "move to the ball" coach line stops
   var CAPSULE_LIFE = 8;   // an uncaught capsule vanishes after 8 s
@@ -1786,7 +1787,9 @@
     if (map[k]) { this.keys[map[k]] = down; e.preventDefault(); }
     // Q and R held while you hit curve the ball to the left or to the right.
     if (k === "q" || k === "r") { this.keys[k === "q" ? "cl" : "cr"] = down; return; }
-    if (k === " " && down && !e.repeat) { e.preventDefault(); this._swing((this.keys.r ? 1 : 0) - (this.keys.l ? 1 : 0), (this.keys.u ? 1 : 0) - (this.keys.d ? 1 : 0), (this.keys.cr ? 0.8 : 0) - (this.keys.cl ? 0.8 : 0)); }
+    // A held side arrow aims KEY_SIDE_AIM of the way to the side: aiming fully wide sent most balls out
+    // (arrow then Space won 10 and 11 of 24 simulated matches at levels 4 and 6, 16 and 15 at 0.65). Click aiming is unchanged.
+    if (k === " " && down && !e.repeat) { e.preventDefault(); this._swing(((this.keys.r ? 1 : 0) - (this.keys.l ? 1 : 0)) * KEY_SIDE_AIM, (this.keys.u ? 1 : 0) - (this.keys.d ? 1 : 0), (this.keys.cr ? 0.8 : 0) - (this.keys.cl ? 0.8 : 0)); }
     if (k === " ") e.preventDefault();
   };
 

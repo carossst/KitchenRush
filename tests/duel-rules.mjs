@@ -548,6 +548,15 @@ const results = await page.evaluate(() => {
     const both = [d.t.aimTipTouch, d.t.aimTipKeys, window.KR_WORDING.duelFr.aimTipTouch, window.KR_WORDING.duelFr.aimTipKeys].every((x) => typeof x === "string" && x.length > 20);
     return eq([lv2, lv3, moveFirst, straight, aimed, after, both], ["", "aimTip", "moveTip", 0, 1, "", true]);
   });
+  t("on the keyboard a held side arrow aims part way to the side, not onto the sideline", () => {
+    fresh(); d.paused = false; d.phase = "rally"; const h = hitter(0, -12);
+    const press = (k, down) => d._key({ key: k, target: null, repeat: false, preventDefault() {} }, down);
+    d.keys = {}; press("ArrowLeft", true); press(" ", true); const left = h.aimX; press(" ", false); press("ArrowLeft", false);
+    d.keys = {}; press("ArrowRight", true); press(" ", true); const right = h.aimX; press(" ", false); press("ArrowRight", false);
+    d.keys = {}; press(" ", true); const middle = h.aimX; press(" ", false);
+    d.paused = true;
+    return eq([left, right, middle], [-0.65, 0.65, 0]);
+  });
   t("a strong opponent nets a stretched ball much less often than a weak one", () => {
     const ai = d.actors.find((a) => a.team === 1), keep = ai.skill;
     const nets = (err) => {

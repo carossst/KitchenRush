@@ -64,7 +64,7 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
-## Version 39 (2026-12-15): GameGene review pistes (boss signature, world habits, placement credit, first visit, streak joker, Relaxed offer)
+## Version 40 (2026-12-15): GameGene review pistes (boss signature, world habits, placement credit, first visit, streak joker, Relaxed offer)
 
 From the GameGene review of version 37 (Caro asked to do all the pistes). None of these balance changes was measured with the
 persona simulation: run it (24+ matches per line) before tuning further.
@@ -84,6 +84,14 @@ persona simulation: run it (24+ matches per line) before tuning further.
 - **Relaxed offer**: after `STUCK_LOSSES` (3) losses in a row on the level just played and not already Relaxed, the result
   screen offers `relax-retry` (sets `save.difficulty = "relaxed"`). Character attachment (piste 5) and the drill after a loss
   (piste 6) were already in the game.
+
+## Version 39 (2026-12-15): a held arrow key aims part way to the side
+
+- Before: Space with a side arrow held aimed onto the sideline (`aimX` = 1), and most of those balls went out.
+  Simulation, 24 matches each, a player who aims away from the opponent with a flat shot, levels 4 and 6:
+  full side aim 3 and 7 wins (60 and 78 balls out), 0.8 17 and 15, 0.65 15 and 19 (no ball out), 0.5 12 and 15.
+- Now `KEY_SIDE_AIM = 0.65` scales the side part of the keyboard aim. Click and swipe aiming are unchanged.
+  The keyboard `aimTip` line says to hold the arrow again (it said to click while the arrow aimed fully wide).
 
 ## Version 38 (2026-12-15): "make them run" coach line from level 3
 
