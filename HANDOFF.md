@@ -71,10 +71,10 @@ to be broken, and how to verify work.
   other, ball in flight) above the logo; it fades into the page and the logo sits on it with a dark outline. The cast strip moved
   under the play button and has no system scrollbar (a fade on the right says it scrolls).
 - Hit stop: the player's contact stops game time for `HIT_STOP` = 40 ms of real time (slow motion does not stretch it), with a
-  white flash (`HIT_FLASH` = 90 ms, skipped under reduced motion) and the ball squashed along its flight for 120 ms. Smashes keep their
+  white flash and four-point star (`HIT_FLASH` = 120 ms, skipped under reduced motion) and the ball squashed along its flight for 120 ms. Smashes keep their
   60 ms freeze. Opponent shots do not stop the world, so the player's timing is untouched.
 - Match screen: the stand board names sit at the quarters, not behind the opponent's head; under 600 px wide only the left one is
-  drawn (the power chip covers the right end). The slow-motion call-out ("HIT!") moved to a dark pill near the top, fully visible
+  drawn (the power chip covers the right end). The slow-motion call-out ("HIT!") moved to a dark pill near the top (pushed left when the power chip would cover it on a phone), fully visible
   almost at once (it was drawn faintly over the opponent).
 - Test: "the player's contact stops the world for a blink (hit stop); an opponent's does not" in tests/duel-rules.mjs.
 

@@ -200,7 +200,7 @@
   var READY_LEAD = 0.3;
   var KEY_SIDE_AIM = 0.65;  // how far to the side a held arrow key aims (1 = onto the sideline)
   var HIT_STOP = 0.04;      // seconds the world holds still when the player makes contact (hit stop; a smash holds 0.06)
-  var HIT_FLASH = 0.09;     // seconds (real time) of the white impact flash on the player's contact
+  var HIT_FLASH = 0.12;     // seconds (real time) of the white impact flash on the player's contact
   var KEY_UP_FORCE = 0.65;  // how hard a held up arrow attacks (1 = the strongest top spin)
   var AIM_TIP_HITS = 3;    // aimed returns from level 3 on after which the "make them run" coach line stops
   var MOVE_TIP_HITS = 3;   // returns from level 2 on after which the "move to the ball" coach line stops
@@ -3110,11 +3110,17 @@
         // White impact flash on the player's contact (skipped under reduced motion), and the ball squashes for a moment.
         var fage = (this.realNow || 0) - (pulse.rt || 0);
         if (pulse.human && !calm && fage < HIT_FLASH) {
-          var fq = fage / HIT_FLASH, fr = r * (pulse.smash ? 4.2 : 3.2) * (0.7 + fq * 0.5);
-          g.save(); g.globalCompositeOperation = "lighter";
+          var fq = fage / HIT_FLASH, fa = 1 - fq * fq, fr = r * (pulse.smash ? 5.6 : 4.6) * (0.75 + fq * 0.45);
+          g.save();
           var fl = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, fr);
-          fl.addColorStop(0, "rgba(255,255,255," + (0.95 * (1 - fq)).toFixed(2) + ")"); fl.addColorStop(0.45, "rgba(255,255,240," + (0.5 * (1 - fq)).toFixed(2) + ")"); fl.addColorStop(1, "rgba(255,255,255,0)");
-          g.fillStyle = fl; g.beginPath(); g.arc(p.x, p.y, fr, 0, 7); g.fill(); g.restore();
+          fl.addColorStop(0, "rgba(255,255,255," + fa.toFixed(2) + ")"); fl.addColorStop(0.35, "rgba(255,255,235," + (0.8 * fa).toFixed(2) + ")"); fl.addColorStop(1, "rgba(255,255,255,0)");
+          g.fillStyle = fl; g.beginPath(); g.arc(p.x, p.y, fr, 0, 7); g.fill();
+          // A white four-point star on top, the classic "contact" mark of fighting games.
+          var sl = fr * 1.25, sw2 = Math.max(2, r * 0.45);
+          g.fillStyle = "rgba(255,255,255," + fa.toFixed(2) + ")"; g.beginPath();
+          g.moveTo(p.x - sl, p.y); g.lineTo(p.x, p.y - sw2); g.lineTo(p.x + sl, p.y); g.lineTo(p.x, p.y + sw2); g.closePath();
+          g.moveTo(p.x, p.y - sl * 0.8); g.lineTo(p.x + sw2, p.y); g.lineTo(p.x, p.y + sl * 0.8); g.lineTo(p.x - sw2, p.y); g.closePath();
+          g.fill(); g.restore();
         }
         if (!calm && fage < 0.12) squash = 1 - fage / 0.12;
       } else this._hitPulse = null;
@@ -3446,11 +3452,15 @@
     g.globalAlpha = Math.min(1, k * 2.5);
     var fs = Math.round(clamp(Math.min(W, H) * 0.045, 16, 30)), label = String(this.t.focus || "AIM!"), fy = Math.max(84, H * 0.115);
     g.font = "800 " + fs + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
-    var lw = g.measureText(label).width + fs * 1.4, lh = fs * 1.7;
+    var lw = g.measureText(label).width + fs * 1.4, lh = fs * 1.7, fx = W / 2;
+    // On a narrow screen the power chip (top right) would cover a centred pill: move the pill to the left edge.
+    var pr = this.powerEl && !this.powerEl.hidden ? this.powerEl.getBoundingClientRect() : null, cr = pr && this.canvas.getBoundingClientRect();
+    var chip = pr && pr.width ? { left: pr.left - cr.left, top: pr.top - cr.top, bottom: pr.bottom - cr.top } : null;
+    if (chip && fx + lw / 2 + 8 > chip.left && fy - lh / 2 < chip.bottom && fy + lh / 2 > chip.top) fx = Math.max(lw / 2 + 12, Math.min(fx, chip.left - lw / 2 - 10));
     g.fillStyle = "rgba(8,12,40,0.86)"; g.beginPath();
-    if (g.roundRect) g.roundRect(W / 2 - lw / 2, fy - lh / 2, lw, lh, lh / 2); else g.rect(W / 2 - lw / 2, fy - lh / 2, lw, lh);
+    if (g.roundRect) g.roundRect(fx - lw / 2, fy - lh / 2, lw, lh, lh / 2); else g.rect(fx - lw / 2, fy - lh / 2, lw, lh);
     g.fill(); g.strokeStyle = "rgba(255,214,10,0.9)"; g.lineWidth = 2; g.stroke();
-    g.fillStyle = "#ffd60a"; g.fillText(label, W / 2, fy + 1);
+    g.fillStyle = "#ffd60a"; g.fillText(label, fx, fy + 1);
     g.globalAlpha = 1;
   };
 
