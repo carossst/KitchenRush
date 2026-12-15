@@ -200,6 +200,7 @@
   // Orange "get ready" ring from level 4: how early it shows before the green one.
   var READY_LEAD = 0.3;
   var KEY_SIDE_AIM = 0.65;  // how far to the side a held arrow key aims (1 = onto the sideline)
+  var SWIPE_SIDE_AIM = 0.65;  // how far to the side the widest swipe aims (1 = onto the sideline)
   var HIT_STOP = 0.04;      // seconds the world holds still when the player makes contact (hit stop; a smash holds 0.06)
   var HIT_FLASH = 0.12;     // seconds (real time) of the white impact flash on the player's contact
   var KEY_UP_FORCE = 0.65;  // how hard a held up arrow attacks (1 = the strongest top spin)
@@ -1932,7 +1933,9 @@
     var distance = clamp(this.W * 0.14, 42, 70);
     var dx = s.x - s.ox, dy = s.oy - s.y;
     if (Math.hypot(dx, dy) < 6) return { x: 0, y: 0 };
-    return { x: clamp(dx / distance, -1, 1), y: clamp(dy / distance, -1, 1) };
+    // The widest swipe aims SWIPE_SIDE_AIM of the way to the side, like the arrows: a full sideways swipe used to put
+    // the ball on the sideline, and from world 2 that sent 140 to 160 balls out per 48 matches.
+    return { x: clamp(dx / distance, -1, 1) * SWIPE_SIDE_AIM, y: clamp(dy / distance, -1, 1) };
   };
   // Spin from the swipe's shape: how far the finger bowed away from the straight line, relative to the swipe's length.
   // A nearly straight swipe gives no spin, so a plain shot never curves by accident. The ball bends the way the finger did.

@@ -64,6 +64,13 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 51 (2026-12-15): the widest swipe aims part way to the side
+- `SWIPE_SIDE_AIM = 0.65` in `duel.js`: `_swipeAim` scales the sideways part, so a full sideways swipe aims like a held side arrow
+  (`KEY_SIDE_AIM`), not onto the sideline. The aim marker uses `_swipeAim` too, so it stays honest.
+- Why: in world 2 a player who swipes fully to the side won 71-74 of 288 matches (stages 7-12, 48 each) with 125-165 balls out per 48.
+  At 0.65: 87-94 of 288, about three times fewer outs. Random tapping unchanged (2/48), world 1 aimer unchanged (16 vs 14 of 48).
+- Test: "a full sideways swipe aims part way to the side, not onto the sideline".
+
 ## Version 50 (2026-12-15): graphics from the benchmark (title picture, hit stop, cleaner match screen)
 - Why: a graphics benchmark against pickleball and tennis arcade games and duel fighting games found the match clean but the
   title screen plain (dark background, text logo, half the screen empty), normal hits light, and a few overlaps on the match screen.
