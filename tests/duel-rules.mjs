@@ -537,16 +537,44 @@ const results = await page.evaluate(() => {
     return eq([lv1, lv2, counted, after], ["", "moveTip", 1, ""]);
   });
   t("from level 3 a coach line says to aim away from the opponent, until 3 aimed returns", () => {
-    const keep = [d.stage, d.level, d.save.moveHits, d.save.aimHits]; d.level = null;
+    const keep = [d.stage, d.level, d.save.moveHits, d.save.aimHits, d.save.comboHits]; d.level = null; d.save.comboHits = 2;
     const show = () => { fresh(); d._shotFeedback = ""; d._shotFeedbackUntil = 0; d.ball = ball({ y: 10, lastHitTeam: 1 }); d._coachKey = "x"; d._coachTick(); return d._coachKey; };
     const ret = (ax) => { const h = hitter(0, -12); h.aimX = ax; d.ball = ball({ x: 0, y: -12, z: 2, lastHitTeam: 1, bounces: 1, hits: 3 }); d._launch(h, { tx: ax * 8, ty: 15, speed: 30 }, 0, 0); };
     d.save.moveHits = 3; d.save.aimHits = 0; d.stage = 1; const lv2 = show(); d.stage = 2; const lv3 = show();
     d.save.moveHits = 0; const moveFirst = show(); d.save.moveHits = 3;
     show(); ret(0); const straight = d.save.aimHits; ret(-0.6); const aimed = d.save.aimHits;
     d.save.aimHits = 3; const after = show();
-    d.stage = keep[0]; d.level = keep[1]; d.save.moveHits = keep[2]; d.save.aimHits = keep[3];
+    d.stage = keep[0]; d.level = keep[1]; d.save.moveHits = keep[2]; d.save.aimHits = keep[3]; d.save.comboHits = keep[4];
     const both = [d.t.aimTipTouch, d.t.aimTipKeys, window.KR_WORDING.duelFr.aimTipTouch, window.KR_WORDING.duelFr.aimTipKeys].every((x) => typeof x === "string" && x.length > 20);
     return eq([lv2, lv3, moveFirst, straight, aimed, after, both], ["", "aimTip", "moveTip", 0, 1, "", true]);
+  });
+  t("from level 3 three different shots in a row make a combo; repeating a shot or losing the point breaks it, a stretched ball does not count", () => {
+    const keep = [d.stage, d.level, d.daily]; d.level = null; d.daily = null; fresh();
+    const plain = (ax) => ({ tx: ax * 8, ty: 15, speed: 33 });
+    const step = (ax, shot, bad) => d._comboStep(shot || plain(ax), ax, bad || 0);
+    d.stage = 1; d.combo = { n: 0, last: "" }; const lv2 = [step(0), step(-0.6), step(0.6)];
+    d.stage = 2; d.combo = { n: 0, last: "" }; const same = [step(0), step(0.1), step(-0.2)];
+    d.combo = { n: 0, last: "" }; const chain = [step(0), step(-0.6), step(0, { kind: "drop", tx: 0, ty: 6, speed: 22 }), step(0.6)];
+    d.combo = { n: 0, last: "" }; const broken = [step(0), step(-0.6), step(0.6, null, 0.9), step(0)];
+    d.combo = { n: 2, last: "mid" }; d._point(0, "out", null); const won = d.combo.n; d.phase = "rally"; d._point(1, "out", null); const afterPoint = [won, d.combo.n]; d.phase = "rally";
+    d.combo = { n: 2, last: "mid" }; const h = hitter(0, -12); h.aimX = -0.6; h.greenSwing = false;
+    d.ball = ball({ x: 0.4, y: -12, z: 2, lastHitTeam: 1, bounces: 1, hits: 3 });
+    const hit = d._tryHit(h, d._shotFor(-0.6, 0), 0.55); const fin = !!d.ball.combo;
+    d.daily = { seed: 1 }; d.combo = { n: 0, last: "" }; const daily = [step(0), step(-0.6), step(0.6)];
+    d.stage = keep[0]; d.level = keep[1]; d.daily = keep[2];
+    return eq([lv2, same, chain, broken, afterPoint, hit, fin, daily], [[0, 0, 0], [1, 1, 1], [1, 2, 3, 1], [1, 2, 0, 3], [2, 0], true, true, [0, 0, 0]]);
+  });
+  t("from level 3 a coach line explains the combo once the aiming line is done, until 2 combos", () => {
+    const keep = [d.stage, d.level, d.save.moveHits, d.save.aimHits, d.save.comboHits]; d.level = null;
+    const show = () => { fresh(); d._shotFeedback = ""; d._shotFeedbackUntil = 0; d.ball = ball({ y: 10, lastHitTeam: 1 }); d._coachKey = "x"; d._coachTick(); return d._coachKey; };
+    d.save.moveHits = 3; d.save.aimHits = 3; d.save.comboHits = 0; d.stage = 1; const lv2 = show(); d.stage = 2; const lv3 = show();
+    d.save.aimHits = 0; const aimFirst = show(); d.save.aimHits = 3;
+    show(); d.combo = { n: 2, last: "mid" }; d._comboStep({ tx: -5, ty: 15, speed: 33 }, -0.6, 0); const counted = d.save.comboHits;
+    d.save.comboHits = 2; const after = show();
+    d.stage = keep[0]; d.level = keep[1]; d.save.moveHits = keep[2]; d.save.aimHits = keep[3]; d.save.comboHits = keep[4];
+    const fr = window.KR_WORDING.duelFr;
+    const both = [d.t.comboTipTouch, d.t.comboTipKeys, fr.comboTipTouch, fr.comboTipKeys].every((x) => typeof x === "string" && x.length > 20);
+    return eq([lv2, lv3, aimFirst, counted, after, both], ["", "comboTip", "aimTip", 1, "", true]);
   });
   t("on the keyboard a held side arrow aims part way to the side, not onto the sideline", () => {
     fresh(); d.paused = false; d.phase = "rally"; const h = hitter(0, -12);
