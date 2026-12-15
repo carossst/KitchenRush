@@ -191,6 +191,12 @@
   var KEY_UP_FORCE = 0.65;  // how hard a held up arrow attacks (1 = the strongest top spin)
   var AIM_TIP_HITS = 3;    // aimed returns from level 3 on after which the "make them run" coach line stops
   var MOVE_TIP_HITS = 3;   // returns from level 2 on after which the "move to the ball" coach line stops
+  // Combo (from level 3): returns in a row that are each a different shot (middle, left, right, drop, top spin).
+  // The COMBO_NEED-th one is a finisher: it flies faster and straighter, and the opponent reads it late.
+  // Repeating a shot starts the count again at 1, so tapping the same way (or at random) never builds one.
+  var COMBO_NEED = 3, COMBO_FROM = 2, COMBO_SPEED = 1.12, COMBO_AIM = 0.3, COMBO_LATE = 0.3;
+  var COMBO_TIP_DONE = 2;  // finishers after which the combo coach line stops
+  var COMBO_BAD = 0.85;     // returns at least this stretched (see _tryHit badness) do not count in the combo
   var CAPSULE_LIFE = 8;   // an uncaught capsule vanishes after 8 s
   var POWER_RGB = { reach: "63,208,255", touch: "180,140,255", power: "255,122,46", precision: "255,214,10", sprint: "60,230,140", pass: "255,93,162" };
 
@@ -227,6 +233,8 @@
     d.moveHits = d.moveHits == null && Number(d.stage) > 1 ? MOVE_TIP_HITS : clamp(Math.floor(Number(d.moveHits) || 0), 0, MOVE_TIP_HITS);
     // Level 3 tip "aim away from the opponent": shown until the player has made this many aimed returns.
     d.aimHits = clamp(Math.floor(Number(d.aimHits) || 0), 0, AIM_TIP_HITS);
+    // Level 3 tip "combo": shown until the player has landed this many combo finishers.
+    d.comboHits = clamp(Math.floor(Number(d.comboHits) || 0), 0, COMBO_TIP_DONE);
     d.capsTip = d.capsTip === true;
     d.shotTips = { drop: !!(d.shotTips && d.shotTips.drop === true), topspin: !!(d.shotTips && d.shotTips.topspin === true) };
     var rs = {};
@@ -846,6 +854,12 @@
     return !this.daily && !this.drill && this.save.coached && this._lv() >= 2 && !this._moveTipOn() && (this.save.aimHits || 0) < AIM_TIP_HITS;
   };
 
+  // From level 3, once "make them run" is done: the combo line, until two finishers.
+  Duel.prototype._comboOn = function () { return !this.daily && !this.drill && this._lv() >= COMBO_FROM; };
+  Duel.prototype._comboTipOn = function () {
+    return this._comboOn() && this.save.coached && !this._moveTipOn() && !this._aimTipOn() && (this.save.comboHits || 0) < COMBO_TIP_DONE;
+  };
+
   // Tutorial coach: one short hint at a time during the first match.
   Duel.prototype._coachTick = function () {
     var el = this.coachEl; if (!el) return;
@@ -860,6 +874,7 @@
     }
     if (!key && this._moveTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "moveTip";
     if (!key && this._aimTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "aimTip";
+    if (!key && this._comboTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "comboTip";
     if (this.phase === "rally" && this.now < this._shotFeedbackUntil && this._shotFeedback) key = this._shotFeedback;
     if (this.phase === "point" && this._ruleText) key = "rule";
     if (this.phase === "serve" && this._unlockText && this.score[0] + this.score[1] === 0 && !key) key = "unlock";
@@ -1644,6 +1659,7 @@
     this.charge = this._player().startCharge || 0;
     this.power = null;
     this.special = 0; this._cine = null; this._cineSlowUntil = 0;
+    this.combo = { n: 0, last: "" };
     RNG = this.daily ? seeded(this.daily.seed) : Math.random;
     this._firstMatch = false; this._firstMatch = this._firstGame();
     this._setupActors();
@@ -1892,6 +1908,8 @@
     var speed = (smash ? 58 : shot.speed) * (pw ? 1.15 : pp ? 1.06 : 1);
     if (a.human && this._pw("precision")) sigma *= 0.45;
     if (shot.special) { smash = shot.special === "meteor"; speed = shot.speed; sigma = 0; badness = 0; }
+    if (shot.combo) { sigma *= COMBO_AIM; badness = 0; }   // a combo finisher goes where it was aimed and clears the net
+    b.combo = !!shot.combo;   // the opponent reads a finisher late (see _ai)
     // (Rally ramp is applied as the ball clock rate `b.rate`, set below: speeding up the shot itself cannot work
     // because the arc must still clear the net.)
     var tx = shot.tx + gauss() * sigma, ty = shot.ty + gauss() * sigma * 1.3;
@@ -1965,6 +1983,42 @@
     return a.human ? 4.7 * this._pstat("reach") * (this._pw("reach") ? 1.35 : 1) : 3.4;
   };
 
+  // ───────────────────────── Combo ─────────────────────────
+  // Which shot a return was, for the combo: a drop, a top spin, or a plain ball to the left, the middle or the right.
+  Duel.prototype._shotFamily = function (shot, ax) {
+    if (shot && shot.kind === "drop") return "drop";
+    if (shot && shot.kind === "topspin") return "top";
+    return ax <= -0.3 ? "left" : ax >= 0.3 ? "right" : "mid";
+  };
+  // Counts the human's return in the combo and returns the new count (COMBO_NEED or more = this return is the finisher).
+  // Only decent contacts count (badness under 0.6); a lost point breaks the chain (see _point).
+  Duel.prototype._comboStep = function (shot, ax, badness) {
+    var c = this.combo || (this.combo = { n: 0, last: "" });
+    if (!this._comboOn() || shot.special || shot.loft) return 0;
+    if (badness >= COMBO_BAD) return 0;   // a badly stretched return neither counts nor breaks the chain
+    var fam = this._shotFamily(shot, ax);
+    c.n = fam !== c.last ? c.n + 1 : 1; c.last = fam;
+    var n = c.n;
+    if (n >= COMBO_NEED) {
+      c.n = 0; c.last = "";
+      if (this._m) this._m.combos = (this._m.combos || 0) + 1;
+      if (this._comboTipOn()) { this.save.comboHits = (this.save.comboHits || 0) + 1; writeSave(this.save); }
+    }
+    return n;
+  };
+  // The hit counter over the ball ("COMBO x2"), and on the finisher a gold burst and a short freeze.
+  Duel.prototype._comboFx = function (n) {
+    var b = this.ball, fin = n >= COMBO_NEED, p = this._project(b.x, b.y, b.z), reduced = !this.fx || this.fx.reduced;
+    var text = fin ? (this.t.comboFinish || "COMBO!") : String(this.t.comboCount || "COMBO x{n}").replace("{n}", n);
+    this._clean = { t: this.now, x: p.x, y: p.y, still: reduced, text: text };
+    if (!fin) return;
+    this._buzz("smash");
+    if (reduced) return;
+    this.freezeUntil = Math.max(this.freezeUntil || 0, this.now + 0.07);
+    this.fx.burst(p.x, p.y, ["#ffd60a", "#ffffff", "#ff8a3d"], 22, { speed: 400, up: 50 });
+    this.fx.ring(p.x, p.y, "#ffd60a", 80);
+  };
+
   Duel.prototype._tryHit = function (a, shot, sigma) {
     var b = this.ball;
     // A dead ball (point already awarded, e.g. into the net) must never be hit: that restarted the rally phase and froze the match.
@@ -1991,6 +2045,9 @@
     // A charged special fires by itself on the next decent hit, so it never asks for an extra button.
     var kind = a.human ? this._specialKind() : "", fired = "";
     if (kind && this.special >= SPECIAL_NEED && badness < 0.6) { shot = this._specialShot(kind); this.special = 0; fired = kind; }
+    var combo = a.human && !fired ? this._comboStep(shot, a.aimX, badness) : 0;
+    // The finisher: a plain ball or a top spin goes faster; a drop keeps its soft pace (a faster drop would sail long).
+    if (combo >= COMBO_NEED) shot = Object.assign({}, shot, { combo: true, speed: shot.kind === "drop" ? shot.speed : shot.speed * COMBO_SPEED });
     this._launch(a, shot, sigma + badness * 2.6, badness);
     if (fired) this._fireSpecial(fired);
     else if (kind && b.hits > 2 && badness < 0.2) this._chargeSpecial();
@@ -2000,10 +2057,11 @@
       this._clean = { t: this.now, x: cp.x, y: cp.y };
       this.fx.ring(cp.x, cp.y, "#ffd60a", 46);
     } else if (a.human && b.hits > 2 && badness < 0.2) this._clean = { t: this.now, x: 0, y: 0, still: true };
-    if (a.human && !fired && shot.kind) {
+    if (a.human && !fired && shot.kind && combo < 2) {
       var sp = this._project(b.x, b.y, b.z), reduced = this.fx && this.fx.reduced;
       this._clean = { t: this.now, x: sp.x, y: sp.y, still: !!reduced || !this.fx, text: (this.t.shotNames || {})[shot.kind] || shot.kind };
     }
+    if (combo >= 2) this._comboFx(combo);
     return true;
   };
 
@@ -2132,7 +2190,7 @@
         a.goalX = pr.after.x;
         a.goalY = clamp(pr.after.y + dir * 1.2, a.team === 0 ? -CL - 5 : 1, a.team === 0 ? -1 : CL + 5);
         // A curved ball and a special shot are read a little late.
-        a.reactAt = this.now + k.react * (0.8 + rand() * 0.5) + Math.abs(b.spin || 0) * 0.12 + (b.special ? (k.boss ? 0.12 : 0.28) : 0);
+        a.reactAt = this.now + k.react * (0.8 + rand() * 0.5) + Math.abs(b.spin || 0) * 0.12 + (b.special ? (k.boss ? 0.12 : 0.28) : 0) + (b.combo && !k.boss ? COMBO_LATE : 0);
       }
     }
     var gx = a.homeX, gy = a.homeY;
@@ -2168,6 +2226,8 @@
     var whyText = this._pointText(team, reason, by);
     var b = this.ball; if (b) b.live = false;
     this.phase = "point";
+    // A lost point breaks the combo; a won point keeps it, so the chain can run over several short points.
+    if (team !== 0) this.combo = { n: 0, last: "" };
     this._pointTeam = team;
     this._guidedReturn = false;
     this._coachSuccessUntil = 0;
