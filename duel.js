@@ -1870,7 +1870,10 @@
     if (shot.minT) T = Math.max(T, shot.minT);
     var gr = G * (shot.top ? TOP_G : 1);   // a top spin dips: it falls faster, so a fast ball still lands in
     // Raise the arc until it clears the net. A stretched or rushed shot gets less margin, so it can clip the tape.
-    var need = NET_H + 0.9 - badness * rand() * 1.7;
+    // A computer player clips the tape less as it gets better (its `err` falls along the ladder), so the
+    // strong opponents stop handing over points by netting every stretched ball.
+    var tape = a.human || !a.skill ? 1 : clamp(a.skill.err / 2, 0.5, 1);
+    var need = NET_H + 0.9 - badness * rand() * 1.7 * tape;
     // Only meaningful when the shot actually crosses the net. A ball struck just past the net toward
     // the far side never "clears" it, which used to inflate T without bound (z ~ 1000, point never ends).
     if (b.y * ty < 0 && Math.abs(dy) > 0.01) {
