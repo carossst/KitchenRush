@@ -531,6 +531,21 @@ const results = await page.evaluate(() => {
     d.stage = keep[0]; d.level = keep[1]; d.save.moveHits = keep[2];
     return eq([lv1, lv2, counted, after], ["", "moveTip", 1, ""]);
   });
+  t("a strong opponent nets a stretched ball much less often than a weak one", () => {
+    const ai = d.actors.find((a) => a.team === 1), keep = ai.skill;
+    const nets = (err) => {
+      ai.skill = Object.assign({}, keep, { err }); let n = 0;
+      for (let i = 0; i < 300; i++) {
+        fresh(); ai.x = 0; ai.y = 12; d.ball = ball({ x: 0, y: 12, z: 1, lastHitTeam: 0, bounces: 1, hits: 3 });
+        d._launch(ai, { tx: 0, ty: -15, speed: 32 }, 0, 1);
+        for (let f = 0; f < 120 && d.phase === "rally" && d.ball.y > -1; f++) d._stepBall(0.016);
+        if (d.score[0] === 1) n++;
+      }
+      return n;
+    };
+    const weak = nets(2.6), strong = nets(0.7); ai.skill = keep;
+    return strong < weak * 0.6 ? true : "weak " + weak + " strong " + strong;
+  });
   t("replaying a level keeps your ladder place and keeps the best stars", () => {
     d.save.official = false; d.save.stars = {}; d.stage = 3; d.save.stage = 3; d.save.coins = 0;
     d.level = 1; fresh(); const idx = d._oppIdx(); d.score = [7, 1]; d._afterPoint(); clearTimeout(d._splashT);
