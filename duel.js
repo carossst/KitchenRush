@@ -903,7 +903,10 @@
     var g = cv.getContext("2d"); if (!g) return;
     g.clearRect(0, 0, cv.width, cv.height);
     var up = state === "cheer";   // arms up: a little smaller and lower so the paddle stays in the frame
-    window.KR_CHARACTERS.draw(g, { x: cv.width * 0.45, y: cv.height * (up ? 0.8 : 0.75), scale: cv.width / (up ? 72 : 62), now: 0, state: state || "idle", side: 1, facing: "front", role: role, palette: pal, lookX: 0 });
+    // Fit the tallest body shapes too: the figure reaches about 14 x build height + 27 units above the hips.
+    var y = cv.height * (up ? 0.8 : 0.75), top = 14 * ((pal.build && pal.build.h) || 1) + 27 + (up ? 12 : 0);
+    var scale = Math.min(cv.width / (up ? 72 : 62), (y - cv.height * 0.03) / top);
+    window.KR_CHARACTERS.draw(g, { x: cv.width * 0.45, y: y, scale: scale, now: 0, state: state || "idle", side: 1, facing: "front", role: role, palette: pal, lookX: 0 });
   }
 
   Duel.prototype._paintPortraits = function () {
