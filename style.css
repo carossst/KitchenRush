@@ -1820,7 +1820,8 @@ a:focus-visible {
 .kr-duel-banner {
   position: absolute;
   left: 50%;
-  top: 22%;
+  /* Between the far baseline and the net, so the opponent stays in view. */
+  top: 38%;
   transform: translate(-50%, -50%) scale(0.9);
   padding: var(--gap-1) var(--gap-3);
   border-radius: var(--r-card);
@@ -2417,6 +2418,8 @@ body:has(.kr-duel) #update-toast {
   background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--player-color) 55%, transparent), transparent 70%),
     rgb(var(--surface));
   scroll-snap-align: start;
+  color: rgb(var(--text-strong));
+  text-decoration: none;
 }
 
 .kr-landing-player canvas { display: block; width: 65px; height: auto; }
