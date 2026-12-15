@@ -64,6 +64,14 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 53 (2026-12-15): Relaxed mode keeps the orange get-ready ring
+- `_readyCue` in `duel.js` no longer turns the orange ring off whenever timing is forgiving: it stays off on levels 1-3 and in
+  forgiving drills, but shows in Relaxed mode from level 4, as in Standard.
+- Why: Relaxed mode is offered after 3 losses in a row. A slow player who reacts to the ring (sim persona "hurry") won 16/48 at level 4
+  and 12/48 at level 6 in Standard, but 2/48 and 0/48 in Relaxed: with no orange warning the short green ring passed before the tap.
+  With the orange ring kept: 16/48 and 20/48 in Relaxed. Random tapping in Relaxed stays at 0-2/48.
+- Test: "in Relaxed mode the orange ring still shows from level 4, and a tap on it still fires at green".
+
 ## Version 52 (2026-12-15): the combo finisher goes to the open side
 - `COMBO_OPEN = 5.5` in `duel.js`: in `_tryHit`, a finisher's `tx` moves to +-5.5 when that side leaves the opponent more room
   (by more than 0.5) than where it was aimed; a wider aim on the open side is kept. Not against the boss (it is not fooled).

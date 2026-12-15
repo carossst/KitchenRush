@@ -742,6 +742,18 @@ const results = await page.evaluate(() => {
     d.paused = true;
     return eq([strict, ready, armed, waiting, fired, early], [true, "ready", true, true, true, ""]);
   });
+  t("in Relaxed mode the orange ring still shows from level 4, and a tap on it still fires at green", () => {
+    const keepDiff = d.save.difficulty;
+    d.stage = 3; d.level = null; d.save.difficulty = "relaxed"; fresh(); forgiving(); d.save.assist = false; d.paused = false;
+    const relaxed = d._forgiving(), h = hitter(0, -12), reach = d._hitReach(h);
+    d.ball = ball({ x: 0, y: -12 + reach + 1.5, z: 1.5, vy: -20, lastHitTeam: 1, bounces: 1, hits: 4 });
+    const ready = d._cueState(); d._swing(0, 0);
+    let fired = false; for (let i = 0; i < 20 && !fired; i++) { d._update(1 / 60); fired = d.ball.lastHitTeam === 0; }
+    d.stage = 1; fresh(); forgiving(); h.armedBall = null;
+    d.ball = ball({ x: 0, y: -12 + reach + 1.5, z: 1.5, vy: -20, lastHitTeam: 1, bounces: 1, hits: 4 }); const lv2 = d._cueState();
+    d.save.difficulty = keepDiff; d.paused = true;
+    return eq([relaxed, ready, fired, lv2], [true, "ready", true, ""]);
+  });
   t("placement help pauses while a swing waits to connect", () => {
     d.stage = 0; d.level = null; fresh(); forgiving(); d.save.assist = true; d.paused = false;
     const h = hitter(-6, -14); d.ball = ball({ x: 4, y: -2, z: 3, vy: -14, lastHitTeam: 1, bounces: 0, hits: 4 });
