@@ -64,6 +64,23 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 38 (2026-12-15): "make them run" coach line from level 3
+
+- Simulation on version 37 (24 matches per line, same bots as before): a player who taps down the middle, or plays drops
+  and top spin, wins almost no point with their own shot (0 to 2 % of the points they win). One who swipes a little to the
+  side away from the opponent, with a flat shot, won 18 of 24 matches at level 4 and 15 of 24 at level 6, against 10 and 13
+  for the club player and 4 and 10 for the hurried tapper. A full side aim (what a held arrow key gives) goes out too often:
+  8 and 12 of 24. The game said "swipe to aim" but never said why.
+- `aimTip` (touch: swipe a little toward the side away from the opponent; keys: click on their side of the court, a little
+  toward that side, because a held arrow aims fully wide), EN and FR, shown while the opponent's ball is coming, from level 3,
+  once `moveTip` is done (`_aimTipOn`). It stops after 3 returns with `|aimX| >= 0.3` (`save.aimHits`, `AIM_TIP_HITS`).
+  Shown to existing saves too (aiming is not needed to pass a level, so a saved player may never have learned it).
+  Not in the Daily or drills. Text only: no change to gameplay.
+- Also measured, no change made: tightening the orange ring to balls that will really come into reach cost wins
+  (17 to 10 of 54), because a tap on orange stays armed and fires when the player then reaches the ball. With 72 matches
+  the boss is beaten 32 % of the time by these bots (Kitchen Ace 39 %, level 4 50 %, level 11 25 %): the ladder rises.
+  Samples of 6 to 12 matches gave misleading spikes; use 24 or more before changing balance.
+
 ## Version 34 (2026-12-14): strong opponents net less, so the ladder gets harder
 
 - Before: a stretched shot (`badness`) lowered the net margin the same way for every computer player, so even the
