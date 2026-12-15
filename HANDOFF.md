@@ -73,6 +73,10 @@ to be broken, and how to verify work.
 - Simulation, 96 matches per level, human-like timing (MISS 0.3, MRT 0.55, PERR 2.5), main then this version: random tapper 5/6/1/0/4 then 8/10/0/0/5 (no finisher), random swiper 4/7/1/0/5 then 7/8/0/0/8, hurried middle player 54/77/57/47/32 then 49/67/54/38/35 (no finisher; spread is noise), varied player 78/89/76/52/44 then 67/88/80/73/42 (levels 3, 4, 6, boss, 11).
   At the boss, 192 matches: varied player 121 then 143, club player 116 then 136, side aimer 132 then 154. A point after a finisher is won 0.29 to 0.46 of the time, against 0.25 to 0.38 after a normal return. The ladder still gets harder (Ace > boss > level 11).
 - Tests: "from level 3 three different shots in a row make a combo..." and "from level 3 a coach line explains the combo..." in tests/duel-rules.mjs.
+## Version 43 (2026-12-15): the keyboard aim marker matches the shot
+- Versions 39 and 40 made held arrows aim part way (`KEY_SIDE_AIM`, `KEY_UP_FORCE`), but the aim marker drawn on the court still used full arrows, so it showed the ball landing further out than it did. `_keyAim()` now gives both the shot and the marker.
+- Swipe aim was measured and left as it is: over 48 simulated matches at level 4, a narrower swipe (0.8) halved balls out but won the same (17/48 either way), the balls went into the net instead. At world 3 a side-swiping player wins about 4/24 whatever the width.
+- Test: "on the keyboard the aim marker shows where held arrows really send the ball".
 
 ## Version 40 (2026-12-15): a held up arrow attacks with a firm top spin, not the strongest one
 - On the keyboard, Space with the up arrow held now asks for a top spin at 0.65 force (`KEY_UP_FORCE` in duel.js) instead of the strongest one. Swipe and click are unchanged, and so is the down arrow (drop).

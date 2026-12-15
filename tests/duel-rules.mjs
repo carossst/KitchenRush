@@ -589,6 +589,14 @@ const results = await page.evaluate(() => {
     d.paused = true;
     return eq([up, downY, middle], [0.65, -1, 0]);
   });
+  t("on the keyboard the aim marker shows where held arrows really send the ball", () => {
+    fresh(); d.paused = false; d.phase = "rally"; const h = hitter(0, -12);
+    const press = (k, down) => d._key({ key: k, target: null, repeat: false, preventDefault() {} }, down);
+    d.keys = {}; d.swipe = null; press("ArrowRight", true); press("ArrowUp", true);
+    const marker = d._liveAim(); press(" ", true); const shot = [h.aimX, h.aimY]; press(" ", false);
+    press("ArrowUp", false); press("ArrowRight", false); d.paused = true;
+    return eq([marker.x, marker.y, shot[0], shot[1]], [0.65, 0.65, 0.65, 0.65]);
+  });
   t("a strong opponent nets a stretched ball much less often than a weak one", () => {
     const ai = d.actors.find((a) => a.team === 1), keep = ai.skill;
     const nets = (err) => {
