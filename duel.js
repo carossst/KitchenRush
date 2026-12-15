@@ -86,6 +86,7 @@
   }
   // Captain Kitchen's signature lob: how often it is planned when you stand at the net (normal, then in rage).
   var BOSS_SIG = 0.3, BOSS_SIG_RAGE = 0.45;
+  var BOSS_WORLD_STEP = 0.5;   // how much tougher the boss gets each new world, as a share of the other opponents' step
   var STUCK_LOSSES = 3;   // losses in a row on one level before the result screen offers Relaxed mode
   var WIND_ACC = 3.5;       // ft/s² sideways on a "wind" level (the ball drifts, nobody corrects it)
   var SPIN_ACC = 16;        // ft/s² of curve at full spin; the shot is aimed so it still lands where it was aimed
@@ -452,6 +453,9 @@
   Duel.prototype._opp = function () {
     if (this.daily) return LADDER[this.daily.idx];
     var base = LADDER[this._oppIdx()], extra = this._world() - 1;   // each new world: the same six + boss, tougher
+    // The boss gains only half a step per world: at a full step a steady player beat the world 2 boss 7 times in 48
+    // simulated matches, against 17 to 20 for every other opponent of worlds 1 and 2 (13 in 48 at half a step).
+    if (base.boss) extra *= BOSS_WORLD_STEP;
     var level = DIFFICULTIES[this.save.difficulty], o = Object.assign({}, base);
     if (!extra && this._firstGame()) {
       o.speed *= 0.8; o.err *= 1.4; o.react *= 1.4; o.aggr *= 0.6;
