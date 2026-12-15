@@ -64,6 +64,17 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 34 (2026-12-14): strong opponents net less, so the ladder gets harder
+
+- Before: a stretched shot (`badness`) lowered the net margin the same way for every computer player, so even the
+  final boss netted most stretched balls. 70 to 85% of the player's points came from the opponent hitting the net,
+  and the ladder got easier as it went: a player who moves and taps on green won about 6 in 10 matches at level 2
+  but 8 to 9 in 10 at levels 4, 6, the boss and level 11.
+- Now `_launch` scales that margin loss for computer players by `tape = clamp(err / 2, 0.5, 1)`: no change for
+  Rae and Dee, half the loss for Kitchen Ace and the boss, in between for the others and in later worlds.
+- Simulation, wins over 24 matches (8 each for a hurried player, a club player and one who aims at the corners):
+  level 2: 14, level 4: 15, level 6: 5, boss: 9, level 11: 7. Rallies are longer, random tapping still wins nothing.
+
 ## Version 33 (2026-12-14): "move to the ball" coach line from level 2
 
 - Caro's choice: since placement help stops after level 1, a coach line (`moveTip`, touch and keys versions, EN and FR)
