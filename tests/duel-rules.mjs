@@ -602,6 +602,14 @@ const results = await page.evaluate(() => {
     press("ArrowUp", false); press("ArrowRight", false); d.paused = true;
     return eq([marker.x, marker.y, shot[0], shot[1]], [0.65, 0.65, 0.65, 0.65]);
   });
+  t("each new world the boss gets half as much tougher as the other opponents", () => {
+    const keep = [d.stage, d.level, d.daily];
+    const at = (st) => { d.stage = st; d.level = null; d.daily = null; return d._opp(); };
+    const boss2 = at(13), boss3 = at(20), ace2 = at(12), ace3 = at(19);
+    [d.stage, d.level, d.daily] = keep;
+    const r = (x) => Math.round(x * 1000) / 1000;
+    return eq([boss2.boss, boss3.boss, r(boss2.err / boss3.err), r(ace2.err / ace3.err)], [true, true, 1.136, 1.25]);
+  });
   t("a strong opponent nets a stretched ball much less often than a weak one", () => {
     const ai = d.actors.find((a) => a.team === 1), keep = ai.skill;
     const nets = (err) => {

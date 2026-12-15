@@ -64,6 +64,11 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 49 (2026-12-15): the world 2 boss is no longer a wall
+- Each new world, Captain Kitchen now gets half the toughening the other opponents get (`BOSS_WORLD_STEP = 0.5` in duel.js `_opp`). The other opponents are unchanged.
+- Why (48 simulated matches per level, version 47 with combo and GameGene changes): a steady player ("club" persona) won 16 to 20 of 48 against every opponent of worlds 1 and 2, the world 1 boss included, but only 7 of 48 against the world 2 boss. At half a step: 13 of 48 (the side-swiping "aimer" persona 7 -> 12). With no step at all the boss was as easy as Kitchen Ace (20 of 48), so half a step keeps it the hardest match of its world.
+- Test: "each new world the boss gets half as much tougher as the other opponents".
+
 ## Version 47 (2026-12-15): GameGene review pistes (boss signature, world habits, placement credit, first visit, streak joker, Relaxed offer)
 
 From the GameGene review of version 37 (Caro asked to do all the pistes). None of these balance changes was measured with the
