@@ -3202,10 +3202,12 @@
     return d - v * secs <= this._hitReach(h);
   };
 
-  // From level 4 (no timing forgiveness) the green ring can be shorter than a reaction, so an orange ring
-  // warns about READY_LEAD seconds before it: get ready, the ball is coming into reach.
+  // From level 4 the green ring can be shorter than a reaction, so an orange ring warns about READY_LEAD seconds
+  // before it: get ready, the ball is coming into reach. Relaxed mode keeps it: without it a slow player who reacts
+  // to the ring won 2 of 48 matches at level 4 in Relaxed mode against 16 in Standard (the mode offered to help).
   Duel.prototype._readyCue = function () {
-    return !this._forgiving() && !this._hittable() && this._hittableSoon(READY_LEAD);
+    if (this._lv() < 3 || (this.drill && this._forgiving())) return false;
+    return !this._hittable() && this._hittableSoon(READY_LEAD);
   };
   // What the ring at your feet shows: "green" (hit now), "ready" (orange, get ready) or "".
   Duel.prototype._cueState = function () {
