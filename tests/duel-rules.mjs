@@ -213,6 +213,52 @@ const results = await page.evaluate(() => {
     d.ball = ball({ x: 4.4, y: -12, z: 1.5, lastHitTeam: 1, bounces: 1, hits: 4 }); d._clean = null; d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); const far = !!d._clean;
     return eq([near, far], [true, false]);
   });
+  t("mouse aim: the marker follows the cursor and the ball goes to the court point under it, with the right shot", () => {
+    fresh(); d.daily = null; d.level = null; d.drill = null; d.stage = 3; d._guidedReturn = false;
+    const rect = d.canvas.getBoundingClientRect();
+    const mouse = (cx, cy) => { const p = d._project(cx, cy, 0); return { pointerType: "mouse", pointerId: 1, clientX: rect.left + p.x, clientY: rect.top + p.y, preventDefault() {} }; };
+    const at = (cx, cy) => { d._pMove(mouse(cx, cy)); const a = d._liveAim(), s = d._shotFor(a.x, a.y); return [s.kind || "plain", Math.round(s.tx), Math.round(s.ty)]; };
+    const got = [at(0, 5), at(-4, 11), at(2, 17)];
+    // Space goes back to the arrows' aim (keys are ignored while paused).
+    d.paused = false; d._key({ key: " ", target: null, repeat: false, preventDefault() {} }, true); d._key({ key: " ", target: null, repeat: false, preventDefault() {} }, false); d.paused = true;
+    const keys = JSON.stringify(d._liveAim()) === JSON.stringify(d._keyAim());
+    // A click swings at the point under the cursor.
+    d.human.recoverUntil = 0; d._pDown(mouse(-4, 11)); const s = d._shotFor(d.human.aimX, d.human.aimY);
+    // Before the drop opens (level 1) a click close to the net stays a plain ball.
+    d.stage = 0; d._pMove(mouse(0, 5)); const early = d._shotFor(d._liveAim().x, d._liveAim().y).kind || "plain";
+    d._aimInput = null; d._mouseAim = null;
+    return eq([got, keys, Math.round(s.tx), Math.round(s.ty), early], [[["drop", 0, 5], ["plain", -4, 11], ["topspin", 2, 17]], true, -4, 11, "plain"]);
+  });
+  t("the aim marker names the shot (from level 2) and turns gold when you stand right for a perfect hit", () => {
+    fresh(); d.daily = null; d.level = null; d._guidedReturn = false; d.drill = null;
+    const g = d.ctx, texts = [], strokes = []; const ft = g.fillText, st = g.stroke;
+    g.fillText = function (txt) { texts.push(String(txt)); return ft.apply(this, arguments); };
+    g.stroke = function () { strokes.push(String(this.strokeStyle)); return st.apply(this, arguments); };
+    const draw = (bx) => { texts.length = 0; strokes.length = 0; d.human.x = 0; d.human.y = -12; d.ball = ball({ x: bx, y: -12, z: 1, lastHitTeam: 1, bounces: 1, hits: 4 }); d._drawAim(g); return texts.slice(); };
+    try {
+      d.stage = 3; d._aimInput = "mouse"; d._mouseAim = { x: 0, y: -0.8 }; const drop = draw(0.3);
+      d._mouseAim = { x: 0, y: 0 }; const plain = draw(0.3);
+      d._mouseAim = { x: 0, y: 0.8 }; const top = draw(0.3);
+      const gold = strokes[0]; draw(1.4 + 0.8 * (d._hitReach(d.human) - 1.4)); const white = strokes[0];
+      d.stage = 0; const lv1 = draw(0.3);
+      const n = d.t.aimNames || {};
+      return eq([drop, plain, top, lv1, gold, white !== gold], [[n.drop], [n.plain], [n.topspin], [], "#ffd60a", true]);
+    } finally { delete g.fillText; delete g.stroke; d._aimInput = null; d._mouseAim = null; d.stage = 0; }
+  });
+  t("a perfect hit goes almost exactly where you aimed, a stretched hit goes wide and its miss says why", () => {
+    fresh(); d.daily = null; d.level = null; d.drill = null; const h = hitter(0, -12), reach = d._hitReach(h);
+    let sg = null; const orig = d._launch; d._launch = function (a, shot, sigma) { sg = sigma; return orig.apply(this, arguments); };
+    try {
+      d.stage = 3; d._shotFeedback = "";
+      d.ball = ball({ x: 0.3, y: -12.4, z: 1.5, lastHitTeam: 1, bounces: 1, hits: 4 }); d._clean = null; d._tryHit(h, d._shotFor(0, -0.8), 0.55);
+      const perfect = [sg < 0.55 * 0.5, (d._clean && d._clean.text) || "", d._shotFeedback];
+      d.ball = ball({ x: 1.4 + 0.85 * (reach - 1.4), y: -12, z: 1.5, lastHitTeam: 1, bounces: 1, hits: 4 }); d._tryHit(h, d._shotFor(0, -0.8), 0.55);
+      const stretched = [sg > 0.55 + 1.5, d.ball.youStretched];
+      // If that stretched ball misses, the point says why (not on every stretched hit: most of them land).
+      d._point(1, "net");
+      return eq([perfect, stretched, d._pointText(1, "net"), d.t.cleanHit.length > 0], [[true, "", ""], [true, true], d.t.shotStretch, true]);
+    } finally { d._launch = orig; d.stage = 0; }
+  });
   t("every venue renders", () => { d.stage = 6; for (const id of ["park", "beach", "rooftop", "garden"]) { d.save.venue = id; d._bg = null; d._drawBackground(); if (d._bgVenue !== id) return "venue not applied: " + id; } d.stage = 0; d.save.venue = "auto"; d._bg = null; return true; });
   t("every capsule kind renders", () => { fresh(); for (const key of T.POWERS) { d.capsule = { x: 0, y: -12, kind: key, born: d.now - 2, until: d.now + 5 }; d._drawCapsule(d.ctx); } d.capsule = null; d.ball = ball({ hits: 8 }); d._drawRally(d.ctx); return true; });
   t("every power renders without errors", () => {

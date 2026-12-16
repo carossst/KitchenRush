@@ -98,6 +98,11 @@
   // One energy gauge (v64): points, clean hits, an attacked gold ball, a combo finisher and capsules fill it; taps never do.
   // When it is full, a double tap (two taps within DOUBLE_TAP seconds, or Space twice, or E) starts the super: the next
   // hit is the character's signature shot, and the super power lasts POWER_SECONDS.
+  // A perfect hit (badness under PERFECT_BAD: you stand right under the ball) goes almost exactly where you aimed:
+  // its scatter is PERFECT_SIGMA of the normal one, and the aim marker turns gold when you can make one. A stretched hit
+  // (badness from STRETCH_BAD) scatters wide and, if it misses, the point says why, so timing and footwork show on the
+  // court instead of the ball seeming to go anywhere.
+  var PERFECT_BAD = 0.2, PERFECT_SIGMA = 0.35, STRETCH_BAD = 0.6;
   var CLEAN_PER_ENERGY = 3;   // clean hits for +1 energy
   var DOUBLE_TAP = 0.35;      // real seconds between the two taps of a double tap
   var SPECIAL_KIND = { touch: "feather", sprint: "bolt", reach: "rainbow", precision: "laser", power: "meteor", pass: "curve" };   // keyed by super
@@ -1897,7 +1902,7 @@
     this._unlockText = "";
     if (!this.drill && !this.daily) {
       var st = this.save.shotTips || (this.save.shotTips = {}), self2 = this;
-      ["topspin", "drop"].forEach(function (k) { if (!self2._unlockText && !st[k] && self2._shotOpen(k)) { st[k] = true; self2._unlockText = (self2.t.shotUnlock || {})[k] || ""; } });
+      ["topspin", "drop"].forEach(function (k) { if (!self2._unlockText && !st[k] && self2._shotOpen(k)) { st[k] = true; self2._unlockText = ((self2._isTouch ? null : self2.t.shotUnlockKeys) || self2.t.shotUnlock || {})[k] || ""; } });
       if (this._unlockText) { writeSave(this.save); this._banner(this._unlockText, 3400, "good"); }
     }
     this.serverTeam = this.drill || this._guidedReturn ? 1 : 0;
@@ -2016,6 +2021,7 @@
     // A held up arrow attacks at KEY_UP_FORCE: the strongest top spin went out or into the net so often that
     // arrow up then Space won 10 and 8 of 24 simulated matches at levels 4 and 6 (22 and 15 at 0.65). The down arrow is unchanged.
     if (k === " " && down && !e.repeat && this._superTap()) { e.preventDefault(); return; }
+    if (k === " " && down) this._aimInput = "key";   // Space aims with the arrows: the marker follows them again
     if (k === " " && down && !e.repeat) { e.preventDefault(); var ka = this._keyAim(); this._swing(ka.x, ka.y, (this.keys.cr ? 0.8 : 0) - (this.keys.cl ? 0.8 : 0)); }
     if (k === " ") e.preventDefault();
   };
@@ -2029,8 +2035,10 @@
     var p = this._pos(e);
     if (e.pointerType === "mouse") {
       if (this._superTap()) return;   // a double click starts the super
-      // Click where you want the ball: map the cursor onto the far half.
-      this._swing(clamp((p.x - this.W / 2) / (this.W * 0.3), -1, 1), clamp((this.netScreenY - p.y) / Math.max(40, this.netScreenY - this.farScreenY) * 2 - 1, -1, 1));
+      // Click where you want the ball: the ball goes to the court point under the cursor (the aim marker shows it).
+      var ma = this._mouseAimAt(p);
+      this._mouseAim = ma; this._aimInput = "mouse";
+      this._swing(ma.x, ma.y);
       return;
     }
     try { this.canvas.setPointerCapture(e.pointerId); } catch (_) { }
@@ -2042,6 +2050,8 @@
   };
   Duel.prototype._pMove = function (e) {
     var p = this._pos(e);
+    // The aim marker follows the mouse: it sits where a click would send the ball.
+    if (e.pointerType === "mouse") { this._mouseAim = this._mouseAimAt(p); this._aimInput = "mouse"; }
     if (this.joy && this.joy.id === e.pointerId) { this.joy.x = p.x; this.joy.y = p.y; }
     if (this.swipe && this.swipe.id === e.pointerId) {
       var s = this.swipe, last = s.pts[s.pts.length - 1];
@@ -2089,7 +2099,28 @@
   };
   Duel.prototype._liveAim = function () {
     if (this.swipe) return this._swipeAim();
+    if (this._aimInput === "mouse" && this._mouseAim) return this._mouseAim;
     return this._keyAim();
+  };
+  // The point on the ground under a screen position (the inverse of _project at z = 0), or null above the horizon.
+  Duel.prototype._courtAt = function (sx, sy) {
+    var c = this.cam, k = this.fit; if (!c || !k) return null;
+    var q = (k.oy - sy) / k.s, den = q * c.cos - c.sin;
+    if (Math.abs(den) < 1e-6) return null;
+    var dy = -c.z * (c.cos + q * c.sin) / den, depth = dy * c.cos + c.z * c.sin;
+    if (depth < 1) return null;
+    return { x: (sx - k.ox) * depth / k.s, y: c.y + dy };
+  };
+  // Mouse aim: the aim (x, y in -1..1) that sends the ball to the court point under the cursor, as _shotFor reads it.
+  // The old mapping stretched the far half over the screen, so the ball did not land where you clicked and a click on
+  // your own half silently played a drop. The near half, or above the far baseline, aims at the nearest point you can reach.
+  Duel.prototype._mouseAimAt = function (p) {
+    var c = this._courtAt(p.x, p.y) || { x: 0, y: CL };
+    var ty = clamp(c.y, 3.8, 19.3), drop = this._shotOpen("drop"), top = this._shotOpen("topspin"), f;
+    if (drop && ty < 8.4) { f = clamp((7 - ty) / 3, 0, 1); return { x: clamp(c.x / 7, -1, 1), y: -(0.351 + 0.649 * f) }; }
+    if (top && ty > 15.35) { f = clamp((ty - 15.5) / 3.5, 0, 1); return { x: clamp(c.x / 8, -1, 1), y: 0.351 + 0.649 * f }; }
+    var ay = ty < 13 ? -(13 - ty) / 9.2 : (ty - 13) / 6.3;
+    return { x: clamp(c.x / 8.3, -1, 1), y: clamp(ay, drop ? -0.35 : -1, top ? 0.35 : 1) };
   };
   // Where the held arrows aim: the same for the shot (Space) and for the aim marker on the court, so the marker shows
   // where the ball really goes (side arrows aim KEY_SIDE_AIM of the way out, the up arrow attacks at KEY_UP_FORCE).
@@ -2217,6 +2248,7 @@
     b.live = true; b.held = false; b.lastHitTeam = a.team; b.lastHitter = a; b.bounces = 0; b.hits += 1; b.id = ++this.ballId;
     b.special = shot.special || ""; b.from = { x: b.x, y: b.y, z: b.z };
     b.stretched = !a.human && a.team === 1 && badness >= 0.5;   // you made them run for it
+    b.youStretched = !!a.human && badness >= STRETCH_BAD;   // your own late, stretched hit (said if it misses)
     if (!a.human) { a.sig = false; if (a.skill && a.skill.mix) this._mixDeep = !this._mixDeep; }   // signature lob played; "mix" turns short/deep
     if (a.human && spin && this._m) this._m.spins = (this._m.spins || 0) + 1;
     b.rate = (1 + clamp(Math.max(0, b.hits - 1) * 0.035, 0, 0.3)) * (this._twist() === "fast" ? 1.12 : 1);
@@ -2346,7 +2378,7 @@
         shot.tx = openX;
       }
     }
-    var pop = false, kill = false, sg = sigma + badness * 2.6;
+    var pop = false, kill = false, sg = a.human && badness < PERFECT_BAD ? sigma * PERFECT_SIGMA : sigma + badness * 2.6;
     if (this._highOn() && !a.human && !fired && badness >= HIGH_BAD && b.hits >= 2 && !b.popKill && !b.hadPop && rand() < HIGH_P) {
       pop = true; shot = { tx: shot.tx * 0.3, ty: (a.team === 1 ? -1 : 1) * 9, speed: 17, loft: true }; sg = sigma * 0.5;
     } else if (a.human && b.popup && !fired && combo < COMBO_NEED) {
@@ -2367,18 +2399,20 @@
     else if (a.human && !this.drill && !this._superShot) {
       // Energy from good play: every CLEAN_PER_ENERGY clean hits, an attacked gold ball, a combo finisher.
       var gain = 0;
-      if (b.hits > 2 && badness < 0.2 && !this._pw("any") && ++this._cleanHits >= CLEAN_PER_ENERGY) { this._cleanHits = 0; gain++; }
+      if (b.hits > 2 && badness < PERFECT_BAD && !this._pw("any") && ++this._cleanHits >= CLEAN_PER_ENERGY) { this._cleanHits = 0; gain++; }
       if (kill) gain++;
       if (combo >= COMBO_NEED) gain++;
       if (gain && this._gainEnergy(gain)) this._superFullCue();
     }
     // A clean hit (well placed under the ball) gets its own small reward, so good footwork feels good.
-    if (a.human && !this.drill && b.hits > 2 && badness < 0.2 && this.fx && !this.fx.reduced) {
+    var perfectHit = a.human && b.hits > 2 && badness < PERFECT_BAD;
+    if (perfectHit && !this.drill && this.fx && !this.fx.reduced) {
       var cp = this._project(b.x, b.y, b.z);
       this._clean = { t: this.now, x: cp.x, y: cp.y };
       this.fx.ring(cp.x, cp.y, "#ffd60a", 46);
-    } else if (a.human && b.hits > 2 && badness < 0.2) this._clean = { t: this.now, x: 0, y: 0, still: true };
-    if (a.human && !fired && shot.kind && combo < 2) {
+    } else if (perfectHit) this._clean = { t: this.now, x: 0, y: 0, still: true };
+    // A perfect hit says so ("PERFECT!"); any other drop or top spin shows its name.
+    if (a.human && !fired && shot.kind && combo < 2 && !perfectHit) {
       var sp = this._project(b.x, b.y, b.z), reduced = this.fx && this.fx.reduced;
       this._clean = { t: this.now, x: sp.x, y: sp.y, still: !!reduced || !this.fx, text: (this.t.shotNames || {})[shot.kind] || shot.kind };
     }
@@ -2549,6 +2583,8 @@
     var t = this.t, who = this._pointWho(team, reason, by), lines = (t.pointWhy || {})[reason] || {}, b = this.ball;
     // A point the opponent gave away after you made it run says so, so good placement gets the credit.
     if (team === 0 && (reason === "out" || reason === "net") && b && b.stretched && b.lastHitTeam === 1) return t.pointWhyStretch || "You made them run: their stretched shot missed.";
+    // Your own stretched hit that missed says why: it is the timing, not bad luck.
+    if (who === "you" && (reason === "out" || reason === "net") && b && b.youStretched && b.lastHitTeam === 0 && t.shotStretch) return t.shotStretch;
     return lines[who] || lines.you || "";
   };
 
@@ -3445,15 +3481,33 @@
       g.restore();
       return;
     }
-    var a = this._liveAim(), sh = aimToShot(a.x, serving ? Math.max(-0.1, a.y) : a.y, 1);
-    if (serving) sh.ty = Math.max(10.5, sh.ty);
+    // The marker shows where the ball really goes: the same shot as the swing (drop, plain ball or top spin), and on
+    // the serve the same service box. It used to show a plain ball, so a drop or a top spin landed elsewhere.
+    var a = this._liveAim(), style = this.drill && this.drill.style, sh;
+    if (serving) {
+      sh = aimToShot(a.x, Math.max(-0.1, a.y), 1); sh.ty = Math.max(10.5, sh.ty);
+      if (b.box) sh.tx = b.box * 4.6 + clamp(a.x, -1, 1) * 3.4;
+    } else sh = style ? aimToShot(a.x, a.y, 1) : this._shotFor(a.x, a.y);
     var extension = incoming ? clamp((Math.hypot(b.x - h.x, b.y - h.y) - 1.4) / (this._hitReach(h) - 1.4), 0, 1) : 0;
-    var p = this._project(sh.tx, sh.ty, 0), r = (1.7 + 1.8 * extension) * p.s, pulse = 1 + Math.sin(this.now * 8) * 0.08;
+    // Gold and steady when you stand right for a perfect hit (see PERFECT_BAD in _tryHit); wider the more you stretch.
+    var perfect = incoming && extension < PERFECT_BAD;
+    var p = this._project(sh.tx, sh.ty, 0), r = (1.7 + 1.8 * extension) * p.s, pulse = perfect ? 1 : 1 + Math.sin(this.now * 8) * 0.08;
     g.save(); g.translate(p.x, p.y); g.scale(1, 0.55);
-    g.strokeStyle = "rgba(255,255,255,0.95)"; g.lineWidth = 2.5; g.setLineDash([6, 5]);
+    g.strokeStyle = perfect ? "#ffd60a" : "rgba(255,255,255,0.95)"; g.lineWidth = perfect ? 3.5 : 2.5; g.setLineDash(perfect ? [] : [6, 5]);
     g.beginPath(); g.arc(0, 0, r * pulse, 0, 7); g.stroke(); g.setLineDash([]);
     g.fillStyle = "rgba(255,214,10,0.9)"; g.beginPath(); g.arc(0, 0, r * 0.28, 0, 7); g.fill();
     g.restore();
+    // The shot's name on the target, once there is more than one shot to choose from.
+    var name = incoming && !style && this._shotOpen("drop") ? (this.t.aimNames || {})[sh.kind || "plain"] : "";
+    if (name) {
+      var fs = Math.round(clamp(Math.min(this.W, this.H) * 0.034, 11, 18));
+      g.save(); g.textAlign = "center"; g.textBaseline = "bottom"; g.lineJoin = "round";
+      g.font = "900 " + fs + "px system-ui, -apple-system, 'Segoe UI', sans-serif";
+      g.lineWidth = Math.max(3, fs * 0.25); g.strokeStyle = "rgba(4,8,20,0.8)";
+      var ly = p.y - r * 0.55 - 4;
+      g.strokeText(name, p.x, ly); g.fillStyle = perfect ? "#ffd60a" : "#ffffff"; g.fillText(name, p.x, ly);
+      g.restore();
+    }
     // Curve preview while time is slowed: the path the curved ball will take (it bows the way the finger did).
     var cs = this.swipe ? this._swipeSpin() : ((this.keys.cr ? 0.8 : 0) - (this.keys.cl ? 0.8 : 0));
     if (cs && !this.drill) {

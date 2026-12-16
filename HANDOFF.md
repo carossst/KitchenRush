@@ -64,6 +64,25 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 69 (2026-12-16): shot control you can see (target under the mouse, shot name, perfect hit)
+- Caro (2026-12-16): "on a aucune maîtrise des coups on tape un peu au hasard et ça part". She said "Oui, lance" to three fixes.
+- Mouse: the aim marker follows the cursor (`_pMove`, `_aimInput = "mouse"`, Space goes back to the arrows' aim) and a click sends
+  the ball to the court point under the cursor (`_courtAt` inverts `_project` on the ground, `_mouseAimAt` turns that point into the
+  aim `_shotFor` reads: drop below court y 8.4, top spin past 15.35, once open). The old mapping stretched the far half over the
+  screen, the marker stayed in the middle, and a click on your own half silently played a drop.
+- The marker shows the real shot (`_shotFor`, and the serve's own box), with its name on it from level 2 (`aimNames`:
+  DRIVE/DROP/TOP SPIN, FR FRAPPE/DROP/TOP SPIN). It turns solid gold when you stand right for a perfect hit (distance badness
+  under PERFECT_BAD 0.2).
+- A perfect hit scatters PERFECT_SIGMA 0.35 of the normal scatter and says "PERFECT!" / "PARFAIT !" (was CLEAN!/NICKEL !; the
+  energy texts now say perfect hits / coups parfaits). A stretched hit (badness from STRETCH_BAD 0.6) still scatters wide; if it
+  misses, the point text says why (`shotStretch`). Shown on every stretched hit it came 15 times a match at level 6, so it is not.
+- Keyboard/mouse players get their own shot unlock text (`shotUnlockKeys`: click near the net / the far baseline, or the arrows).
+- Sim, levels 3 and 6 fixed (sim11, 32 matches each), before then after: club 22/23 then 23/19+19 (64 at level 6: 39 then 38),
+  steady 16 then 21 and 19 then 21, mouse tapper on the ring 25 then 24 at level 6 with the same top spin. Tapping nonstop while
+  moving 2/32 then 2/32 and 0/32. Same click spot (0.55, 0.33) used to give a hidden top spin and now gives the plain ball the
+  target shows (24 then 11): the click spot matters now, which is the point.
+- Noted, not changed: a mouse player who always clicks a deep top spin wins 24-25/32 at level 6, more than the club persona.
+- Tests: mouse aim (3 court points, Space, click, level 1), marker name and gold ring, perfect vs stretched scatter and the miss text.
 ## Version 68 (2026-12-16): card units stay on their number
 - Read on a narrow screen, the v67 card broke "10 s" and left "s" alone on a line. wording.js now uses a non-breaking
   space (\u00a0) between a number and "s" or "%". The super title and effect lines are left-aligned like the rest.
