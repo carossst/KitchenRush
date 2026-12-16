@@ -2277,7 +2277,7 @@
       } else shot = Object.assign({}, shot, { noSmash: true });   // a tap to the middle stays a safe return
     }
     this._launch(a, shot, sg, badness);
-    if (this.ball) { this.ball.popup = pop; this.ball.popKill = kill; this.ball.hadPop = !!(b.hadPop || pop); }   // one high ball per rally
+    if (this.ball) { this.ball.popup = pop; this.ball.popKill = kill; this.ball.hadPop = !!(b.hadPop || b.popup || pop); }   // one high ball per rally
     if (fired) this._fireSpecial(fired);
     else if (kind && b.hits > 2 && badness < 0.2) this._chargeSpecial();
     // A clean hit (well placed under the ball) gets its own small reward, so good footwork feels good.
