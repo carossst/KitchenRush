@@ -118,7 +118,9 @@
         en: { hairStyle: "short", hair: "#8a6a48", skin: "#f4c7a1", acc: "cap", capColor: "#f4f6fb", hand: "right", jerseyA: "#f4fff8", jerseyB: "#7fdc9a", build: { w: 0.84, h: 1.04 } } } },
     { id: "reach",     sup: "reach",     cost: 160, pal: { jerseyA: "#ffe27a", jerseyB: "#f5a524", shorts: "#7a4b12", paddle: "#3fd0ff", band: "#ff5d8f", build: { w: 0.9, h: 1.17 } }, stats: { reach: 1.15 },
       look: { fr: { hairStyle: "short", hair: "#c9632b", skin: "#f7d7bd" }, en: { hairStyle: "ponytail", hair: "#e8c66a", skin: "#f1c9a5" } },
-      lookFun: { fr: { hairStyle: "short", hair: "#4a3a2c", skin: "#f4c7a1", beard: true, acc: "capBack", capColor: "#f1efe6", hand: "right" },
+      // Cyril always wears a cap (Caro, 2026-12-16): drawn with its brim to the front and in navy, because the near-white cap worn
+      // backwards had no brim from the front and read as hair, so the cap did not show.
+      lookFun: { fr: { hairStyle: "short", hair: "#4a3a2c", skin: "#f4c7a1", beard: true, acc: "cap", capColor: "#1c2f6e", hand: "right" },
         en: { hairStyle: "ponytail", hair: "#e6c873", skin: "#f4c7a1", acc: "visor", capColor: "#ffffff", hand: "right", jerseyA: "#ffc2dc", jerseyB: "#ff5fa2", shorts: "#ffffff", band: "#ffffff", build: { w: 0.84, h: 0.96 } } } },
     { id: "precision", sup: "precision", cost: 200, pal: { jerseyA: "#8ad8ff", jerseyB: "#0f6fd6", shorts: "#06254d", paddle: "#ff5d8f", band: "#ffffff", build: { w: 0.92, h: 1.04 } }, stats: {}, startCharge: 1,
       look: { fr: { hairStyle: "bob", hair: "#4a2c17", skin: "#f1c9a5" }, en: { hairStyle: "curly", hair: "#15131c", skin: "#6b4226" } },
@@ -130,7 +132,7 @@
         en: { hairStyle: "short", hair: "#7a5638", skin: "#f4c7a1", hand: "right", build: { w: 1.0, h: 1.0 } } } },
     { id: "pass",      sup: "pass",      cost: 280, pal: { jerseyA: "#ffb3c7", jerseyB: "#ff5d8f", shorts: "#ffffff", paddle: "#9af0c4", band: "#9af0c4", build: { w: 1.07, h: 0.95 } }, stats: {}, lucky: true,
       look: { fr: { hairStyle: "bun", hair: "#101018", skin: "#e2ab82" }, en: { hairStyle: "ponytail", hair: "#6b3a1e", skin: "#f4c7a1" } },
-      lookFun: { fr: { hairStyle: "ponytail", hair: "#a07c52", skin: "#f4c7a1", hand: "right", build: { w: 0.92, h: 0.98 } },
+      lookFun: { fr: { hairStyle: "ponytail", hair: "#a07c52", skin: "#f4c7a1", hand: "left", build: { w: 0.92, h: 0.98 } },   // Laura plays left-handed (Caro, 2026-12-16)
         en: { hairStyle: "ponytail", hair: "#604537", skin: "#f4c7a1", acc: "cap", hand: "right", build: { w: 0.92, h: 1.02 } } } }
   ];
   // The Daily Duel is played on equal terms: a plain character with no super power and no passive.
