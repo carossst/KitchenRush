@@ -255,18 +255,19 @@ const results = await page.evaluate(() => {
     d.save.owned = {}; d.save.coins = 0; d.save.player = "touch"; d.previewPlayer = null;
     return eq([tiles, hero, prev, bought, after], [6, true, ["sprint", true], [10, true, "sprint"], [true, "menu", true]]);
   });
-  t("character cards say in plain words what the super does, how the gauge fills and how to start it (v65)", () => {
+  t("character cards stay short: super name and effect in one line, strength in one line, no how-to (v67)", () => {
     const keep = [d.lang, d.t, d.save.player, d.matchSetup, d.previewPlayer], bad = [];
     d.save.player = "touch"; d.matchSetup = false;
     for (const lang of ["en", "fr"]) {
       d.lang = lang; d.t = d._dict();
       for (const P of T.cast) {
         d.previewPlayer = P.id; d._showSelect();
-        const hero = d.panelEl.querySelector(".kr-duel-hero-info").textContent, name = d._powerName(P.sup);
+        const sup = d.panelEl.querySelector(".kr-duel-super").textContent, skill = d.panelEl.querySelector(".kr-duel-skill").textContent;
+        const hero = d.panelEl.querySelector(".kr-duel-hero-info").textContent;
         const prof = window.KR_DUEL.getPlayerProfile(P.id, window.KR_WORDING, lang);
-        const ok = hero.includes(name) && /10 s/.test(hero) && (lang === "fr" ? /double tap/.test(hero) && /Espace/.test(hero) && /énergie/.test(hero) : /double tap/.test(hero) && /Space/.test(hero) && /energy/.test(hero)) &&
-          !/Pouvoir|met du temps/.test(hero) && prof.superCard.length > 40 && /\d/.test(prof.superHow) && prof.skill.length > 20 && prof.weakness.length > 5;
-        if (!ok) bad.push(lang + ":" + P.id);
+        const ok = sup.includes(d._powerName(P.sup)) && /10 s/.test(sup) && sup.length <= 70 && skill.length <= 70 &&
+          !/double tap|Espace|Space|Pouvoir/.test(hero) && prof.superCard.length > 10 && prof.superCard.length <= 60;
+        if (!ok) bad.push(lang + ":" + P.id + ":" + sup.length + "/" + skill.length);
       }
     }
     [d.lang, d.t, d.save.player, d.matchSetup, d.previewPlayer] = keep;
