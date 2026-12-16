@@ -483,11 +483,13 @@ const results = await page.evaluate(() => {
     d.save.difficulty = keepDiff; d.save.stars = {};
     return eq([res, note], [[42, 56, 9, 9, 25], true]);
   });
-  t("inspired looks: Laura plays left-handed and Cyril wears a cap with its brim to the front", () => {
+  t("inspired looks: Laura plays left-handed (and her card says so), Cyril wears a cap, Jay is the tallest with short hair", () => {
     window.KR_CONFIG.duelNames = "fun"; d.lang = "fr";
-    const laura = d._plook(T.cast.find((p) => p.id === "pass")), cyril = d._plook(T.cast.find((p) => p.id === "reach"));
+    const look = (id) => d._plook(T.cast.find((p) => p.id === id)), laura = look("pass"), cyril = look("reach"), jay = look("touch");
+    const tallest = T.cast.every((p) => p.id === "touch" || ((look(p.id).build || {}).h || 1) < jay.build.h);
     window.KR_CONFIG.duelNames = "neutral"; d.lang = window.KR_LANG || "en";
-    return eq([laura.hand, cyril.acc, !!cyril.capColor && cyril.capColor !== cyril.hair], ["left", "cap", true]);
+    const card = window.KR_WORDING.duelFr.playerSkill.pass;
+    return eq([laura.hand, /gauch/.test(card), cyril.acc, !!cyril.capColor && cyril.capColor !== cyril.hair, jay.hairStyle, tallest], ["left", true, "cap", true, "short", true]);
   });
   t("daily missions: progress, reward once, none in drills", () => {
     d.drill = null; d.save.missions = null; d.save.coins = 0; const m = d._missions(), id = m.list[0].id, n = m.list[0].n;
