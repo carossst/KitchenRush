@@ -64,6 +64,13 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 56 (2026-12-16): Laura plays left-handed, Cyril's cap shows
+- Caro's corrections (2026-12-16): Laura (FR "pass", inspired look) is left-handed, so lookFun.fr.hand is now "left"; the paddle,
+  the serve and the character card follow it (pal.hand was already handled everywhere). Cyril (FR "reach") always wears a cap:
+  he already had a near-white cap worn backwards, which from the front had no brim and read as hair. It is now a navy cap
+  with the brim to the front (acc "cap", capColor #1c2f6e). Other players unchanged; EN looks unchanged.
+- Test: "inspired looks: Laura plays left-handed and Cyril wears a cap with its brim to the front".
+
 ## Version 55 (2026-12-15): Relaxed mode reaches a little further
 - What: in Relaxed mode the player's hit reach is 1.15 times the normal one (DIFFICULTIES.relaxed.reach). Standard and
   Challenge keep 1. The Daily Duel and drills always keep the plain reach. The "three tries" note now says Relaxed also

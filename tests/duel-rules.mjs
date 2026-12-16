@@ -471,6 +471,12 @@ const results = await page.evaluate(() => {
     const hands = T.cast.every((p) => p.lookFun.fr.hand && p.lookFun.en.hand);
     return eq([fr.hand, fr.jerseyB !== en.jerseyB, fr.build.h > 1.1, neutral.jerseyB === undefined, hands], ["right", true, true, true, true]);
   });
+  t("inspired looks: Laura plays left-handed and Cyril wears a cap with its brim to the front", () => {
+    window.KR_CONFIG.duelNames = "fun"; d.lang = "fr";
+    const laura = d._plook(T.cast.find((p) => p.id === "pass")), cyril = d._plook(T.cast.find((p) => p.id === "reach"));
+    window.KR_CONFIG.duelNames = "neutral"; d.lang = window.KR_LANG || "en";
+    return eq([laura.hand, cyril.acc, !!cyril.capColor && cyril.capColor !== cyril.hair], ["left", "cap", true]);
+  });
   t("daily missions: progress, reward once, none in drills", () => {
     d.drill = null; d.save.missions = null; d.save.coins = 0; const m = d._missions(), id = m.list[0].id, n = m.list[0].n;
     d._mission(id, n, id === "rally"); const c1 = d.save.coins; d._mission(id, n, id === "rally"); const c2 = d.save.coins;
