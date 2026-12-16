@@ -64,6 +64,13 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 60 (2026-12-16): Jay is the tallest with short hair; Laura's card says left-handed
+- Caro (2026-12-16): Jay (FR "touch", inspired look) is 1.92 m with short, fine hair, so his build is now { w: 0.98, h: 1.26 }
+  (tallest of the cast; was 1.02 x 1.16) and his hair "short" (was "curly"). The portrait fits tall builds by itself.
+- Laura plays left-handed since v56, but the French player card still said "Soutien droitier": now "Soutien gauchère".
+- Test: "inspired looks: Laura plays left-handed (and her card says so), Cyril wears a cap, Jay is the tallest with short hair".
+- Not changed: the other players' looks (no verified traits given yet), the super HUD and capsule text (a redesign is being benchmarked elsewhere).
+
 ## Version 59 (2026-12-16): a win in Challenge pays 50% more tokens
 - What: DIFFICULTIES.challenge.reward 1.5. A won ladder match in Challenge pays Math.round(base x 1.5); new stars still add 5 each,
   a replayed level still pays half, a loss and the Daily Duel pay the same. The difficulty picker shows "Challenge: +50% Dink Tokens

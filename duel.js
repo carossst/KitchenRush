@@ -112,7 +112,8 @@
   var PLAYERS = [
     { id: "touch",     sup: "touch",     cost: 0,   pal: { jerseyA: "#d5b4ff", jerseyB: "#7b4dff", shorts: "#2b1a5c", paddle: "#ffd60a", band: "#ffffff" }, stats: { focus: 1.4 },
       look: { fr: { hairStyle: "short", hair: "#20182e", skin: "#e2ab82" }, en: { hairStyle: "short", hair: "#4a2c17", skin: "#f4c7a1" } },
-      lookFun: { fr: { hairStyle: "curly", hair: "#1f1712", skin: "#d9a074", hand: "right", jerseyA: "#bfe2ff", jerseyB: "#5aa7e8", shorts: "#c9ced8", band: "#1c2f6e", build: { w: 1.02, h: 1.16 } },
+      // Jay is 1.92 m with short, fine hair (Caro, 2026-12-16): the tallest build of the cast, slim, short hair.
+      lookFun: { fr: { hairStyle: "short", hair: "#1f1712", skin: "#d9a074", hand: "right", jerseyA: "#bfe2ff", jerseyB: "#5aa7e8", shorts: "#c9ced8", band: "#1c2f6e", build: { w: 0.98, h: 1.26 } },
         en: { hairStyle: "short", hair: "#4a3324", skin: "#f4c7a1", acc: "cap", capColor: "#f4f6fb", hand: "right", jerseyA: "#eaf4ff", jerseyB: "#7fb8ea", shorts: "#f4f6fb", build: { w: 0.96, h: 1.08 } } } },
     { id: "sprint",    sup: "sprint",    cost: 120, pal: { jerseyA: "#9af0c4", jerseyB: "#22b07d", shorts: "#0e4f3a", paddle: "#ff8a3d", band: "#ffffff", build: { w: 0.86, h: 0.9 } }, stats: { speed: 1.12 },
       look: { fr: { hairStyle: "curly", hair: "#1d1512", skin: "#c68c5e" }, en: { hairStyle: "short", hair: "#1d1512", skin: "#a8734d" } },
