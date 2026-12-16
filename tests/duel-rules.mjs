@@ -471,6 +471,18 @@ const results = await page.evaluate(() => {
     const hands = T.cast.every((p) => p.lookFun.fr.hand && p.lookFun.en.hand);
     return eq([fr.hand, fr.jerseyB !== en.jerseyB, fr.build.h > 1.1, neutral.jerseyB === undefined, hands], ["right", true, true, true, true]);
   });
+  t("a win in Challenge pays 50% more tokens; a loss and the Daily Duel pay the same", () => {
+    const keepDiff = d.save.difficulty, ms = d._missions().state; ["win", "points", "caps", "rally", "super"].forEach((k) => { ms.done[k] = true; });
+    const pay = (diff, score, daily) => {
+      d.save.difficulty = diff; d.save.stars = {}; fresh(); d.save.coins = 0; d.save.daily = null;
+      if (daily) d.daily = { key: "2099-01-01", idx: 0, seed: 1 };
+      d.score = score; d._afterPoint(); const c = d.save.coins; d.daily = null; d.save.daily = null; d.stage = 0; return c;
+    };
+    const res = [pay("standard", [7, 2]), pay("challenge", [7, 2]), pay("standard", [3, 7]), pay("challenge", [3, 7]), pay("challenge", [7, 1], true)];
+    const note = d._difficultyHtml().includes(d.t.difficultyBonus);
+    d.save.difficulty = keepDiff; d.save.stars = {};
+    return eq([res, note], [[42, 56, 9, 9, 25], true]);
+  });
   t("inspired looks: Laura plays left-handed and Cyril wears a cap with its brim to the front", () => {
     window.KR_CONFIG.duelNames = "fun"; d.lang = "fr";
     const laura = d._plook(T.cast.find((p) => p.id === "pass")), cyril = d._plook(T.cast.find((p) => p.id === "reach"));

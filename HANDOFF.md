@@ -64,6 +64,14 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 59 (2026-12-16): a win in Challenge pays 50% more tokens
+- What: DIFFICULTIES.challenge.reward 1.5. A won ladder match in Challenge pays Math.round(base x 1.5); new stars still add 5 each,
+  a replayed level still pays half, a loss and the Daily Duel pay the same. The difficulty picker shows "Challenge: +50% Dink Tokens
+  per win" / "Défi : +50 % de jetons Dink par victoire" (difficultyBonus).
+- Why (round 17): Challenge is harder and still winnable (steady player 10, 12-14 and 9 wins of 48 at levels 4, 7 and 10 against
+  24, 18 and 17 in Standard; random tapping 1/48), but a win paid the same tokens, so picking Challenge earned fewer tokens. Caro said yes.
+- Test: "a win in Challenge pays 50% more tokens; a loss and the Daily Duel pay the same".
+
 ## Version 58 (2026-12-15): a high ball to attack
 - What: from level 2 (not in drills), an opponent who has to stretch (badness 0.6 or more) pops the ball up half the time,
   once per rally: a slow, high ball (HIGH_P, HIGH_BAD). While it comes at you it glows gold. Attacking it (a swipe or an

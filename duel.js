@@ -15,7 +15,9 @@
     // just out of reach (closest at 4.7 to 5.5 units): 9 and 17 wins of 48 at level 4, in Standard and Relaxed.
     relaxed: { speed: 0.88, reaction: 1.25, error: 1.2, focus: 1.35, reach: 1.15 },
     standard: { speed: 1, reaction: 1, error: 1, focus: 1, reach: 1 },
-    challenge: { speed: 1.12, reaction: 0.82, error: 0.8, focus: 0.8, reach: 1 }
+    // reward: tokens for a win. Challenge pays 50% more (Caro, 2026-12-16): a steady player wins about half as often there
+    // (10 to 14 of 48 against 17 to 24 in Standard), so the same pay made Challenge the worst choice for tokens.
+    challenge: { speed: 1.12, reaction: 0.82, error: 0.8, focus: 0.8, reach: 1, reward: 1.5 }
   };
   var STORE_KEY = "kr:duel";
   // Local-only playtest log (never sent anywhere): used for balancing, exported by the player on request.
@@ -530,7 +532,8 @@
         var selected = current === id;
         return '<button class="kr-duel-opt' + (selected ? ' kr-duel-opt--on' : '') + '" data-duel="difficulty-' + id +
           '" aria-pressed="' + selected + '">' + esc(labels[id]) + '</button>';
-      }).join("") + '</div></div>';
+      }).join("") + '</div>' +
+      '<p class="kr-muted kr-duel-difficulty-note">' + esc(t.difficultyBonus || "Challenge: +50% Dink Tokens per win") + '</p></div>';
   };
 
   Duel.prototype._showMenu = function (result, focusAction) {
@@ -2532,6 +2535,8 @@
       // Coins: soft currency earned by playing (the Daily pays once a day, on the first attempt).
       var firstDaily = isDaily && (!sv.daily || sv.daily.key !== this.daily.key);
       var earn = isDaily ? (firstDaily ? (won ? 25 : 10) : 0) : ((won ? 20 + 6 * idx + 10 * (this._world() - 1) + (this._lastBoss ? 60 : 0) : 6) + s[0]);
+      // A win in Challenge pays more (see DIFFICULTIES); the Daily Duel pays the same for everyone.
+      if (won && !isDaily) earn = Math.round(earn * ((DIFFICULTIES[sv.difficulty] || {}).reward || 1));
       // A replayed level pays half (it is for the stars), and each new star pays 5 tokens.
       var lv = this._lv(), replay = this._replay();
       this._lastStars = 0; this._newStars = 0; this._lastLevel = lv; this._advanced = false;
