@@ -262,12 +262,14 @@ const results = await page.evaluate(() => {
       d.lang = lang; d.t = d._dict();
       for (const P of T.cast) {
         d.previewPlayer = P.id; d._showSelect();
-        const sup = d.panelEl.querySelector(".kr-duel-super").textContent, skill = d.panelEl.querySelector(".kr-duel-skill").textContent;
+        const q = (c) => (d.panelEl.querySelector(c) || {}).textContent || "";
+        const sup = q(".kr-duel-super"), fx = q(".kr-duel-super-effect"), skill = q(".kr-duel-skill"), weak = q(".kr-duel-weakness");
         const hero = d.panelEl.querySelector(".kr-duel-hero-info").textContent;
         const prof = window.KR_DUEL.getPlayerProfile(P.id, window.KR_WORDING, lang);
-        const ok = sup.includes(d._powerName(P.sup)) && /10 s/.test(sup) && sup.length <= 70 && skill.length <= 70 &&
-          !/double tap|Espace|Space|Pouvoir/.test(hero) && prof.superCard.length > 10 && prof.superCard.length <= 60;
-        if (!ok) bad.push(lang + ":" + P.id + ":" + sup.length + "/" + skill.length);
+        // Phone-width limits: every line fits about one line of a 390 px screen.
+        const ok = sup.includes(d._powerName(P.sup)) && sup.length <= 30 && /10 s/.test(fx) && fx.length <= 45 && skill.length <= 55 && weak.length <= 45 &&
+          !/double tap|Espace|Space|Pouvoir/.test(hero) && prof.superCard.length > 10 && prof.superCard.length <= 45;
+        if (!ok) bad.push(lang + ":" + P.id + ":" + [sup.length, fx.length, skill.length, weak.length].join("/"));
       }
     }
     [d.lang, d.t, d.save.player, d.matchSetup, d.previewPlayer] = keep;

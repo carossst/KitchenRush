@@ -2258,6 +2258,7 @@ body:has(.kr-duel) #update-toast {
 .kr-duel-hero canvas { width: 130px; height: auto; }
 .kr-duel-hero-name { font-size: 1.15rem; }
 .kr-duel-super { margin: 0; font-weight: 600; text-align: center; }
+.kr-duel-super-effect { margin: 0; font-size: .8rem; text-align: center; }
 .kr-duel-roster { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); }
 .kr-duel-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px; padding: 6px 4px; border-radius: var(--r-md); border: 2px solid transparent; background: rgb(var(--bg) / var(--kr-a-40)); color: inherit; font: inherit; cursor: pointer; }
 .kr-duel-tile canvas { width: 56px; height: auto; }

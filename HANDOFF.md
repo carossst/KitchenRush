@@ -70,7 +70,10 @@ to be broken, and how to verify work.
   characters) and a short weakness. The how-to (`superHowCard`, `superHowLabel`) is gone from the cards: the gauge already says
   "SUPER prêt : double tap / Espace x2", the coach tip shows it, and the "energy full" banner now names the action too
   (`superFullTouch` / `superFullKeys`).
-- Test "character cards stay short..." replaces the v65 card test.
+- The super is two lines: "⚡ Super {name}" and its effect (`.kr-duel-super-effect`). Test "character cards stay short..."
+  replaces the v65 card test and holds each line to a phone-width limit (title 30, effect 45, strength 55, weakness 45
+  characters, label included). Caro asked why she saw it first: card text was checked for being true, not for being read in
+  two seconds; any text change now gets this limit and a read on a phone-size window before merging.
 
 ## Version 66 (2026-12-16): buttons inside a modal work again
 - Caro (2026-12-16): "retour à l'accueil ne marche pas sur dink duel". It was the "Retour à l'accueil" button of the player profile
