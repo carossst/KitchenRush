@@ -325,6 +325,22 @@ void function () {
       if (powerBallEl) { e.preventDefault(); self._handlePowerBallTap(); return; }
     });
 
+    // The modal shell (#kr-modal-overlay) sits outside #app, so the handler above never sees its buttons: before v66 the player
+    // profile's "Back to home" (and every other button in a modal) did nothing (Caro, 2026-12-16). The overlay itself carries
+    // data-action="close-modal" for backdrop clicks, which openModal handles, so a click inside the content that only finds the
+    // overlay is ignored here.
+    var modalOverlay = el("kr-modal-overlay");
+    if (modalOverlay) modalOverlay.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var actionEl = t.closest("[data-action]");
+      if (!actionEl || actionEl === modalOverlay) return;
+      e.preventDefault();
+      var action = String(actionEl.getAttribute("data-action") || "").trim();
+      if (action === "show-paywall") self.closeModal();
+      self._dispatchAction(action, actionEl);
+    });
+
     // Toast dismiss
     var toastEl = el("kr-toast");
     if (toastEl && this.config?.ui?.toastDismissOnTap) {

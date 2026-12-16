@@ -64,6 +64,15 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 66 (2026-12-16): buttons inside a modal work again
+- Caro (2026-12-16): "retour à l'accueil ne marche pas sur dink duel". It was the "Retour à l'accueil" button of the player profile
+  (home page, tap a player). The modal shell #kr-modal-overlay is outside #app, and data-action clicks were only handled on #app, so
+  every button inside a modal did nothing (only a click on the backdrop closed it). Same for the support modal's open/copy buttons
+  and the sprint "show-paywall" button.
+- ui.js now has a second delegated handler on the overlay; it ignores clicks that only reach the overlay's own data-action (the
+  backdrop is handled by openModal), and closes the modal before showing the paywall.
+- Browser test in pages-browser.test.mjs: open a profile, click its text (stays open), press the button (closes), open another.
+
 ## Version 65 (2026-12-16): character cards say plainly what the super does and how to start it
 - Caro (2026-12-16) quoted Jay's card ("Pouvoir / Ralenti plus long pendant 10 s / Point faible / Le super met du temps à se charger /
   Polyvalent droitier : ralenti de 40 %...") and wrote "pas clair". The v64 change had not reached the select card or the profile.
