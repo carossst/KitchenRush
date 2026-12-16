@@ -255,18 +255,21 @@ const results = await page.evaluate(() => {
     d.save.owned = {}; d.save.coins = 0; d.save.player = "touch"; d.previewPlayer = null;
     return eq([tiles, hero, prev, bought, after], [6, true, ["sprint", true], [10, true, "sprint"], [true, "menu", true]]);
   });
-  t("character cards say in plain words what the super does, how the gauge fills and how to start it (v65)", () => {
+  t("character cards stay short: super name and effect in one line, strength in one line, no how-to (v67)", () => {
     const keep = [d.lang, d.t, d.save.player, d.matchSetup, d.previewPlayer], bad = [];
     d.save.player = "touch"; d.matchSetup = false;
     for (const lang of ["en", "fr"]) {
       d.lang = lang; d.t = d._dict();
       for (const P of T.cast) {
         d.previewPlayer = P.id; d._showSelect();
-        const hero = d.panelEl.querySelector(".kr-duel-hero-info").textContent, name = d._powerName(P.sup);
+        const q = (c) => (d.panelEl.querySelector(c) || {}).textContent || "";
+        const sup = q(".kr-duel-super"), fx = q(".kr-duel-super-effect"), skill = q(".kr-duel-skill"), weak = q(".kr-duel-weakness");
+        const hero = d.panelEl.querySelector(".kr-duel-hero-info").textContent;
         const prof = window.KR_DUEL.getPlayerProfile(P.id, window.KR_WORDING, lang);
-        const ok = hero.includes(name) && /10 s/.test(hero) && (lang === "fr" ? /double tap/.test(hero) && /Espace/.test(hero) && /énergie/.test(hero) : /double tap/.test(hero) && /Space/.test(hero) && /energy/.test(hero)) &&
-          !/Pouvoir|met du temps/.test(hero) && prof.superCard.length > 40 && /\d/.test(prof.superHow) && prof.skill.length > 20 && prof.weakness.length > 5;
-        if (!ok) bad.push(lang + ":" + P.id);
+        // Phone-width limits: every line fits about one line of a 390 px screen.
+        const ok = sup.includes(d._powerName(P.sup)) && sup.length <= 30 && /10 s/.test(fx) && fx.length <= 45 && skill.length <= 55 && weak.length <= 45 &&
+          !/double tap|Espace|Space|Pouvoir/.test(hero) && prof.superCard.length > 10 && prof.superCard.length <= 45;
+        if (!ok) bad.push(lang + ":" + P.id + ":" + [sup.length, fx.length, skill.length, weak.length].join("/"));
       }
     }
     [d.lang, d.t, d.save.player, d.matchSetup, d.previewPlayer] = keep;
@@ -506,7 +509,7 @@ const results = await page.evaluate(() => {
     const tallest = T.cast.every((p) => p.id === "touch" || ((look(p.id).build || {}).h || 1) < jay.build.h);
     window.KR_CONFIG.duelNames = "neutral"; d.lang = window.KR_LANG || "en";
     const card = window.KR_WORDING.duelFr.playerSkill.pass;
-    return eq([laura.hand, /gauch/.test(card), cyril.acc, !!cyril.capColor && cyril.capColor !== cyril.hair, jay.hairStyle, tallest], ["left", true, "cap", true, "short", true]);
+    return eq([laura.hand, /gauch/i.test(card), cyril.acc, !!cyril.capColor && cyril.capColor !== cyril.hair, jay.hairStyle, tallest], ["left", true, "cap", true, "short", true]);
   });
   t("inspired looks: the silhouettes follow the players' real heights, tallest to shortest, in both editions", () => {
     window.KR_CONFIG.duelNames = "fun";

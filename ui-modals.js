@@ -102,7 +102,6 @@
       h += '<dl class="kr-player-profile-facts">';
       h += '<div><dt>' + escapeHtml(labels.skillLabel || "Strength") + '</dt><dd>' + escapeHtml(profile.skill) + '</dd></div>';
       h += '<div><dt>' + escapeHtml((labels.playerProfilePower || "Super") + " " + (profile.superName || "")) + '</dt><dd>' + escapeHtml(profile.superCard || profile.power) + '</dd></div>';
-      if (profile.superHow) h += '<div><dt>' + escapeHtml(labels.superHowLabel || "How to use it") + '</dt><dd>' + escapeHtml(profile.superHow) + '</dd></div>';
       h += '<div><dt>' + escapeHtml(labels.weaknessLabel || "Weakness") + '</dt><dd>' + escapeHtml(profile.weakness) + '</dd></div>';
       h += '</dl>';
       h += '<button data-action="close-modal" class="kr-btn kr-btn--secondary">' + escapeHtml(labels.playerProfileClose || w.system?.close || "Close") + '</button>';
