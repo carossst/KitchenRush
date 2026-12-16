@@ -214,6 +214,7 @@
   var READY_LEAD = 0.3;
   var KEY_SIDE_AIM = 0.65;  // how far to the side a held arrow key aims (1 = onto the sideline)
   var SWIPE_SIDE_AIM = 0.65;  // how far to the side the widest swipe aims (1 = onto the sideline)
+  var SWING_RECOVER = 0.45; // seconds after a swing in the air (ball not near) before the next tap can swing; each tap meanwhile restarts it
   var HIT_STOP = 0.04;      // seconds the world holds still when the player makes contact (hit stop; a smash holds 0.06)
   var HIT_FLASH = 0.12;     // seconds (real time) of the white impact flash on the player's contact
   var KEY_UP_FORCE = 0.65;  // how hard a held up arrow attacks (1 = the strongest top spin)
@@ -1850,7 +1851,7 @@
     // Wind level: a new gust for every point (strength and side). RNG is only drawn on a wind level, so the Daily stays seeded the same.
     this._wind = this._twist() === "wind" ? (rand() < 0.5 ? -1 : 1) * WIND_ACC * (0.6 + rand() * 0.4) : 0;
     this.phaseAt = this.now;
-    this.actors.forEach(function (a) { a.x = a.homeX; a.y = a.homeY; a.vx = a.vy = 0; a.swingUntil = 0; a.planId = -1; a.sig = false; });
+    this.actors.forEach(function (a) { a.x = a.homeX; a.y = a.homeY; a.vx = a.vy = 0; a.swingUntil = 0; a.recoverUntil = 0; a.planId = -1; a.sig = false; });
     var srv = this.srvActor && this.srvActor.team === this.serverTeam && this.actors.indexOf(this.srvActor) >= 0 ? this.srvActor : this._rightCourt(this.serverTeam);
     this.server = this.srvActor = srv;
     var box = this._placeForServe(srv);
@@ -2038,6 +2039,15 @@
   Duel.prototype._swing = function (ax, ay, spin) {
     var h = this.human;
     if (this.phase !== "serve" && this.phase !== "rally") return;
+    // One swing per ball: a tap made while the ball is nowhere near (no green, orange or "almost" ring) is a swing in
+    // the air, and the player needs a moment to recover from it. Every tap made while recovering is lost and starts the
+    // recovery again, so tapping nonstop never swings when the ball arrives (nonstop tapping while moving won 12 and
+    // 14 of 24 simulated matches at levels 1 and 4, more than a player who waits for the ring). One tap per ball is unaffected.
+    if (this.phase === "rally" && this.now < (h.recoverUntil || 0)) {
+      h.recoverUntil = this.now + SWING_RECOVER; h.armedBall = null;
+      this._shotFeedback = "shotSpam"; this._shotFeedbackUntil = this.now + 1.2;
+      return;
+    }
     h.aimX = ax; h.aimY = ay; h.spin = clamp(Number(spin) || 0, -1, 1);
     h.shotStyle = this.drill && this.drill.style;
     // Early levels forgive timing, but only for a swing made on the green ring or just before it: a tap made
@@ -2056,6 +2066,7 @@
     this._shotFeedback = "";
     if (ready) { h.armedBall = b.id; h.swingUntil = 0; this._shotAttempt = null; return; }
     h.armedBall = null;
+    if (this.phase === "rally" && !green && !soon) h.recoverUntil = this.now + SWING_RECOVER;
     h.swingUntil = this.now + ((green || soon) && this._forgiving() ? 0.6 : 0.26);
     this._shotAttempt = this.phase === "rally" && this.ball && this.ball.live && !this.ball.dead ? this.ball.id : null;
   };

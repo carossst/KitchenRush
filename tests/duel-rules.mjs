@@ -683,18 +683,18 @@ const results = await page.evaluate(() => {
   t("on the keyboard a held side arrow aims part way to the side, not onto the sideline", () => {
     fresh(); d.paused = false; d.phase = "rally"; const h = hitter(0, -12);
     const press = (k, down) => d._key({ key: k, target: null, repeat: false, preventDefault() {} }, down);
-    d.keys = {}; press("ArrowLeft", true); press(" ", true); const left = h.aimX; press(" ", false); press("ArrowLeft", false);
-    d.keys = {}; press("ArrowRight", true); press(" ", true); const right = h.aimX; press(" ", false); press("ArrowRight", false);
-    d.keys = {}; press(" ", true); const middle = h.aimX; press(" ", false);
+    d.keys = {}; h.recoverUntil = 0; press("ArrowLeft", true); press(" ", true); const left = h.aimX; press(" ", false); press("ArrowLeft", false);
+    d.keys = {}; h.recoverUntil = 0; press("ArrowRight", true); press(" ", true); const right = h.aimX; press(" ", false); press("ArrowRight", false);
+    d.keys = {}; h.recoverUntil = 0; press(" ", true); const middle = h.aimX; press(" ", false);
     d.paused = true;
     return eq([left, right, middle], [-0.65, 0.65, 0]);
   });
   t("on the keyboard a held up arrow attacks with a firm top spin, not the strongest one", () => {
     fresh(); d.paused = false; d.phase = "rally"; const h = hitter(0, -12);
     const press = (k, down) => d._key({ key: k, target: null, repeat: false, preventDefault() {} }, down);
-    d.keys = {}; press("ArrowUp", true); press(" ", true); const up = h.aimY; press(" ", false); press("ArrowUp", false);
-    d.keys = {}; press("ArrowDown", true); press(" ", true); const downY = h.aimY; press(" ", false); press("ArrowDown", false);
-    d.keys = {}; press(" ", true); const middle = h.aimY; press(" ", false);
+    d.keys = {}; h.recoverUntil = 0; press("ArrowUp", true); press(" ", true); const up = h.aimY; press(" ", false); press("ArrowUp", false);
+    d.keys = {}; h.recoverUntil = 0; press("ArrowDown", true); press(" ", true); const downY = h.aimY; press(" ", false); press("ArrowDown", false);
+    d.keys = {}; h.recoverUntil = 0; press(" ", true); const middle = h.aimY; press(" ", false);
     d.paused = true;
     return eq([up, downY, middle], [0.65, -1, 0]);
   });
@@ -815,10 +815,24 @@ const results = await page.evaluate(() => {
     d.stage = 0; d.level = null; d.save.difficulty = "standard"; fresh(); forgiving(); d.save.assist = false;
     const h = hitter(0, -12);
     d.ball = ball({ x: 0, y: 6, z: 3, vy: -12, lastHitTeam: 1, bounces: 0, hits: 4 }); d._swing(0, 0);
-    const far = +(h.swingUntil - d.now).toFixed(2);
+    const far = +(h.swingUntil - d.now).toFixed(2); h.recoverUntil = 0;   // (a second tap right after a swing in the air is tested below)
     d.ball = ball({ x: 0, y: -9, z: 1.5, vy: -20, lastHitTeam: 1, bounces: 1, hits: 4 }); const green = d._hittable(); d._swing(0, 0);
     const win = +(h.swingUntil - d.now).toFixed(2), hit = d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0);
     return eq([far, green, h.greenSwing, win, hit], [0.26, true, true, 0.6, true]);
+  });
+  t("one swing per ball: taps nonstop never swing when the ball arrives; a single tap on the green ring still hits", () => {
+    d.stage = 0; d.level = null; d.save.difficulty = "standard"; fresh(); forgiving(); d.save.assist = false;
+    const h = hitter(0, -12); h.recoverUntil = 0;
+    d.ball = ball({ x: 0, y: 6, z: 3, vy: -12, lastHitTeam: 1, bounces: 0, hits: 4 }); d._swing(0, 0);   // a swing in the air
+    const recovering = h.recoverUntil > d.now;
+    d.now += 0.3; d._swing(0, 0);   // tapping again while recovering is lost and restarts the recovery
+    const lost = h.recoverUntil > d.now + 0.4, note = d._shotFeedback;
+    d.ball = ball({ x: 0, y: -9, z: 1.5, vy: -20, lastHitTeam: 1, bounces: 1, hits: 4 }); d.now += 0.2; h.swingUntil = 0; d._swing(0, 0);
+    const blocked = !(h.swingUntil > d.now);
+    h.recoverUntil = 0; d._swing(0, 0);   // the same tap with no swing in the air before it
+    const hit = h.swingUntil > d.now && d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0);
+    const words = [window.KR_WORDING.duel.shotSpam, window.KR_WORDING.duelFr.shotSpam].every((x) => typeof x === "string" && x.length > 10);
+    return eq([recovering, lost, note, blocked, hit, words], [true, true, "shotSpam", true, true, true]);
   });
   t("from level 4 an orange ring shows just before the green one; a tap on it fires when it turns green", () => {
     d.stage = 3; d.level = null; d.save.difficulty = "standard"; fresh(); forgiving(); d.save.assist = false; d.paused = false;

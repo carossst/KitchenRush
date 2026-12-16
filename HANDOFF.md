@@ -64,6 +64,17 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 61 (2026-12-16): one swing per ball, tapping nonstop no longer wins
+- Caro (2026-12-16): "si je tape en continu sans rien faire je gagne". Sim persona "tap every 0.1 s while moving to the ball"
+  won 12, 13, 14, 7 and 8 of 24 matches at levels 1, 2, 4, 7, 10 (Relaxed 18, 17, 16 at levels 1, 4, 7), more than a player
+  who waits for the ring (hurry 2, 9, 3, 7, 4). The old "random" persona never moved, so it lost and hid this.
+- `_swing`: a tap with the ball nowhere near (not green, not "almost", not orange) is a swing in the air: the player needs
+  SWING_RECOVER (0.45 s) to recover. A tap during recovery is lost and restarts it, and the coach line says "One tap per ball"
+  (`shotSpam`, EN+FR). Reset at each point.
+- After: nonstop tapping while moving 0/24 at every level, Standard, Relaxed and Challenge (1/24 Relaxed level 4); tapping every
+  0.5 s 0, 3, 4 of 24 (was 11, 9, 7). Club persona unchanged (78 vs 79 wins over levels 1-10), hurry within noise (22 vs 27 of 96 at level 7).
+- Tests: new "one swing per ball"; three older tests that tap twice with no ball now clear the recovery between taps.
+
 ## Version 60 (2026-12-16): Jay is the tallest with short hair; Laura's card says left-handed
 - Caro (2026-12-16): Jay (FR "touch", inspired look) is 1.92 m with short, fine hair, so his build is now { w: 0.98, h: 1.26 }
   (tallest of the cast; was 1.02 x 1.16) and his hair "short" (was "curly"). The portrait fits tall builds by itself.

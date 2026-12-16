@@ -215,6 +215,7 @@
       difficultyBonus: "Challenge: +50% Dink Tokens per win",
       shotEarly: "Too early — wait for the ball to come to your side.",
       shotReach: "Out of reach — move closer to the ball.",
+      shotSpam: "One tap per ball: wait for the ring, then tap once.",
       shotBounce: "Wait for the bounce: the serve and the return must bounce once.",
       shotNames: { drop: "DROP!", topspin: "TOP SPIN!" },
       shotUnlock: {
@@ -500,6 +501,7 @@
       difficultyBonus: "Défi : +50 % de jetons Dink par victoire",
       shotEarly: "Trop tôt. Attendez que la balle arrive de votre côté.",
       shotReach: "Hors de portée. Rapprochez-vous de la balle.",
+      shotSpam: "Une frappe par balle : attendez l'anneau, puis tapez une fois.",
       shotBounce: "Attendez le rebond : le service et le retour doivent rebondir une fois.",
       shotNames: { drop: "DROP !", topspin: "TOP SPIN !" },
       shotUnlock: {
