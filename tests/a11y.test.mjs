@@ -88,7 +88,7 @@ const hud = await page.locator(".kr-duel-controls").evaluate((el) => {
   coach.hidden = false;
   coach.textContent = "À droite, glissez vers la zone visée, puis relâchez pour frapper après le rebond.";
   power.hidden = false;
-  power.textContent = "Toucher 1/3";
+  power.textContent = "SUPER pr\u00eat : double tap";
   const text = coach.getBoundingClientRect(), button = power.getBoundingClientRect();
   const bar = document.querySelector(".kr-duel-hud").getBoundingClientRect();
   [coach.hidden, coach.textContent, power.hidden, power.textContent] = old;

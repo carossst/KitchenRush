@@ -557,14 +557,33 @@ const results = await page.evaluate(() => {
     const straight = sw(0), right = sw(25), left = sw(-25), slight = sw(6);
     return (straight === 0 && slight === 0 && right !== 0 && left === -right) ? true : [straight, slight, right, left].join(",");
   });
-  t("special move: three clean hits charge it, the next good hit fires it", () => {
+  t("energy: three clean hits give +1; a full gauge and a double tap start the super; the next hit is the special shot", () => {
     d.save.owned = { power: true }; d.save.player = "power"; fresh();
-    const hit = () => { const h = hitter(0, -12); d.ball = ball({ x: 1.4, y: -12, z: 1, lastHitTeam: 1, bounces: 1, hits: 3 }); d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); return d.ball.special; };
-    hit(); hit(); const two = d.special; hit(); const three = d.special; const fired = hit();
-    const out = [two, three, fired, d.special, d._m.specials, !!d._cine];
-    d.daily = { key: "2026-01-01", idx: 0, seed: 1 }; const none = d._specialKind(); d.daily = null;
+    const hit = () => { const h = hitter(0, -12); d.ball = ball({ x: 1.4, y: -12, z: 1, lastHitTeam: 1, bounces: 1, hits: 3 }); d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); return d.ball.special || ""; };
+    hit(); hit(); const two = d.charge; hit(); const three = d.charge;
+    d._lastTapAt = null; const lone = [d._superTap(), d._superTap()];   // gauge not full: taps stay plain taps
+    d.charge = d._chargeMax(); d._lastTapAt = null;
+    const first = d._superTap(), second = d._superTap(), armed = [d._superShot, d._pw("any"), d.charge, d._superReady()];
+    d._point(0, "winner"); d.phase = "rally"; const kept = [d._superShot, d.charge];   // a point in between: still armed, no energy
+    const fired = hit(), on = d._pw("power"), after = hit();
+    const out = [two, three, lone, first, second, armed, kept, fired, on, after, d._m.specials, !!d._cine];
+    d.daily = { key: "2026-01-01", idx: 0, seed: 1 }; const none = [d._specialKind(), d._superReady()]; d.daily = null;
     d.save.player = "touch";
-    return eq([out, none], [[2, 3, "meteor", 0, 1, true], ""]);
+    return eq([out, none], [[0, 1, [false, false], false, true, [true, false, 0, false], [true, 0], "meteor", true, "", 1, true], ["", false]]);
+  });
+  t("Space twice with a full gauge starts the super without a swing in the air or a lost tap", () => {
+    fresh(); d.charge = d._chargeMax(); d._lastTapAt = null; d.paused = false;
+    const h = hitter(0, -12); h.recoverUntil = 0; d.ball = ball({ x: 0, y: 12, z: 2, vy: -8, lastHitTeam: 1, bounces: 0, hits: 3 });
+    const sp = { key: " ", repeat: false, target: null, preventDefault() {} };
+    d._key(sp, true); d._key(sp, false); const air = h.recoverUntil > d.now;
+    d._key(sp, true); d._key(sp, false); d.paused = true;
+    return eq([air, d._superShot, d.charge, h.recoverUntil, d._shotFeedback], [true, true, 0, 0, ""]);
+  });
+  t("energy fills from points, capsules, an attacked gold ball and a combo finisher, never while the super runs", () => {
+    fresh(); d._point(0, "winner"); const pt = d.charge;
+    d.phase = "rally"; d.charge = 0; d.power = { key: "touch", until: d.now + 5 }; d._point(0, "winner"); const during = d.charge;
+    fresh(); d.charge = d._chargeMax() - 1; const fill = d._gainEnergy(1); const capped = [d._gainEnergy(1), d.charge === d._chargeMax()];
+    return eq([pt, during, fill, capped], [1, 0, true, [false, true]]);
   });
   t("every special shot clears the net and lands in the court", () => {
     for (const kind of ["feather", "bolt", "rainbow", "laser", "meteor", "curve"]) for (const ox of [-5, 5]) {
