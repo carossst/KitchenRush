@@ -301,7 +301,7 @@ const results = await page.evaluate(() => {
     d.save.owned = {}; d.save.coins = 0; d.save.player = "touch"; d.previewPlayer = null;
     return eq([tiles, hero, prev, bought, after], [6, true, ["sprint", true], [10, true, "sprint"], [true, "menu", true]]);
   });
-  t("character cards stay short: super name and effect in one line, strength in one line, no how-to (v67)", () => {
+  t("character cards stay short: super name and effect in one line, strength in one line, no how-to, no unit alone on a line (v67, v68)", () => {
     const keep = [d.lang, d.t, d.save.player, d.matchSetup, d.previewPlayer], bad = [];
     d.save.player = "touch"; d.matchSetup = false;
     for (const lang of ["en", "fr"]) {
@@ -313,7 +313,7 @@ const results = await page.evaluate(() => {
         const hero = d.panelEl.querySelector(".kr-duel-hero-info").textContent;
         const prof = window.KR_DUEL.getPlayerProfile(P.id, window.KR_WORDING, lang);
         // Phone-width limits: every line fits about one line of a 390 px screen.
-        const ok = sup.includes(d._powerName(P.sup)) && sup.length <= 30 && /10 s/.test(fx) && fx.length <= 45 && skill.length <= 55 && weak.length <= 45 &&
+        const ok = sup.includes(d._powerName(P.sup)) && sup.length <= 30 && /10\u00a0s/.test(fx) && !/\d (s|%)/.test(sup + fx + skill) && fx.length <= 45 && skill.length <= 55 && weak.length <= 45 &&
           !/double tap|Espace|Space|Pouvoir/.test(hero) && prof.superCard.length > 10 && prof.superCard.length <= 45;
         if (!ok) bad.push(lang + ":" + P.id + ":" + [sup.length, fx.length, skill.length, weak.length].join("/"));
       }

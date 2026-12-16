@@ -64,7 +64,7 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
-## Version 68 (2026-12-16): shot control you can see (target under the mouse, shot name, perfect hit)
+## Version 69 (2026-12-16): shot control you can see (target under the mouse, shot name, perfect hit)
 - Caro (2026-12-16): "on a aucune maîtrise des coups on tape un peu au hasard et ça part". She said "Oui, lance" to three fixes.
 - Mouse: the aim marker follows the cursor (`_pMove`, `_aimInput = "mouse"`, Space goes back to the arrows' aim) and a click sends
   the ball to the court point under the cursor (`_courtAt` inverts `_project` on the ground, `_mouseAimAt` turns that point into the
@@ -83,6 +83,10 @@ to be broken, and how to verify work.
   target shows (24 then 11): the click spot matters now, which is the point.
 - Noted, not changed: a mouse player who always clicks a deep top spin wins 24-25/32 at level 6, more than the club persona.
 - Tests: mouse aim (3 court points, Space, click, level 1), marker name and gold ring, perfect vs stretched scatter and the miss text.
+## Version 68 (2026-12-16): card units stay on their number
+- Read on a narrow screen, the v67 card broke "10 s" and left "s" alone on a line. wording.js now uses a non-breaking
+  space (\u00a0) between a number and "s" or "%". The super title and effect lines are left-aligned like the rest.
+- The card test fails if a plain space separates a number from "s" or "%".
 
 ## Version 67 (2026-12-16): short character cards
 - Caro (2026-12-16) found the v65 card text too long ("trop long les explications car trop compliqué non ?").
