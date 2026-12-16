@@ -173,7 +173,7 @@
       superTipTouch: "Energy full: double tap as the ball comes to start your super.",
       superTipKeys: "Energy full: press Space twice (or E) as the ball comes to start your super.",
       powerEquip: "Super: {name} \u2014 {desc}",
-      powerNone: "Points, clean hits and capsules fill your energy.",
+      powerNone: "Points, perfect hits and capsules fill your energy.",
       capsuleHint: "Run over the +1 capsules: each gives +1 energy.",
       capsuleGot: "+1 energy",
       venues: { park: "Wooded park", beach: "Sunset beach", rooftop: "City rooftop", garden: "Enchanted garden" },
@@ -228,9 +228,15 @@
       shotSpam: "One tap per ball: wait for the ring, then tap once.",
       shotBounce: "Wait for the bounce: the serve and the return must bounce once.",
       shotNames: { drop: "DROP!", topspin: "TOP SPIN!" },
+      aimNames: { plain: "DRIVE", drop: "DROP", topspin: "TOP SPIN" },
+      shotStretch: "You hit it at full stretch, so it went wide of the target. Get in its path and hit when the target turns gold.",
       shotUnlock: {
         drop: "New shot: the drop. Swipe down for a soft ball that lands in the kitchen. A longer swipe drops it closer to the net.",
         topspin: "New shot: the top spin. Swipe up for a fast ball that dips, then runs on after the bounce. A longer swipe hits harder."
+      },
+      shotUnlockKeys: {
+        drop: "New shot: the drop. Click close to the net (or hold the down arrow, then Space) for a soft ball that lands in the kitchen. The target shows DROP.",
+        topspin: "New shot: the top spin. Click near the far baseline (or hold the up arrow, then Space) for a fast ball that dips. The target shows TOP SPIN."
       },
       shotKitchen: "Step back behind the kitchen line to volley, or let it bounce.",
       pointWhy: {
@@ -352,7 +358,7 @@
       worldLabel: "World {w}",
       worldUp: "World {w} unlocked: tougher opponents",
       rallyLabel: "RALLY {n}",
-      cleanHit: "CLEAN!",
+      cleanHit: "PERFECT!",
       comboTipTouch: "Combo: change your shot each time (middle, side, drop). The 3rd different shot in a row goes faster, to the open side.",
       comboTipKeys: "Combo: change your shot each time (Space, arrow + Space, down + Space). The 3rd different shot in a row goes faster, to the open side.",
       highTipTouch: "Gold ball: it is high, attack it! Swipe to the side to put it away. A tap to the middle only sends it back.",
@@ -373,7 +379,7 @@
       spinHowKeys: "Hold Q or R while you hit to curve the ball.",
       spinTipTouch: "Tip: curve your swipe and the ball curves too.",
       spinTipKeys: "Tip: hold Q or R while you hit to curve the ball.",
-      specialHow: "Points, clean hits and capsules fill your energy. When it is full, double tap (or Space twice): your next hit is your special shot, then your super lasts 10 s.",
+      specialHow: "Points, perfect hits and capsules fill your energy. When it is full, double tap (or Space twice): your next hit is your special shot, then your super lasts 10 s.",
       specialLine: "Your super starts with {desc}",
       specialNames: { feather: "Slow-Mo", bolt: "Turbo", rainbow: "Long Arm", laser: "Bullseye", meteor: "Heavy Hit", curve: "Kitchen Volley" },
       specialDescs: { feather: "a soft drop that dies in the Kitchen.", bolt: "a flat drive deep into the open corner.", rainbow: "a high lob to the far baseline.", laser: "a dead-straight shot along the line.", meteor: "a smash that lands like a rock.", curve: "a ball that curves away and kicks off the bounce." },
@@ -469,7 +475,7 @@
       superTipTouch: "Jauge pleine : faites un double tap quand la balle arrive pour lancer votre super.",
       superTipKeys: "Jauge pleine : appuyez deux fois sur Espace (ou sur E) quand la balle arrive pour lancer votre super.",
       powerEquip: "Super : {name} \u2014 {desc}",
-      powerNone: "Les points, les frappes nettes et les capsules remplissent votre jauge d\u2019\u00e9nergie.",
+      powerNone: "Les points, les coups parfaits et les capsules remplissent votre jauge d\u2019\u00e9nergie.",
       capsuleHint: "Passez sur les capsules +1 : chacune donne +1 \u00e9nergie.",
       capsuleGot: "+1 \u00e9nergie",
       venues: { park: "Parc arboré", beach: "Plage au coucher du soleil", rooftop: "Toit-terrasse en ville", garden: "Jardin enchant\u00e9" },
@@ -524,9 +530,15 @@
       shotSpam: "Une frappe par balle : attendez l'anneau, puis tapez une fois.",
       shotBounce: "Attendez le rebond : le service et le retour doivent rebondir une fois.",
       shotNames: { drop: "DROP !", topspin: "TOP SPIN !" },
+      aimNames: { plain: "FRAPPE", drop: "DROP", topspin: "TOP SPIN" },
+      shotStretch: "Frappée trop loin de vous, la balle est partie à côté de la cible. Placez-vous sur sa route et frappez quand la cible devient dorée.",
       shotUnlock: {
         drop: "Nouveau coup : le drop. Glissez vers le bas pour une balle douce qui tombe dans la cuisine. Plus le geste est long, plus elle tombe près du filet.",
         topspin: "Nouveau coup : le top spin. Glissez vers le haut pour une balle rapide qui plonge puis file après le rebond. Plus le geste est long, plus elle part fort."
+      },
+      shotUnlockKeys: {
+        drop: "Nouveau coup : le drop. Cliquez près du filet (ou tenez la flèche du bas, puis Espace) pour une balle douce qui tombe dans la cuisine. La cible affiche DROP.",
+        topspin: "Nouveau coup : le top spin. Cliquez près de la ligne du fond (ou tenez la flèche du haut, puis Espace) pour une balle rapide qui plonge. La cible affiche TOP SPIN."
       },
       shotKitchen: "Reculez derrière la ligne de la cuisine pour volleyer, ou laissez rebondir.",
       pointWhy: {
@@ -649,7 +661,7 @@
       worldLabel: "Monde {w}",
       worldUp: "Monde {w} d\u00e9bloqu\u00e9 : adversaires plus forts",
       rallyLabel: "\u00c9CHANGE {n}",
-      cleanHit: "NICKEL !",
+      cleanHit: "PARFAIT !",
       comboTipTouch: "Combo : changez de coup à chaque frappe (milieu, côté, drop). Le 3e coup différent d’affilée part plus vite, du côté libre.",
       comboTipKeys: "Combo : changez de coup à chaque frappe (Espace, flèche + Espace, bas + Espace). Le 3e coup différent d’affilée part plus vite, du côté libre.",
       highTipTouch: "Balle dorée : elle est haute, attaquez-la ! Glissez sur le côté pour la placer. Un tap au milieu ne fait que la renvoyer.",
@@ -670,7 +682,7 @@
       spinHowKeys: "Maintenez Q ou R en frappant pour courber la balle.",
       spinTipTouch: "Astuce : courbez votre geste et la balle se courbe aussi.",
       spinTipKeys: "Astuce : maintenez Q ou R en frappant pour courber la balle.",
-      specialHow: "Les points, les frappes nettes et les capsules remplissent votre jauge d\u2019\u00e9nergie. Jauge pleine : double tap (ou Espace deux fois). Votre frappe suivante est votre coup sp\u00e9cial, puis votre super dure 10 s.",
+      specialHow: "Les points, les coups parfaits et les capsules remplissent votre jauge d\u2019\u00e9nergie. Jauge pleine : double tap (ou Espace deux fois). Votre frappe suivante est votre coup sp\u00e9cial, puis votre super dure 10 s.",
       specialLine: "Votre super commence par {desc}",
       specialNames: { feather: "Ralenti", bolt: "Turbo", rainbow: "Bras long", laser: "Viseur", meteor: "Frappe lourde", curve: "Vol\u00e9e en cuisine" },
       specialDescs: { feather: "une amortie toute douce qui meurt dans la cuisine.", bolt: "une frappe \u00e0 plat au fond du coin libre.", rainbow: "un lob tr\u00e8s haut jusqu'\u00e0 la ligne de fond.", laser: "une frappe toute droite le long de la ligne.", meteor: "un smash qui tombe comme une pierre.", curve: "une balle qui s'enroule et fuit au rebond." },
