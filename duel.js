@@ -95,8 +95,11 @@
   var WIND_ACC = 3.5;       // ft/s² sideways on a "wind" level (the ball drifts, nobody corrects it)
   var SPIN_ACC = 16;        // ft/s² of curve at full spin; the shot is aimed so it still lands where it was aimed
   var SPIN_KICK = 4.5;      // ft/s sideways kick at the bounce at full spin
-  // Signature special shot: charged by clean hits, it fires by itself on your next good hit.
-  var SPECIAL_NEED = 3;
+  // One energy gauge (v64): points, clean hits, an attacked gold ball, a combo finisher and capsules fill it; taps never do.
+  // When it is full, a double tap (two taps within DOUBLE_TAP seconds, or Space twice, or E) starts the super: the next
+  // hit is the character's signature shot, and the super power lasts POWER_SECONDS.
+  var CLEAN_PER_ENERGY = 3;   // clean hits for +1 energy
+  var DOUBLE_TAP = 0.35;      // real seconds between the two taps of a double tap
   var SPECIAL_KIND = { touch: "feather", sprint: "bolt", reach: "rainbow", precision: "laser", power: "meteor", pass: "curve" };   // keyed by super
   // The cast: 6 characters, identical in both editions (same stats, same super power, same unlock order and price).
   // Only the display name (and, where it matters, the drawn look) depends on the language. Soft currency only.
@@ -410,7 +413,7 @@
     // During a match the first tap on the exit button pauses and asks; a second tap (or "Quit match") leaves.
     root.querySelector(".kr-duel-exit").addEventListener("click", function () { if (self._inMatch() && !self.paused) self._pause(); else self.destroy(); });
     this.soundEl.addEventListener("click", function () { self._toggleSound(); });
-    this.powerEl.addEventListener("click", function () { self._activatePower(); });
+    this.powerEl.addEventListener("click", function () { self._armSuper(); });
     this.shotStyleEl.addEventListener("click", function () {
       if (!self.drill || !self.drill.style) return;
       self.drill.style = self.drill.style === "touch" ? "drive" : "touch";
@@ -580,7 +583,7 @@
         '<p class="kr-duel-how">' + esc(touch ? (t.howTouch || "Drag to move. When time slows, swipe toward where you want the ball.") : (t.howKeys || "Arrows / WASD: move. When time slows, hold a direction and press Space, or click where you want the ball.")) + '</p>' +
         '<p class="kr-duel-how">' + esc(t.capsuleHint || "Grab the falling capsules for a short power.") + '</p>' +
         '<p class="kr-duel-how">' + esc(touch ? (t.spinHowTouch || "Curve your swipe to curve the ball.") : (t.spinHowKeys || "Hold Q or R while you hit to curve the ball.")) + '</p>' +
-        '<p class="kr-duel-how">' + esc(t.specialHow || "Three clean hits charge your special move. It fires by itself on your next good hit.") + '</p>' +
+        '<p class="kr-duel-how">' + esc(t.specialHow || "Fill your energy, then double tap: your next hit is your special shot.") + '</p>' +
         '<p class="kr-duel-how">' + esc(this._fmtText()) + '</p>' +
         '<button class="kr-btn kr-btn--ghost" data-duel="tutorial">' + esc(t.tutorialBtn || "Replay the tutorial") + '</button>') +
       (tabs.length > 1 ? panel("levels", this._levelsHtml()) +
@@ -935,6 +938,8 @@
       else if (this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "coachMove";
       else if (this.phase === "rally" && b && b.lastHitTeam === 0) key = "coachNice";
     }
+    if (!key && this._superShot && (this.save.superUsed || 0) < 4 && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "superArmed";
+    if (!key && this._superReady() && (this.save.superUsed || 0) < 3 && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "superTip";
     if (!key && this._highTipOn() && this.phase === "rally" && this._highIncoming()) key = "highTip";
     if (!key && this._moveTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "moveTip";
     if (!key && this._aimTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "aimTip";
@@ -1514,22 +1519,73 @@
     return '<p class="kr-muted kr-duel-powerline">' + esc((t.powerEquip || "Power: {name} \u2014 {desc}").replace("{name}", this._powerName(key)).replace("{desc}", (t.powerDescs || [])[i] || "")) + '</p>';
   };
 
+  // Starts the super power at once (drills, and the super's first hit). It needs a full gauge and spends it.
   Duel.prototype._activatePower = function () {
     var key = this._equippedKey();
     if (!key || this.daily || this.phase === "menu" || (this.charge || 0) < this._chargeMax() || this._pw("any")) return;
+    this.charge = 0; this._cleanHits = 0;
+    this._startPower(key, false);
+  };
+  Duel.prototype._startPower = function (key, quiet) {
     if (this._m) this._m.powers++;
     this._mission("super", 1);
     this.power = { key: key, until: this.now + POWER_SECONDS };
-    this.charge = 0;
     this.flashUntil = this.now + 0.3; this._flashKey = key;
+    if (quiet) return;   // the special shot's cut-in already says it
     if (this.fx) this.fx.punch(0.03, this.now * 1000);
     this._sound("milestone");
     this._banner(this._powerName(key) + "!", 900, "good");
     var p = this._project(this.human.x, this.human.y, 2);
     if (this.fx) { this.fx.burst(p.x, p.y, ["#ffd60a", "#ffffff", "#3fd0ff"], 16, { speed: 300, up: 90 }); this.fx.ring(p.x, p.y, "#ffd60a", 60); }
   };
+  // Double tap (or E, or the SUPER button) with a full gauge: the gauge is spent and the super is armed. The next decent
+  // hit is the signature shot, and the 10 s power starts with it, so a super never runs out during a ball that goes out
+  // or the pause between points (armed at once, the power ran out before the shot 4 times out of 5 in the simulator).
+  // Without a signature shot (drills), the power starts at once.
+  Duel.prototype._armSuper = function () {
+    if (!this._specialKind()) { this._activatePower(); return; }
+    var key = this._equippedKey();
+    if (!this._superReady()) return;
+    this.charge = 0; this._cleanHits = 0; this._superShot = true;
+    this._sound("milestone");
+    this._banner(this._powerName(key) + " !", 900, "good");
+    if (this.fx && this.human) { var p = this._project(this.human.x, this.human.y, 2); this.fx.ring(p.x, p.y, "#ffd60a", 60); }
+  };
 
-  // Small HUD button: charge, ready (tap/E to fire) or active countdown. Re-rendered only when the text changes.
+  Duel.prototype._superReady = function () {
+    return !!this._equippedKey() && !this.daily && (this.phase === "serve" || this.phase === "rally") &&
+      (this.charge || 0) >= this._chargeMax() && !this._pw("any") && !this._superShot;
+  };
+  // A double tap with a full gauge starts the super. The second tap is used up by the super: it never swings, so it is
+  // never counted as a tap in the air, and the recovery the first tap may have started is forgiven. With the gauge not
+  // full, taps work as always. Tapping cannot fill the gauge, so tapping at random gains nothing here.
+  Duel.prototype._superTap = function () {
+    var t = (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000, last = this._lastTapAt == null ? -9 : this._lastTapAt;
+    this._lastTapAt = t;
+    if (t - last > DOUBLE_TAP || !this._superReady()) return false;
+    this._lastTapAt = null;
+    if (this.human) this.human.recoverUntil = 0;
+    this._shotFeedback = "";
+    this.save.superUsed = (this.save.superUsed || 0) + 1; writeSave(this.save);
+    this._armSuper();
+    return true;
+  };
+  // Adds energy. Returns true when this gain filled the gauge. Nothing fills it while the super runs (capsules excepted)
+  // or in the Daily Duel.
+  Duel.prototype._gainEnergy = function (n, always) {
+    if (this.daily || (!always && (this._pw("any") || this._superShot))) return false;
+    var max = this._chargeMax(), was = this.charge || 0;
+    this.charge = Math.min(max, was + n);
+    if (this.charge > was) this._specialPipAt = this.now;
+    return was < max && this.charge >= max;
+  };
+  Duel.prototype._superFullCue = function () {
+    if (!this._equippedKey()) return;
+    this._sound("milestone");
+    this._banner(this.t.superFull || "Energy full: SUPER ready!", 1500, "good");
+  };
+
+  // Small HUD button: energy, ready (double tap, or tap the button, or E) or active countdown. Re-rendered only when the text changes.
   Duel.prototype._powerHud = function () {
     var el = this.powerEl; if (!el) return;
     var act = this._pw("any");
@@ -1538,8 +1594,9 @@
     var key = this._equippedKey();
     if (!key || this.daily || this.phase === "menu") { if (this._phs !== "hide") { el.hidden = true; this._phs = "hide"; } return; }
     var t = this.t, name = this._powerName(key), state, txt;
-    if (this._pw("any")) { state = "on"; txt = (t.powerActive || "{name} {s}s").replace("{name}", name).replace("{s}", Math.max(1, Math.ceil(this.power.until - this.now))); }
-    else if ((this.charge || 0) >= this._chargeMax()) { state = "ready"; txt = (t.powerReady || "{name} READY").replace("{name}", name); }
+    if (this._superShot) { state = "on"; txt = (t.powerArmed || "SUPER {name}: hit!").replace("{name}", name); }
+    else if (this._pw("any")) { state = "on"; txt = (t.powerActive || "{name} {s}s").replace("{name}", name).replace("{s}", Math.max(1, Math.ceil(this.power.until - this.now))); }
+    else if ((this.charge || 0) >= this._chargeMax()) { state = "ready"; txt = (t[this._isTouch ? "powerReadyTouch" : "powerReadyKeys"] || t.powerReady || "{name} READY").replace("{name}", name); }
     else { state = "charge"; txt = (t.powerCharge || "{name} {n}/{m}").replace("{name}", name).replace("{n}", this.charge || 0).replace("{m}", this._chargeMax()); }
     var sig = state + "|" + txt;
     if (sig === this._phs) return;
@@ -1822,7 +1879,7 @@
     }
     this.charge = this._player().startCharge || 0;
     this.power = null;
-    this.special = 0; this._cine = null; this._cineSlowUntil = 0;
+    this._cleanHits = 0; this._superShot = false; this._lastTapAt = null; this._cine = null; this._cineSlowUntil = 0;
     this.combo = { n: 0, last: "" };
     RNG = this.daily ? seeded(this.daily.seed) : Math.random;
     this._firstMatch = false; this._firstMatch = this._firstGame();
@@ -1867,7 +1924,7 @@
         this.power = null;
         this.charge = this._chargeMax();
       }
-      var message = this.drill.trialPower ? (this.t.shopTrialHelp || "Activate the charged super and try a return.") : (this.t.drillGoals || {})[this.drill.id] || "";
+      var message = this.drill.trialPower ? (this.t.shopTrialHelp || "Your energy is full: double tap, then try a return.") : (this.t.drillGoals || {})[this.drill.id] || "";
       this._banner(message, 0);
       return;
     }
@@ -1943,7 +2000,7 @@
     if (this.phase === "menu") return;
     if (down) this._waitTouch = 0;
     if (k === " " && e.target === this.shotStyleEl) return;
-    if (k === "e" && down && !e.repeat) { this._activatePower(); return; }
+    if (k === "e" && down && !e.repeat) { this._armSuper(); return; }
     if (map[k]) { this.keys[map[k]] = down; e.preventDefault(); }
     // Q and R held while you hit curve the ball to the left or to the right.
     if (k === "q" || k === "r") { this.keys[k === "q" ? "cl" : "cr"] = down; return; }
@@ -1951,6 +2008,7 @@
     // (arrow then Space won 10 and 11 of 24 simulated matches at levels 4 and 6, 16 and 15 at 0.65). Click aiming is unchanged.
     // A held up arrow attacks at KEY_UP_FORCE: the strongest top spin went out or into the net so often that
     // arrow up then Space won 10 and 8 of 24 simulated matches at levels 4 and 6 (22 and 15 at 0.65). The down arrow is unchanged.
+    if (k === " " && down && !e.repeat && this._superTap()) { e.preventDefault(); return; }
     if (k === " " && down && !e.repeat) { e.preventDefault(); var ka = this._keyAim(); this._swing(ka.x, ka.y, (this.keys.cr ? 0.8 : 0) - (this.keys.cl ? 0.8 : 0)); }
     if (k === " ") e.preventDefault();
   };
@@ -1963,6 +2021,7 @@
     this._waitTouch = 0;
     var p = this._pos(e);
     if (e.pointerType === "mouse") {
+      if (this._superTap()) return;   // a double click starts the super
       // Click where you want the ball: map the cursor onto the far half.
       this._swing(clamp((p.x - this.W / 2) / (this.W * 0.3), -1, 1), clamp((this.netScreenY - p.y) / Math.max(40, this.netScreenY - this.farScreenY) * 2 - 1, -1, 1));
       return;
@@ -1990,7 +2049,7 @@
         var p = this._pos(e);
         this.swipe.x = p.x; this.swipe.y = p.y;
         var a = this._swipeAim();
-        this._swing(a.x, a.y, this._swipeSpin());
+        if (!this._superTap()) this._swing(a.x, a.y, this._swipeSpin());
       }
       this.swipe = null;
     }
@@ -2263,9 +2322,9 @@
     if (volley && b.hits < 3) { this._point(1 - a.team, "twoBounce", a); return true; }
     if (volley && Math.abs(a.y) < KIT && !(a.human && this._pw("pass"))) { this._point(1 - a.team, "kitchen", a); return true; }
     var badness = clamp((d - 1.4) / (reach - 1.4), 0, 1);
-    // A charged special fires by itself on the next decent hit, so it never asks for an extra button.
+    // Once the super is started (double tap), the next decent hit is the signature shot.
     var kind = a.human ? this._specialKind() : "", fired = "";
-    if (kind && this.special >= SPECIAL_NEED && badness < 0.6) { shot = this._specialShot(kind); this.special = 0; fired = kind; }
+    if (kind && this._superShot && badness < 0.6) { shot = this._specialShot(kind); this._superShot = false; fired = kind; }
     var combo = a.human && !fired ? this._comboStep(shot, a.aimX, badness) : 0;
     // The finisher: a plain ball or a top spin goes faster; a drop keeps its soft pace (a faster drop would sail long).
     if (combo >= COMBO_NEED) shot = Object.assign({}, shot, { combo: true, speed: shot.kind === "drop" ? shot.speed : shot.speed * COMBO_SPEED });
@@ -2297,8 +2356,15 @@
     var hadPop = !!(b.hadPop || b.popup || pop);   // read before the launch: it may reuse the same ball object
     this._launch(a, shot, sg, badness);
     if (this.ball) { this.ball.popup = pop; this.ball.popKill = kill; this.ball.hadPop = hadPop; }   // one high ball per rally
-    if (fired) this._fireSpecial(fired);
-    else if (kind && b.hits > 2 && badness < 0.2) this._chargeSpecial();
+    if (fired) { this._fireSpecial(fired); this._startPower(this._equippedKey(), true); }
+    else if (a.human && !this.drill && !this._superShot) {
+      // Energy from good play: every CLEAN_PER_ENERGY clean hits, an attacked gold ball, a combo finisher.
+      var gain = 0;
+      if (b.hits > 2 && badness < 0.2 && !this._pw("any") && ++this._cleanHits >= CLEAN_PER_ENERGY) { this._cleanHits = 0; gain++; }
+      if (kill) gain++;
+      if (combo >= COMBO_NEED) gain++;
+      if (gain && this._gainEnergy(gain)) this._superFullCue();
+    }
     // A clean hit (well placed under the ball) gets its own small reward, so good footwork feels good.
     if (a.human && !this.drill && b.hits > 2 && badness < 0.2 && this.fx && !this.fx.reduced) {
       var cp = this._project(b.x, b.y, b.z);
@@ -2342,9 +2408,9 @@
   };
 
   // ───────────────────────── Special move ─────────────────────────
-  // Three clean hits in a match charge the character's signature shot. It fires by itself on the next good hit,
-  // with a short cinematic (skipped under reduced motion). Daily challenge and drills stay pure: no special there.
-  Duel.prototype._specialKind = function () { return (this.daily || this.drill) ? "" : (SPECIAL_KIND[this._player().sup] || ""); };
+  // The super's first hit is the signature shot of the power in use, with a short cinematic (skipped under reduced
+  // motion). Daily challenge and drills stay pure: no special there.
+  Duel.prototype._specialKind = function () { return (this.daily || this.drill) ? "" : (SPECIAL_KIND[this._equippedKey()] || ""); };
   Duel.prototype._specialName = function (kind) { kind = kind || this._specialKind(); return (this.t.specialNames || {})[kind] || kind; };
   Duel.prototype._specialShot = function (kind) {
     var foes = this._teamActors(1), mx = 0;
@@ -2361,14 +2427,8 @@
     S.noSmash = true; S.special = kind;
     return S;
   };
-  Duel.prototype._chargeSpecial = function () {
-    if (this.special >= SPECIAL_NEED) return;
-    this.special += 1;
-    this._specialPipAt = this.now;
-    if (this.special >= SPECIAL_NEED) this._banner((this.t.specialReady || "{name} ready! Your next good hit fires it.").replace("{name}", this._specialName()), 1700, "good");
-  };
   Duel.prototype._fireSpecial = function (kind) {
-    var P = this._player(), rgb = POWER_RGB[P.sup] || "255,214,10", b = this.ball;
+    var rgb = POWER_RGB[this._equippedKey()] || "255,214,10", b = this.ball;
     this._cine = { kind: kind, t: this.realNow || 0, rgb: rgb };
     if (this._m) this._m.specials = (this._m.specials || 0) + 1;
     this._buzz("special");
@@ -2513,7 +2573,7 @@
       this.serverTeam = team;
     }
     if (this._m && this._m.pts.length < 40) this._m.pts.push(team + ":" + reason);
-    if (team === 0 && !this.daily && !this._pw("any")) this.charge = Math.min(this._chargeMax(), (this.charge || 0) + 1);
+    if (team === 0) this._gainEnergy(1);
     if (team === 0 && scored) this._mission("points", 1);
     this._updateScore();
     var t = this.t, mine = team === 0;
@@ -3126,7 +3186,7 @@
       }
     }
     // The special shot lights its hitter up for as long as the ball is on its way.
-    var aura = a.human && ((this._cine && (this.realNow || 0) - this._cine.t < 0.9) || (b && b.special && b.lastHitTeam === a.team && b.live && !b.dead)) ? POWER_RGB[this._player().sup] || "" : "";
+    var aura = a.human && ((this._cine && (this.realNow || 0) - this._cine.t < 0.9) || (b && b.special && b.lastHitTeam === a.team && b.live && !b.dead)) ? POWER_RGB[this._equippedKey()] || "" : "";
     if (window.KR_CHARACTERS) {
       window.KR_CHARACTERS.draw(g, { x: p.x, y: p.y - 22 * sc, scale: sc, now: this.now * 1000, swingT: 1 - (a.swingAnim - this.now) / 0.3,
         state: state, side: a.side, facing: a.team === 0 ? "back" : "front", role: a.team === 0 ? "player" : "opponent", palette: a.pal,
@@ -3141,22 +3201,32 @@
     }
   };
 
-  // Three small dots over your player: how close the special move is. They glow when it is ready.
+  // The energy gauge over your player: one segment per energy. When it is full it glows gold, and a gold circle at your
+  // feet says the super is ready (double tap). Hidden in the Daily Duel and when no super is equipped.
   Duel.prototype._drawSpecialPips = function (g, x, y) {
-    if (!this._specialKind() || this.phase === "menu") return;
-    var rgb = POWER_RGB[this._player().sup] || "255,214,10", n = this.special || 0, ready = n >= SPECIAL_NEED, calm = !this.fx || this.fx.reduced;
+    if (!this._equippedKey() || this.daily || this.phase === "menu" || this._pw("any")) return;
+    var max = this._chargeMax(), n = this._superShot ? max : Math.min(max, this.charge || 0), ready = n >= max, calm = !this.fx || this.fx.reduced;
     var pop = this._specialPipAt != null ? clamp((this.now - this._specialPipAt) / 0.25, 0, 1) : 1;
+    var sw = 11, sh = 5, gap = 2, w = max * sw + (max - 1) * gap, x0 = x - w / 2;
     g.save();
-    for (var i = 0; i < SPECIAL_NEED; i++) {
-      var cx = x + (i - 1) * 10, on = i < n, r = 3.4;
-      if (on && i === n - 1 && !calm) r *= 1 + (1 - pop) * 0.9;
-      if (ready && !calm) {
-        var gl = 0.45 + Math.sin(this.now * 7) * 0.25;
-        g.fillStyle = "rgba(" + rgb + "," + gl.toFixed(2) + ")"; g.beginPath(); g.arc(cx, y, r * 2.2, 0, 7); g.fill();
-      }
-      g.beginPath(); g.arc(cx, y, r, 0, 7);
-      g.fillStyle = on ? "rgb(" + rgb + ")" : "rgba(11,16,38,0.55)"; g.fill();
-      g.lineWidth = 1.3; g.strokeStyle = on ? "#ffffff" : "rgba(255,255,255,0.7)"; g.stroke();
+    if (ready && !calm) {
+      var gl = 0.35 + Math.sin(this.now * 7) * 0.2;
+      g.fillStyle = "rgba(255,214,10," + gl.toFixed(2) + ")"; g.fillRect(x0 - 4, y - sh / 2 - 4, w + 8, sh + 8);
+    }
+    for (var i = 0; i < max; i++) {
+      var sx = x0 + i * (sw + gap), on = i < n, grow = on && i === n - 1 && !calm ? (1 - pop) * 2 : 0;
+      g.fillStyle = on ? "#ffd60a" : "rgba(11,16,38,0.55)";
+      g.fillRect(sx - grow, y - sh / 2 - grow, sw + grow * 2, sh + grow * 2);
+      g.lineWidth = 1.2; g.strokeStyle = on ? "#ffffff" : "rgba(255,255,255,0.7)";
+      g.strokeRect(sx - grow, y - sh / 2 - grow, sw + grow * 2, sh + grow * 2);
+    }
+    if (ready && this.human) {
+      var f = this._project(this.human.x, this.human.y, 0), pulse = calm ? 0 : Math.sin(this.now * 6) * 0.08;
+      g.strokeStyle = "#ffd60a"; g.lineWidth = 3;
+      g.beginPath(); g.ellipse(f.x, f.y, 1.6 * f.s * (1 + pulse), 0.62 * f.s * (1 + pulse), 0, 0, 7); g.stroke();
+      g.font = "900 12px system-ui, -apple-system, 'Segoe UI', sans-serif"; g.textAlign = "center"; g.textBaseline = "bottom";
+      g.lineWidth = 3; g.strokeStyle = "rgba(11,16,38,0.8)"; g.strokeText("SUPER", x, y - sh / 2 - 5);
+      g.fillStyle = "#ffd60a"; g.fillText("SUPER", x, y - sh / 2 - 5);
     }
     g.restore();
   };
@@ -3211,7 +3281,7 @@
     // A special shot gets its own trail and glow; a curved ball gets a lavender trail so the curve reads.
     var sk = b.special && b.live && !b.dead ? b.special : "", calm = !this.fx || this.fx.reduced;
     if (this._highIncoming()) { boosted = true; prgb = "255,190,0"; }   // a high ball to attack glows gold
-    if (sk) { boosted = true; prgb = (b.lastHitTeam === 0 && POWER_RGB[this._player().sup]) || "255,214,10"; }
+    if (sk) { boosted = true; prgb = (b.lastHitTeam === 0 && POWER_RGB[this._equippedKey()]) || "255,214,10"; }
     var tcol = sk === "rainbow" && !calm ? "hsl(" + Math.round((this.now * 520) % 360) + ",100%,66%)" : boosted ? "rgb(" + prgb + ")" : (b.spin && !b.bounces) ? "#cbb8ff" : "#f4ff8a";
     if (this.fx && b.live && !b.dead) { this.fx.trailPush(b.id, p.x, p.y, sk ? r * 1.35 : r, tcol); this.fx.drawTrail(g, 0); }
     if (sk === "laser" && !b.bounces && b.from) {
@@ -3415,16 +3485,16 @@
     if (this.now - c.born > 0.9 && Math.hypot(h.x - c.x, h.y - c.y) < 2.1 * (this._player().lucky ? 1.25 : 1)) this._collectCapsule();
   };
 
-  // A caught capsule gives +1 super charge (never a random power).
+  // A caught capsule gives +1 energy (never a random power).
   Duel.prototype._collectCapsule = function () {
     var c = this.capsule; if (!c) return;
     if (this._m) this._m.caps++;
     this._mission("caps", 1);
-    this.charge = Math.min(this._chargeMax(), (this.charge || 0) + 1);
+    var full = this._gainEnergy(1, true);
     this.capsule = null; this.capSpawnIn = 6 + rand() * 5;
     this.flashUntil = this.now + 0.2; this._flashKey = c.kind;
-    this._sound("milestone");
-    this._banner((this.t.capsuleGot || "+1 charge") + " " + this.charge + "/" + this._chargeMax(), 800, "good");
+    if (full) this._superFullCue();
+    else { this._sound("milestone"); this._banner((this.t.capsuleGot || "+1 energy") + " " + this.charge + "/" + this._chargeMax(), 800, "good"); }
     var p = this._project(c.x, c.y, 1);
     if (this.fx) { this.fx.burst(p.x, p.y, ["rgb(" + POWER_RGB[c.kind] + ")", "#ffffff"], 14, { speed: 280, up: 70 }); this.fx.ring(p.x, p.y, "rgb(" + POWER_RGB[c.kind] + ")", 56); }
   };

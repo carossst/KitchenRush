@@ -16,7 +16,9 @@ Aux trois premiers niveaux, et en Détente à tout niveau, le moment de frappe e
 
 Chaque point affiche sa raison et qui l’a perdu (vous, votre partenaire ou l’adversaire). La première fois qu’un type de point arrive, une ligne explique la règle et la pause est plus longue pour la lire. Le premier Duel guide le retour avec un service centré et un repère de rebond.
 
-En double, le partenaire est fiable aux premiers niveaux (peu d’erreurs, cibles au centre du terrain, réaction rapide), puis joue comme avant à partir du niveau 6. Les capsules portent « +1 » : passer dessus donne une charge de super. La première capsule est expliquée par un bandeau.
+En double, le partenaire est fiable aux premiers niveaux (peu d’erreurs, cibles au centre du terrain, réaction rapide), puis joue comme avant à partir du niveau 6. Les capsules portent « +1 » : passer dessus donne +1 énergie. La première capsule est expliquée par un bandeau.
+
+Le super a une seule jauge d’énergie, comme dans les jeux de combat. Elle se remplit par le jeu bien fait : un point gagné, trois frappes nettes, une balle dorée attaquée, un combo réussi ou une capsule donnent chacun +1. Taper ne la remplit jamais. Jauge pleine, un cercle doré entoure le joueur et un double tap (Espace deux fois, ou E) lance le super : la frappe suivante est le coup spécial du personnage, puis le super dure 10 s. Chaque super a un seul nom : Bras long, Ralenti, Frappe lourde, Viseur, Turbo, Volée en cuisine.
 
 ## Difficulté du Duel classique
 

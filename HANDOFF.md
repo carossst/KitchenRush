@@ -64,6 +64,26 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 64 (2026-12-16): one energy gauge, the super starts with a double tap
+- Caro (2026-12-16): "aucun super pouvoir n'est clair ... il faudrait une jauge d'energie comme dnas les sports de baston et un bouton
+  combo à réaliser comme taper deux fois"; she picked the double tap (benchmark doc "Dink Duel : une jauge d'énergie pour le super").
+- Before: two charges (super power charged by points and capsules, fired by tap/E; special shot charged by 3 clean hits, fired by
+  itself) and two names per character. Now one gauge (`charge`, `_chargeMax()` segments, gold, drawn over the player): +1 per point won,
+  per CLEAN_PER_ENERGY (3) clean hits, per attacked gold ball, per combo finisher and per capsule (`_gainEnergy`). Taps never fill it,
+  and nothing fills it while the super is armed or running (capsules excepted, as before).
+- Full gauge: gold glow, gold circle at the player's feet, "SUPER", `superFull` banner, coach line `superTip` (first 3 uses).
+  Double tap (two taps within DOUBLE_TAP 0.35 s real time; Space twice; double click), E or the SUPER button arms it (`_superTap`,
+  `_armSuper`): the second tap never swings and the first tap's recovery is forgiven, so it is not counted as tapping nonstop.
+  The next decent hit is the signature shot of the power in use (`SPECIAL_KIND[_equippedKey()]`, so a shop power changes it too),
+  and the 10 s power starts with that shot (`_startPower`). Armed at once, the power ran out before the shot in 4 supers out of 5
+  in the simulator (balls going out, pause between points). Drills (no signature shot) start the power at once, as before.
+- One plain name per super, same for the power and its shot: FR Bras long, Ralenti, Frappe lourde, Viseur, Turbo, Volée en cuisine;
+  EN Long Arm, Slow-Mo, Heavy Hit, Bullseye, Turbo, Kitchen Volley. "+1 énergie" on capsules. Daily Duel: no gauge, as before.
+- Simulator (sim2.mjs, taps go through `_superTap`, 48 matches per level): tapping at random 0 -> 2 of 192 wins (points 241 -> 202),
+  tapping nonstop while moving 0 -> 0 of 192; weaker club player on Challenge levels 4, 8, 10: 105 -> 120 of 144 wins when it uses
+  the super, points lost 561 -> 485; about 3 supers per match.
+- Tests: energy from clean hits and the double tap, Space twice (no swing in the air, no lost tap), energy sources and caps.
+
 ## Version 62 (2026-12-16): silhouettes follow the players' heights
 - Heights from the PPA Tour player pages (read 2026-12-16), all right-handed: Ben Johns 1.85, JW Johnson 1.80, Hayden Patriquin 1.75,
   Tyra Black 1.73, Anna Bright 1.70, Anna Leigh Waters 1.68; Noé Khlif 1.78, Cyril Peltier 1.78 (Caro confirmed who he is), Myriam Enmer 1.57.
