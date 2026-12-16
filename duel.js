@@ -109,6 +109,8 @@
       en: { touch: "Bon Jonesy", sprint: "JW Jetson", reach: "Anna Leigh Watermelon", precision: "Tyra Bullseye", power: "Hayden Patty-Melt", pass: "Anna Bright-Whisk" }
     }
   };
+  // Heights behind the inspired builds (PPA Tour pages read 2026-12-16; Jay from Caro): EN Ben 1.85, JW 1.80, Hayden 1.75, Tyra 1.73,
+  // Anna Bright 1.70, Anna Leigh 1.68 m; FR Jay 1.92, Noé 1.78, Cyril 1.78, Myriam 1.57 m. Valentine and Laura about 1.60 m (Caro).
   var PLAYERS = [
     { id: "touch",     sup: "touch",     cost: 0,   pal: { jerseyA: "#d5b4ff", jerseyB: "#7b4dff", shorts: "#2b1a5c", paddle: "#ffd60a", band: "#ffffff" }, stats: { focus: 1.4 },
       look: { fr: { hairStyle: "short", hair: "#20182e", skin: "#e2ab82" }, en: { hairStyle: "short", hair: "#4a2c17", skin: "#f4c7a1" } },
@@ -122,21 +124,22 @@
     { id: "reach",     sup: "reach",     cost: 160, pal: { jerseyA: "#ffe27a", jerseyB: "#f5a524", shorts: "#7a4b12", paddle: "#3fd0ff", band: "#ff5d8f", build: { w: 0.9, h: 1.17 } }, stats: { reach: 1.15 },
       look: { fr: { hairStyle: "short", hair: "#c9632b", skin: "#f7d7bd" }, en: { hairStyle: "ponytail", hair: "#e8c66a", skin: "#f1c9a5" } },
       // Cyril always wears a cap (Caro, 2026-12-16): drawn with its brim to the front and in navy, because the near-white cap worn
-      // backwards had no brim from the front and read as hair, so the cap did not show.
-      lookFun: { fr: { hairStyle: "short", hair: "#4a3a2c", skin: "#f4c7a1", beard: true, acc: "cap", capColor: "#1c2f6e", hand: "right" },
+      // backwards had no brim from the front and read as hair, so the cap did not show. He is 1.78 m (PPA Tour page, Caro confirmed
+      // who he is, 2026-12-16), as tall as Noé, so his build is no longer the second tallest.
+      lookFun: { fr: { hairStyle: "short", hair: "#4a3a2c", skin: "#f4c7a1", beard: true, acc: "cap", capColor: "#1c2f6e", hand: "right", build: { w: 0.9, h: 1.0 } },
         en: { hairStyle: "ponytail", hair: "#e6c873", skin: "#f4c7a1", acc: "visor", capColor: "#ffffff", hand: "right", jerseyA: "#ffc2dc", jerseyB: "#ff5fa2", shorts: "#ffffff", band: "#ffffff", build: { w: 0.84, h: 0.96 } } } },
     { id: "precision", sup: "precision", cost: 200, pal: { jerseyA: "#8ad8ff", jerseyB: "#0f6fd6", shorts: "#06254d", paddle: "#ff5d8f", band: "#ffffff", build: { w: 0.92, h: 1.04 } }, stats: {}, startCharge: 1,
       look: { fr: { hairStyle: "bob", hair: "#4a2c17", skin: "#f1c9a5" }, en: { hairStyle: "curly", hair: "#15131c", skin: "#6b4226" } },
       lookFun: { fr: { hairStyle: "ponytail", hair: "#705342", skin: "#f4c7a1", hand: "right", build: { w: 0.86, h: 0.88 } },
-        en: { hairStyle: "long", hair: "#1a1412", skin: "#8d5a3b", hand: "right", build: { w: 0.9, h: 1.06 } } } },
+        en: { hairStyle: "long", hair: "#1a1412", skin: "#8d5a3b", hand: "right", build: { w: 0.9, h: 0.99 } } } },
     { id: "power",     sup: "power",     cost: 240, pal: { jerseyA: "#ff9d8a", jerseyB: "#e2452f", shorts: "#6b1408", paddle: "#1f2340", paddleEdge: "#ffd60a", band: "#1f2340", build: { w: 1.26, h: 0.98 } }, stats: {}, smash: true,
       look: { fr: { hairStyle: "long", hair: "#c9632b", skin: "#f7d7bd" }, en: { hairStyle: "short", hair: "#d9d9e3", skin: "#f4c7a1" } },
-      lookFun: { fr: { hairStyle: "bun", hair: "#c6ae83", skin: "#f4c7a1", hand: "right" },
+      lookFun: { fr: { hairStyle: "bun", hair: "#c6ae83", skin: "#f4c7a1", hand: "right", build: { w: 0.94, h: 0.9 } },   // Valentine about 1.60 m (Caro, 2026-12-16)
         en: { hairStyle: "short", hair: "#7a5638", skin: "#f4c7a1", hand: "right", build: { w: 1.0, h: 1.0 } } } },
     { id: "pass",      sup: "pass",      cost: 280, pal: { jerseyA: "#ffb3c7", jerseyB: "#ff5d8f", shorts: "#ffffff", paddle: "#9af0c4", band: "#9af0c4", build: { w: 1.07, h: 0.95 } }, stats: {}, lucky: true,
       look: { fr: { hairStyle: "bun", hair: "#101018", skin: "#e2ab82" }, en: { hairStyle: "ponytail", hair: "#6b3a1e", skin: "#f4c7a1" } },
-      lookFun: { fr: { hairStyle: "ponytail", hair: "#a07c52", skin: "#f4c7a1", hand: "left", build: { w: 0.92, h: 0.98 } },   // Laura plays left-handed (Caro, 2026-12-16)
-        en: { hairStyle: "ponytail", hair: "#604537", skin: "#f4c7a1", acc: "cap", hand: "right", build: { w: 0.92, h: 1.02 } } } }
+      lookFun: { fr: { hairStyle: "ponytail", hair: "#a07c52", skin: "#f4c7a1", hand: "left", build: { w: 0.92, h: 0.9 } },   // Laura plays left-handed, about 1.60 m (Caro, 2026-12-16)
+        en: { hairStyle: "ponytail", hair: "#604537", skin: "#f4c7a1", acc: "cap", hand: "right", build: { w: 0.92, h: 0.97 } } } }
   ];
   // The Daily Duel is played on equal terms: a plain character with no super power and no passive.
   var DAILY_PLAYER = { id: "base", sup: "", cost: 0, pal: {}, stats: {}, look: null };

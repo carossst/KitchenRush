@@ -491,6 +491,16 @@ const results = await page.evaluate(() => {
     const card = window.KR_WORDING.duelFr.playerSkill.pass;
     return eq([laura.hand, /gauch/.test(card), cyril.acc, !!cyril.capColor && cyril.capColor !== cyril.hair, jay.hairStyle, tallest], ["left", true, "cap", true, "short", true]);
   });
+  t("inspired looks: the silhouettes follow the players' real heights, tallest to shortest, in both editions", () => {
+    window.KR_CONFIG.duelNames = "fun";
+    const h = (lang, id) => { d.lang = lang; const P = T.cast.find((p) => p.id === id); return (d._plook(P).build || P.pal.build || {}).h || 1; };
+    // EN: Ben 1.85, JW 1.80, Hayden 1.75, Tyra 1.73, Anna Bright 1.70, Anna Leigh 1.68. FR: Jay 1.92, Noé = Cyril 1.78, Valentine = Laura about 1.60, Myriam 1.57.
+    const en = ["touch", "sprint", "power", "precision", "pass", "reach"].map((id) => h("en", id));
+    const fr = ["touch", "sprint", "reach", "power", "pass", "precision"].map((id) => h("fr", id));
+    window.KR_CONFIG.duelNames = "neutral"; d.lang = window.KR_LANG || "en";
+    const down = (a, strict) => a.every((x, i) => i === 0 || (strict ? x < a[i - 1] : x <= a[i - 1]));
+    return eq([down(en, true), down(fr, false), fr[1] === fr[2], fr[3] === fr[4], fr[4] > fr[5]], [true, true, true, true, true]);
+  });
   t("daily missions: progress, reward once, none in drills", () => {
     d.drill = null; d.save.missions = null; d.save.coins = 0; const m = d._missions(), id = m.list[0].id, n = m.list[0].n;
     d._mission(id, n, id === "rally"); const c1 = d.save.coins; d._mission(id, n, id === "rally"); const c2 = d.save.coins;

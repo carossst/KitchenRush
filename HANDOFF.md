@@ -64,6 +64,14 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 62 (2026-12-16): silhouettes follow the players' heights
+- Heights from the PPA Tour player pages (read 2026-12-16), all right-handed: Ben Johns 1.85, JW Johnson 1.80, Hayden Patriquin 1.75,
+  Tyra Black 1.73, Anna Bright 1.70, Anna Leigh Waters 1.68; Noé Khlif 1.78, Cyril Peltier 1.78 (Caro confirmed who he is), Myriam Enmer 1.57.
+  From Caro: Jay 1.92; Valentine Vernaz and Laura Rocchi about 1.60 m at most (no public height found).
+- Builds (h): EN Tyra 1.06 -> 0.99, Anna Bright 1.02 -> 0.97 (were taller than JW / Hayden). FR Cyril 1.17 (pal) -> 1.0,
+  Valentine 0.98 and very wide (pal power build) -> 0.94 x 0.9, Laura 0.98 -> 0.9. Hair unchanged (no source lists it).
+- Test: "the silhouettes follow the players' real heights, tallest to shortest, in both editions".
+
 ## Version 61 (2026-12-16): one swing per ball, tapping nonstop no longer wins
 - Caro (2026-12-16): "si je tape en continu sans rien faire je gagne". Sim persona "tap every 0.1 s while moving to the ball"
   won 12, 13, 14, 7 and 8 of 24 matches at levels 1, 2, 4, 7, 10 (Relaxed 18, 17, 16 at levels 1, 4, 7), more than a player
