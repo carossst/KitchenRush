@@ -2276,8 +2276,9 @@
         if (this._highTipOn()) { this.save.highHits = (this.save.highHits || 0) + 1; writeSave(this.save); }
       } else shot = Object.assign({}, shot, { noSmash: true });   // a tap to the middle stays a safe return
     }
+    var hadPop = !!(b.hadPop || b.popup || pop);   // read before the launch: it may reuse the same ball object
     this._launch(a, shot, sg, badness);
-    if (this.ball) { this.ball.popup = pop; this.ball.popKill = kill; this.ball.hadPop = !!(b.hadPop || b.popup || pop); }   // one high ball per rally
+    if (this.ball) { this.ball.popup = pop; this.ball.popKill = kill; this.ball.hadPop = hadPop; }   // one high ball per rally
     if (fired) this._fireSpecial(fired);
     else if (kind && b.hits > 2 && badness < 0.2) this._chargeSpecial();
     // A clean hit (well placed under the ball) gets its own small reward, so good footwork feels good.
