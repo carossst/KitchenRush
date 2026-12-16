@@ -100,9 +100,11 @@
       h += '<h2 class="kr-h2">' + escapeHtml(profile.name) + '</h2>';
       h += '<p class="kr-player-profile-slogan">“' + escapeHtml(profile.slogan) + '”</p>';
       h += '<dl class="kr-player-profile-facts">';
-      h += '<div><dt>' + escapeHtml(labels.playerProfilePower || "Power") + '</dt><dd>' + escapeHtml(profile.power) + '</dd></div>';
+      h += '<div><dt>' + escapeHtml(labels.skillLabel || "Strength") + '</dt><dd>' + escapeHtml(profile.skill) + '</dd></div>';
+      h += '<div><dt>' + escapeHtml((labels.playerProfilePower || "Super") + " " + (profile.superName || "")) + '</dt><dd>' + escapeHtml(profile.superCard || profile.power) + '</dd></div>';
+      if (profile.superHow) h += '<div><dt>' + escapeHtml(labels.superHowLabel || "How to use it") + '</dt><dd>' + escapeHtml(profile.superHow) + '</dd></div>';
       h += '<div><dt>' + escapeHtml(labels.weaknessLabel || "Weakness") + '</dt><dd>' + escapeHtml(profile.weakness) + '</dd></div>';
-      h += '</dl><p class="kr-muted">' + escapeHtml(profile.skill) + '</p>';
+      h += '</dl>';
       h += '<button data-action="close-modal" class="kr-btn kr-btn--secondary">' + escapeHtml(labels.playerProfileClose || w.system?.close || "Close") + '</button>';
       h += '</div>';
       this.openModal(h);

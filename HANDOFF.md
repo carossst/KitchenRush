@@ -64,6 +64,16 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 65 (2026-12-16): character cards say plainly what the super does and how to start it
+- Caro (2026-12-16) quoted Jay's card ("Pouvoir / Ralenti plus long pendant 10 s / Point faible / Le super met du temps à se charger /
+  Polyvalent droitier : ralenti de 40 %...") and wrote "pas clair". The v64 change had not reached the select card or the profile.
+- Select card and player profile (both languages) now read: Strength (`playerSkill`, the passive in numbers), "Super {name}" with
+  `superCards[i]` (signature shot, then the 10 s effect), `superHowCard` (gauge size, double tap / double click / Space twice, what
+  fills a segment) and a Weakness. `powerDescs` are full sentences now (shop, setup line). FR "Pouvoir" labels became "Super".
+- The old weaknesses were not in the rules (no stat is below 1; Jay's gauge needs 3 like everyone's), so each one now says what
+  the player lacks (normal speed or reach, no bonus during rallies). If a real weakness is wanted, it needs a stat below 1.
+- Test: "character cards say in plain words what the super does..." renders every card in FR and EN.
+
 ## Version 64 (2026-12-16): one energy gauge, the super starts with a double tap
 - Caro (2026-12-16): "aucun super pouvoir n'est clair ... il faudrait une jauge d'energie comme dnas les sports de baston et un bouton
   combo à réaliser comme taper deux fois"; she picked the double tap (benchmark doc "Dink Duel : une jauge d'énergie pour le super").

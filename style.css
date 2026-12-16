@@ -2543,6 +2543,8 @@ body:has(.kr-duel) #update-toast {
 .kr-duel-shirt-slogan { margin: .35rem 0 0; padding: .3rem .55rem; border-radius: .45rem; background: rgb(var(--duel-player-color, 80 100 180) / .28); color: rgb(var(--text-strong)); font-size: .78rem; font-weight: 800; line-height: 1.2; text-align: center; }
 
 .kr-duel-weakness { margin: .25rem 0 0; font-size: .75rem; line-height: 1.2; opacity: .8; }
+.kr-duel-skill { margin: .35rem 0 0; font-size: .8rem; line-height: 1.25; }
+.kr-duel-super-how { margin: .25rem 0 0; font-size: .72rem; line-height: 1.25; }
 @media (max-width: 520px) { .kr-duel-shirt-slogan { max-width: 18rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } }
 
 .kr-duel-tile--on canvas { animation: kr-character-bob .65s ease-out both; }
