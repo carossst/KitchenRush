@@ -29,6 +29,22 @@ ok(t.page.url().includes("lang=en") && await t.page.evaluate(() => window.KR_LAN
 ok((await t.page.innerText("body")).includes("Fast pickleball arcade"), "English text after the switch");
 await t.ctx.close();
 
+// v66: the player profile's "Back to home" button closes the profile (the modal sits outside #app, whose click handler
+// never saw it), while a click on the profile's text keeps it open.
+t = await open("/fr.html");
+const profileOpen = () => t.page.evaluate(() => { const o = document.getElementById("kr-modal-overlay"); return !!o && !o.classList.contains("kr-hidden"); });
+await t.page.click(".kr-landing-cast li:first-child a"); await t.page.waitForTimeout(300);
+const opened = await profileOpen();
+await t.page.click(".kr-player-profile-facts dd"); await t.page.waitForTimeout(200);
+const keptOpen = await profileOpen();
+await t.page.click('.kr-player-profile [data-action="close-modal"]'); await t.page.waitForTimeout(300);
+ok(opened && keptOpen && !(await profileOpen()) && (await t.page.innerText("body")).includes("L'arcade du pickleball"),
+  "player profile: 'Retour à l'accueil' closes it and shows the home page; a click on its text keeps it open");
+await t.page.click(".kr-landing-cast li:nth-child(2) a"); await t.page.waitForTimeout(300);
+ok(await profileOpen(), "a second profile opens after the first was closed with its button");
+ok(t.errors.length === 0, "profile console errors: " + t.errors.join(" | "));
+await t.ctx.close();
+
 t = await open("/fr.html", () => { try { localStorage.setItem("kr:lang", "en"); } catch (e) { } });
 ok(await t.page.evaluate(() => window.KR_LANG === "fr"), "fr.html beats a saved English choice (French links open in French)");
 await t.ctx.close();
