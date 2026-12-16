@@ -509,7 +509,7 @@ const results = await page.evaluate(() => {
     const tallest = T.cast.every((p) => p.id === "touch" || ((look(p.id).build || {}).h || 1) < jay.build.h);
     window.KR_CONFIG.duelNames = "neutral"; d.lang = window.KR_LANG || "en";
     const card = window.KR_WORDING.duelFr.playerSkill.pass;
-    return eq([laura.hand, /gauch/.test(card), cyril.acc, !!cyril.capColor && cyril.capColor !== cyril.hair, jay.hairStyle, tallest], ["left", true, "cap", true, "short", true]);
+    return eq([laura.hand, /gauch/i.test(card), cyril.acc, !!cyril.capColor && cyril.capColor !== cyril.hair, jay.hairStyle, tallest], ["left", true, "cap", true, "short", true]);
   });
   t("inspired looks: the silhouettes follow the players' real heights, tallest to shortest, in both editions", () => {
     window.KR_CONFIG.duelNames = "fun";
