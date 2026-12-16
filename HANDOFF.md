@@ -64,6 +64,11 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 68 (2026-12-16): card units stay on their number
+- Read on a narrow screen, the v67 card broke "10 s" and left "s" alone on a line. wording.js now uses a non-breaking
+  space (\u00a0) between a number and "s" or "%". The super title and effect lines are left-aligned like the rest.
+- The card test fails if a plain space separates a number from "s" or "%".
+
 ## Version 67 (2026-12-16): short character cards
 - Caro (2026-12-16) found the v65 card text too long ("trop long les explications car trop compliqué non ?").
 - Cards and profiles now show one short strength line, "Super {name}: {shot}, then {effect} 10 s" (`superCards`, under 70
