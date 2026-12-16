@@ -633,6 +633,33 @@ const results = await page.evaluate(() => {
     const both = [d.t.comboTipTouch, d.t.comboTipKeys, fr.comboTipTouch, fr.comboTipKeys].every((x) => typeof x === "string" && x.length > 20);
     return eq([lv2, lv3, aimFirst, counted, after, both], ["", "comboTip", "aimTip", 1, "", true]);
   });
+  t("a high ball (from level 2): attacking it to the side puts it away to the open side, a tap to the middle is a safe return", () => {
+    const keep = [d.stage, d.level, d.daily, d.drill]; d.level = null; d.daily = null;
+    const on = []; d.stage = 0; on.push(d._highOn()); d.stage = 1; on.push(d._highOn());
+    const opp = () => d.actors.find((a) => a.team === 1);
+    const hitHigh = (ax) => {
+      d.stage = 1; fresh(); d.combo = { n: 0, last: "" }; opp().x = -3;
+      const h = hitter(0, -12); h.aimX = ax; h.greenSwing = false;
+      d.ball = ball({ x: 0.4, y: -12, z: 2, lastHitTeam: 1, bounces: 1, hits: 3, popup: true });
+      d._tryHit(h, d._shotFor(ax, 0), 0.3);
+      return [!!d.ball.popKill, !!d.ball.hadPop, Math.round(d._predict().bounce.x) >= 5];
+    };
+    const attack = hitHigh(0.6), middle = hitHigh(0);
+    [d.stage, d.level, d.daily, d.drill] = keep;
+    return eq([on, attack, middle.slice(0, 2)], [[false, true], [true, true, true], [false, true]]);
+  });
+  t("a high ball coming at you glows gold and gets its coach line, until 2 attacks", () => {
+    const keep = [d.stage, d.level, d.save.highHits, d.save.moveHits]; d.level = null; d.stage = 1;
+    const show = (popup) => { fresh(); d._shotFeedback = ""; d._shotFeedbackUntil = 0; d.ball = ball({ y: 10, lastHitTeam: 1, popup }); d._coachKey = "x"; d._coachTick(); return d._coachKey; };
+    d.save.moveHits = 3; d.save.highHits = 0; const plain = show(false), high = show(true);
+    const h = hitter(0, -12); h.aimX = 0.6; h.greenSwing = false; d.combo = { n: 0, last: "" };
+    d.ball = ball({ x: 0.4, y: -12, z: 2, lastHitTeam: 1, bounces: 1, hits: 3, popup: true }); d._tryHit(h, d._shotFor(0.6, 0), 0.3); const counted = d.save.highHits;
+    d.save.highHits = 2; const after = show(true);
+    [d.stage, d.level, d.save.highHits, d.save.moveHits] = keep;
+    const fr = window.KR_WORDING.duelFr;
+    const both = [d.t.highTipTouch, d.t.highTipKeys, fr.highTipTouch, fr.highTipKeys].every((x) => typeof x === "string" && x.length > 20);
+    return eq([plain !== "highTip", high, counted, after !== "highTip", both], [true, "highTip", 1, true, true]);
+  });
   t("on the keyboard a held side arrow aims part way to the side, not onto the sideline", () => {
     fresh(); d.paused = false; d.phase = "rally"; const h = hitter(0, -12);
     const press = (k, down) => d._key({ key: k, target: null, repeat: false, preventDefault() {} }, down);

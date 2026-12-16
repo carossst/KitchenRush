@@ -64,6 +64,25 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 57 (2026-12-15): a high ball to attack
+- What: from level 2 (not in drills), an opponent who has to stretch (badness 0.6 or more) pops the ball up half the time,
+  once per rally: a slow, high ball (HIGH_P, HIGH_BAD). While it comes at you it glows gold. Attacking it (a swipe or an
+  arrow to the side, or a top spin) sends it faster to the side with the most room and the opponent reads it 0.3 s late
+  (the boss reads it on time). A tap to the middle is a safe return (no accidental smash). The high ball is a little easier
+  to hit cleanly (HIGH_EASE). A coach line explains it (EN + FR) until the player has attacked 2 high balls (save.highHits).
+  Version 56 was left for the improvement loop's round 17.
+- Why: Caro found the game boring and repetitive, with almost no control: nearly every point came from an opponent fault
+  (club persona: 20 to 100 winners in 240 matches). Benchmark (Tennis Clash, Mario Tennis chance shots, Lethal League) and
+  Caro's choice: keep the reflex game and add readable situations that ask for the right shot.
+- Sim, 48 matches per stage, stages 2, 4, 6, 9 and 13 (240 matches), new persona "popper" (club player who attacks every
+  high ball to the side): its winners go from 90 to 302 (Standard), 111 to 396 (Relaxed), 60 to 240 (Challenge), and the
+  points it concedes stay about the same (321 to 343, 187 to 223, 451 to 456). A club player who ignores the high ball concedes
+  about a third more points (283 to 375 in Standard). Random tapping still loses (3/240). Tried and not kept: popping up
+  every stretched return (too easy, opponent points down by half), a pop-up aimed at the player (players hit it late,
+  into the net), a pop-up the opponent could pop up again (endless rallies against stage 6).
+- Tests: "a high ball (from level 2): attacking it to the side puts it away..." and "a high ball coming at you glows gold
+  and gets its coach line, until 2 attacks".
+
 ## Version 55 (2026-12-15): Relaxed mode reaches a little further
 - What: in Relaxed mode the player's hit reach is 1.15 times the normal one (DIFFICULTIES.relaxed.reach). Standard and
   Challenge keep 1. The Daily Duel and drills always keep the plain reach. The "three tries" note now says Relaxed also

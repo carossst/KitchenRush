@@ -221,6 +221,16 @@
   var COMBO_OPEN = 5.5;     // the finisher goes this far to the side with the most room (unless the player aimed wider there)
   var COMBO_TIP_DONE = 2;  // finishers after which the combo coach line stops
   var COMBO_BAD = 0.85;     // returns at least this stretched (see _tryHit badness) do not count in the combo
+  // High ball to attack: a stretched opponent pops the ball up (high and slow, shown gold over the ring). Attacking it
+  // (a swipe to the side or a top spin) puts it away to the open side; a tap to the middle is a safe return, a missed chance.
+  var HIGH_FROM = 1;        // ladder level (0 = first) from which stretched opponents pop the ball up
+  var HIGH_BAD = 0.6;       // how stretched (see _tryHit badness) an opponent must be to pop the ball up
+  var HIGH_P = 0.5;         // chance that such a stretched return pops up (1 made the game too easy)
+  var HIGH_OPEN = 5.5;      // the attack goes this far to the side with the most room
+  var HIGH_SPEED = 1.15;    // the attack is this much faster than the shot it comes from
+  var HIGH_EASE = 0.8;      // a high ball is this much less stretched to hit (it is slow and sits up)
+  var HIGH_TIP_DONE = 2;    // attacks on a high ball after which its coach line stops
+  var HIGH_LATE = 0.3;      // seconds the opponent reacts late to the attack (the boss reads it on time)
   var CAPSULE_LIFE = 8;   // an uncaught capsule vanishes after 8 s
   var POWER_RGB = { reach: "63,208,255", touch: "180,140,255", power: "255,122,46", precision: "255,214,10", sprint: "60,230,140", pass: "255,93,162" };
 
@@ -259,6 +269,8 @@
     d.aimHits = clamp(Math.floor(Number(d.aimHits) || 0), 0, AIM_TIP_HITS);
     // Level 3 tip "combo": shown until the player has landed this many combo finishers.
     d.comboHits = clamp(Math.floor(Number(d.comboHits) || 0), 0, COMBO_TIP_DONE);
+    // Level 2 tip "high ball: attack it": shown on each high ball until the player has attacked this many.
+    d.highHits = clamp(Math.floor(Number(d.highHits) || 0), 0, HIGH_TIP_DONE);
     d.capsTip = d.capsTip === true;
     d.bossSigSeen = d.bossSigSeen === true;
     d.shotTips = { drop: !!(d.shotTips && d.shotTips.drop === true), topspin: !!(d.shotTips && d.shotTips.topspin === true) };
@@ -913,6 +925,7 @@
       else if (this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "coachMove";
       else if (this.phase === "rally" && b && b.lastHitTeam === 0) key = "coachNice";
     }
+    if (!key && this._highTipOn() && this.phase === "rally" && this._highIncoming()) key = "highTip";
     if (!key && this._moveTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "moveTip";
     if (!key && this._aimTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "aimTip";
     if (!key && this._comboTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "comboTip";
@@ -2175,6 +2188,11 @@
   };
   // Counts the human's return in the combo and returns the new count (COMBO_NEED or more = this return is the finisher).
   // Only decent contacts count (badness under 0.6); a lost point breaks the chain (see _point).
+  // The high ball is on from HIGH_FROM, never in drills (they train one thing at a time).
+  Duel.prototype._highOn = function () { return !this.drill && this._lv() >= HIGH_FROM; };
+  // The ball coming at you is a high ball to attack.
+  Duel.prototype._highIncoming = function () { var b = this.ball; return !!(b && b.popup && b.live && !b.dead && b.lastHitTeam === 1); };
+  Duel.prototype._highTipOn = function () { return !this.daily && this.save.coached && this._highOn() && (this.save.highHits || 0) < HIGH_TIP_DONE; };
   Duel.prototype._comboStep = function (shot, ax, badness) {
     var c = this.combo || (this.combo = { n: 0, last: "" });
     if (!this._comboOn() || shot.special || shot.loft) return 0;
@@ -2242,7 +2260,22 @@
         shot.tx = openX;
       }
     }
-    this._launch(a, shot, sigma + badness * 2.6, badness);
+    var pop = false, kill = false, sg = sigma + badness * 2.6;
+    if (this._highOn() && !a.human && !fired && badness >= HIGH_BAD && b.hits >= 2 && !b.popKill && !b.hadPop && rand() < HIGH_P) {
+      pop = true; shot = { tx: shot.tx * 0.3, ty: (a.team === 1 ? -1 : 1) * 9, speed: 17, loft: true }; sg = sigma * 0.5;
+    } else if (a.human && b.popup && !fired && combo < COMBO_NEED) {
+      badness *= HIGH_EASE; sg = sigma + badness * 2.6;   // a high, slow ball gives time: it is easier to hit cleanly
+      var famH = this._shotFamily(shot, a.aimX);
+      if (famH === "top" || famH === "left" || famH === "right") {
+        kill = true;
+        var foesH = this._teamActors(1 - a.team), gapH = function (x) { return Math.min.apply(null, foesH.map(function (f) { return Math.abs(f.x - x); })); };
+        shot = Object.assign({}, shot, { tx: gapH(HIGH_OPEN) >= gapH(-HIGH_OPEN) ? HIGH_OPEN : -HIGH_OPEN, speed: shot.speed * HIGH_SPEED, noSmash: true });
+        sg = sigma * 0.3 + badness * 1.3;
+        if (this._highTipOn()) { this.save.highHits = (this.save.highHits || 0) + 1; writeSave(this.save); }
+      } else shot = Object.assign({}, shot, { noSmash: true });   // a tap to the middle stays a safe return
+    }
+    this._launch(a, shot, sg, badness);
+    if (this.ball) { this.ball.popup = pop; this.ball.popKill = kill; this.ball.hadPop = !!(b.hadPop || pop); }   // one high ball per rally
     if (fired) this._fireSpecial(fired);
     else if (kind && b.hits > 2 && badness < 0.2) this._chargeSpecial();
     // A clean hit (well placed under the ball) gets its own small reward, so good footwork feels good.
@@ -2392,7 +2425,7 @@
         a.goalX = pr.after.x;
         a.goalY = clamp(pr.after.y + dir * 1.2, a.team === 0 ? -CL - 5 : 1, a.team === 0 ? -1 : CL + 5);
         // A curved ball and a special shot are read a little late.
-        a.reactAt = this.now + k.react * (0.8 + rand() * 0.5) + Math.abs(b.spin || 0) * 0.12 + (b.special ? (k.boss ? 0.12 : 0.28) : 0) + (b.combo && !k.boss ? COMBO_LATE : 0);
+        a.reactAt = this.now + k.react * (0.8 + rand() * 0.5) + Math.abs(b.spin || 0) * 0.12 + (b.special ? (k.boss ? 0.12 : 0.28) : 0) + (b.combo && !k.boss ? COMBO_LATE : 0) + (b.popKill && !k.boss ? HIGH_LATE : 0);
       }
       a.sig = false;
       if (k.sig && !this.drill && a.mine && !a.leave && b.hits >= 2 && this._teamActors(1 - a.team).some(function (f) { return Math.abs(f.y) < KIT + 2; }) &&
@@ -3154,6 +3187,7 @@
     var boosted = this._pw("any") && b.lastHitTeam === 0 && b.live && !b.dead, prgb = boosted ? POWER_RGB[this.power.key] : "";
     // A special shot gets its own trail and glow; a curved ball gets a lavender trail so the curve reads.
     var sk = b.special && b.live && !b.dead ? b.special : "", calm = !this.fx || this.fx.reduced;
+    if (this._highIncoming()) { boosted = true; prgb = "255,190,0"; }   // a high ball to attack glows gold
     if (sk) { boosted = true; prgb = (b.lastHitTeam === 0 && POWER_RGB[this._player().sup]) || "255,214,10"; }
     var tcol = sk === "rainbow" && !calm ? "hsl(" + Math.round((this.now * 520) % 360) + ",100%,66%)" : boosted ? "rgb(" + prgb + ")" : (b.spin && !b.bounces) ? "#cbb8ff" : "#f4ff8a";
     if (this.fx && b.live && !b.dead) { this.fx.trailPush(b.id, p.x, p.y, sk ? r * 1.35 : r, tcol); this.fx.drawTrail(g, 0); }
