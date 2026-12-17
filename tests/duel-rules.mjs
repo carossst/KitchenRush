@@ -30,6 +30,13 @@ const results = await page.evaluate(() => {
   const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b) || ("got " + JSON.stringify(a) + " expected " + JSON.stringify(b));
   const hitter = (x, y) => { d.human.x = x; d.human.y = y; return d.human; };
 
+  t("opponent names follow the language: Rae la Recrue in French, Rookie Rae in English, the others unchanged (v73)", () => {
+    const keep = [d.lang, d.t], L = T.LADDER;
+    d.lang = "fr"; d.t = d._dict(); const fr = L.map((o) => o.name);
+    d.lang = "en"; d.t = d._dict(); const en = L.map((o) => o.name);
+    [d.lang, d.t] = keep; d.t = d._dict();
+    return eq([fr[0], en[0], fr.slice(1).join("|") === en.slice(1).join("|")], ["Rae la Recrue", "Rookie Rae", true]);
+  });
   t("ball into the net: point for the other team", () => { fresh(); d.ball = ball({ y: -0.05, vy: 10 }); d._stepBall(0.016); return eq(won(), 1); });
   t("first bounce out of bounds: point for the other team", () => { fresh(); d.ball = ball({ y: 23, z: 0, vz: -1, hits: 4 }); d._stepBall(0.016); return eq(won(), 1); });
   t("first bounce in bounds: rally continues", () => { fresh(); d.ball = ball({ y: 15, z: 0, vz: -1, hits: 4 }); d._stepBall(0.016); return eq([d.score, d.phase], [[0, 0], "rally"]); });

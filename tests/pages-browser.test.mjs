@@ -29,6 +29,23 @@ ok(t.page.url().includes("lang=en") && await t.page.evaluate(() => window.KR_LAN
 ok((await t.page.innerText("body")).includes("Fast pickleball arcade"), "English text after the switch");
 await t.ctx.close();
 
+// v73: the "How to play" help describes the duel in short numbered steps, and fits a 390 px phone without a sideways scroll.
+for (const path of ["/fr.html", "/index.html?lang=en"]) {
+  t = await open(path);
+  const help = await t.page.evaluate(() => {
+    const fake = { wording: window.KR_WORDING, _store: () => true, openModal: KR_UI.prototype.openModal, _redeemCode() {} };
+    KR_UI.prototype.openHowToModal.call(fake);
+    const c = document.getElementById("kr-modal-content"), items = [...c.querySelectorAll(".kr-howto-steps li")];
+    const wide = [...c.querySelectorAll("*")].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX !== "auto").length;
+    return { n: items.length, text: c.innerText, wide, page: document.documentElement.scrollWidth <= window.innerWidth,
+      fits: items.every((li) => li.getBoundingClientRect().right <= window.innerWidth) };
+  });
+  ok(help.n === 8 && help.fits && help.page && help.wide === 0, path + ": help shows 8 steps that fit the phone width " + JSON.stringify([help.n, help.fits, help.page, help.wide]));
+  ok(!/\b(lives?|vies?)\b/i.test(help.text) && /(Kitchen|cuisine)/.test(help.text), path + ": help has no lives and keeps the Kitchen rule");
+  ok(t.errors.length === 0, path + " help console errors: " + t.errors.join(" | "));
+  await t.ctx.close();
+}
+
 // v66: the player profile's "Back to home" button closes the profile (the modal sits outside #app, whose click handler
 // never saw it), while a click on the profile's text keeps it open.
 t = await open("/fr.html");

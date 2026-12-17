@@ -41,6 +41,16 @@ for (const k of Object.keys(duel)) {
 ok(Array.isArray(duelFr.tags) && duelFr.tags.length === 7, "duelFr.tags must list the 7 opponents (6 + boss)");
 ok(duel.powerNames.length === 6 && duel.powerDescs.length === 6, "6 power names and descriptions expected");
 
+// How to play (v73): describes the duel as it is now, one short step per line, no lives and no falling balls.
+for (const [lang, h] of [["en", en.KR_WORDING.howto], ["fr", fr.KR_WORDING.howto]]) {
+  ok(Array.isArray(h.lines) && h.lines.length >= 6 && h.lines.length <= 8, lang + ": howto.lines must list 6 to 8 steps");
+  for (const l of h.lines || []) ok(typeof l === "string" && l.length > 0 && l.length <= 100, lang + ": help step too long for a phone (100 max): " + l);
+  const all = [h.title, ...(h.lines || []), h.ruleTitle, h.ruleSentence].join(" ");
+  ok(!/\b(lives?|vies?)\b/i.test(all) && !/tombent|drop onto/i.test(all), lang + ": help still talks about lives or falling balls");
+  ok(/(Kitchen|cuisine)/.test(h.ruleSentence) && /(bounce|rebond)/.test(h.ruleSentence), lang + ": help keeps the bounce and Kitchen rules");
+}
+ok(Array.isArray(duelFr.oppNames) && duelFr.oppNames[0] === "Rae la Recrue", "French first opponent has a French name");
+
 ok(en.KR_WORDING.landing.ctaPlay === "Play Classic", "English must stay the default");
 ok(fr.KR_WORDING.landing.ctaPlay === over.landing.ctaPlay && fr.KR_WORDING.landing.ctaPlay !== "Play Classic", "French merge did not apply");
 ok(fr.KR_LANG === "fr" && en.KR_LANG === "en", "KR_LANG not set");

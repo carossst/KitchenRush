@@ -192,11 +192,18 @@
     },
     howto: {
       title: "Comment jouer",
-      line1: "Les balles tombent sur le terrain.",
-      line2: "Le service et le retour doivent rebondir une fois.",
-      line3: "Balle en cuisine ? Attendez le rebond.",
-      ruleTitle: "La règle de la cuisine",
-      ruleSentence: "La cuisine est la zone sans volée près du filet. Frappez trop tôt et vous perdez une vie.",
+      lines: [
+        "Allez vers la balle (moitié gauche de l’écran, ou flèches / WASD).",
+        "Frappez quand l’anneau à vos pieds devient vert : touchez à droite, cliquez ou appuyez sur Espace.",
+        "Visez en frappant : glissez vers un côté, tenez une flèche ou cliquez où vous voulez la balle.",
+        "Cible dorée = frappe parfaite : la balle part exactement où vous visez.",
+        "Vous marquez en faisant courir l’adversaire. Une balle au milieu se renvoie facilement.",
+        "Dès le niveau 2 : glissez vers le bas (ou visez près du filet) pour un drop.",
+        "Dès le niveau 4 : glissez vers le haut (ou visez au fond) pour un top spin.",
+        "Jauge pleine : double tap (ou Espace deux fois) pour votre coup spécial."
+      ],
+      ruleTitle: "Deux règles du pickleball",
+      ruleSentence: "Le service et le retour doivent rebondir une fois. Pas de volée dans la cuisine, la zone près du filet : attendez le rebond.",
       premiumTitle: "Premium",
       alreadyPremium: "Premium est déjà actif.",
       activateTitle: "Activer avec un code",

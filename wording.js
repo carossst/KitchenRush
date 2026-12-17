@@ -410,6 +410,9 @@
 
     // French overrides for `duel` (keys missing here fall back to English).
     duelFr: {
+      // Opponent names in French, by ladder position (empty = keep the English name). The others already use
+      // pickleball words French players say (dink, lob, bang, spin, ace); "Rookie" is not one of them (v73).
+      oppNames: ["Rae la Recrue"],
       canvasAria: "Terrain de match",
       exit: "Quitter le match",
       pauseTitle: "Pause",
@@ -996,12 +999,19 @@
 
     howto: {
       title: "How to play",
-      line1: "Balls drop onto the court.",
-      line2: "Serve and return must bounce once.",
-      line3: "Kitchen ball? Wait for the bounce.",
+      lines: [
+        "Move to the ball (left half of the screen, or arrows / WASD).",
+        "Hit when the ring at your feet turns green: tap the right half, click or press Space.",
+        "Aim as you hit: swipe toward a side, hold an arrow, or click where you want the ball.",
+        "A gold target means a perfect hit: the ball goes exactly where you aimed.",
+        "You score by making your opponent run. A ball down the middle is easy to return.",
+        "From level 2: swipe down (or aim near the net) for a drop.",
+        "From level 4: swipe up (or aim deep) for top spin.",
+        "Full gauge: double tap (or Space twice) for your special shot."
+      ],
 
-      ruleTitle: "The Kitchen rule",
-      ruleSentence: "The Kitchen is the no-volley zone near the net. Hit too early and you lose a life.",
+      ruleTitle: "Two pickleball rules",
+      ruleSentence: "The serve and the return must bounce once. No volleys in the Kitchen, the zone near the net: let the ball bounce first.",
 
       premiumTitle: "Premium",
       alreadyPremium: "Premium is already active.",
