@@ -57,13 +57,12 @@ const results = await page.evaluate(() => {
     fresh(); h.x = 0; h.y = -12; d.power = { key: "reach", until: d.now + 5 }; d.ball = ball({ x: 5.5, y: -12, z: 1, lastHitTeam: 1, bounces: 1, hits: 3 });
     return eq([before, d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0)], [false, true]);
   });
-  t("winning a point charges the power; firing it spends the charge and expires", () => {
+  t("winning a point charges the gauge; the super spends it on one special shot and starts no lasting power (v70)", () => {
     fresh(); d.save.owned = { reach: true }; d.save.player = "reach";
-    d._point(0, "winner"); const c1 = d.charge; d.phase = "rally"; d.charge = 3; d._activatePower();
-    const active = d._pw("reach"), spent = d.charge; d.now += 11;
-    return eq([c1, active, spent, d._pw("reach")], [1, true, 0, false]);
+    d._point(0, "winner"); const c1 = d.charge; d.phase = "rally"; d.charge = 3; d._armSuper();
+    return eq([c1, d._superShot, d.charge, d._pw("any")], [1, true, 0, false]);
   });
-  t("power cannot fire without a full charge", () => { fresh(); d.save.owned = { reach: true }; d.save.player = "reach"; d.charge = 2; d._activatePower(); return eq(d._pw("any"), false); });
+  t("the super cannot start without a full charge", () => { fresh(); d.save.owned = { reach: true }; d.save.player = "reach"; d.phase = "rally"; d.charge = 2; d._armSuper(); return eq([d._superShot, d._pw("any")], [false, false]); });
   t("seeded RNG is reproducible and seed-sensitive", () => {
     const a = T.seeded(42), b = T.seeded(42), c = T.seeded(43), xa = [], xb = [], xc = [];
     for (let i = 0; i < 20; i++) { xa.push(a()); xb.push(b()); xc.push(c()); }
@@ -301,7 +300,7 @@ const results = await page.evaluate(() => {
     d.save.owned = {}; d.save.coins = 0; d.save.player = "touch"; d.previewPlayer = null;
     return eq([tiles, hero, prev, bought, after], [6, true, ["sprint", true], [10, true, "sprint"], [true, "menu", true]]);
   });
-  t("character cards stay short: super name and effect in one line, strength in one line, no how-to, no unit alone on a line (v67, v68)", () => {
+  t("character cards stay short: super name and effect in one line, strength in one line, no how-to, no unit alone on a line, no 10 s power (v67, v68, v70)", () => {
     const keep = [d.lang, d.t, d.save.player, d.matchSetup, d.previewPlayer], bad = [];
     d.save.player = "touch"; d.matchSetup = false;
     for (const lang of ["en", "fr"]) {
@@ -313,7 +312,7 @@ const results = await page.evaluate(() => {
         const hero = d.panelEl.querySelector(".kr-duel-hero-info").textContent;
         const prof = window.KR_DUEL.getPlayerProfile(P.id, window.KR_WORDING, lang);
         // Phone-width limits: every line fits about one line of a 390 px screen.
-        const ok = sup.includes(d._powerName(P.sup)) && sup.length <= 30 && /10\u00a0s/.test(fx) && !/\d (s|%)/.test(sup + fx + skill) && fx.length <= 45 && skill.length <= 55 && weak.length <= 45 &&
+        const ok = sup.includes(d._powerName(P.sup)) && sup.length <= 30 && !/10/.test(fx) && fx.length >= 20 && !/\d (s|%)/.test(sup + fx + skill) && fx.length <= 45 && skill.length <= 55 && weak.length <= 45 &&
           !/double tap|Espace|Space|Pouvoir/.test(hero) && prof.superCard.length > 10 && prof.superCard.length <= 45;
         if (!ok) bad.push(lang + ":" + P.id + ":" + [sup.length, fx.length, skill.length, weak.length].join("/"));
       }
@@ -442,9 +441,9 @@ const results = await page.evaluate(() => {
     const before = snapshot();
     d._panelAction("trial-reach"); d.paused = true;
     const ready = d.charge === d._chargeMax() && d._equippedKey() === "reach";
-    d._activatePower();
-    const active = d._pw("reach");
-    d._beginServe();
+    d.phase = "rally"; d._armSuper();
+    const active = d._superShot && d._specialKind() === "rainbow" && !d._pw("reach");
+    d._superShot = false; d._beginServe();
     const reset = d.charge === d._chargeMax() && !d._pw("reach");
     d.drill.hits = 5; d.drill.attempts = 5; d._finishDrill();
     return eq([ready, active, reset, before === snapshot(), d.drill], [true, true, true, true, null]);
@@ -635,7 +634,7 @@ const results = await page.evaluate(() => {
     const out = [two, three, lone, first, second, armed, kept, fired, on, after, d._m.specials, !!d._cine];
     d.daily = { key: "2026-01-01", idx: 0, seed: 1 }; const none = [d._specialKind(), d._superReady()]; d.daily = null;
     d.save.player = "touch";
-    return eq([out, none], [[0, 1, [false, false], false, true, [true, false, 0, false], [true, 0], "meteor", true, "", 1, true], ["", false]]);
+    return eq([out, none], [[0, 1, [false, false], false, true, [true, false, 0, false], [true, 0], "meteor", false, "", 1, true], ["", false]]);
   });
   t("Space twice with a full gauge starts the super without a swing in the air or a lost tap", () => {
     fresh(); d.charge = d._chargeMax(); d._lastTapAt = null; d.paused = false;

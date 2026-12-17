@@ -64,6 +64,16 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 70 (2026-12-16): the super is one special shot
+- Caro picked "Un seul coup spécial": a full gauge and a double tap (Space x2, E, the SUPER button) arm the super, the next decent
+  hit is the character's special shot, and that is all. The 10 s power after it is gone (`_activatePower`/`_startPower`
+  removed; `this.power` is never set now, so the `_pw(...)` effects and the timed aura are dormant code).
+- Each super is now named after its shot (powerNames = specialNames): FR Lob arc-en-ciel, Amortie plume, Smash météore,
+  Ligne laser, Frappe éclair, Balle courbe; EN Rainbow Lob, Feather Drop, Meteor Smash, Laser Line, Lightning Drive, Curveball.
+  Cards, shop and setup line say what the shot does; no "10 s" left in the wording.
+- The shop trial (a drill with trialPower) now fires the special shot; plain drills and the Daily still have none.
+- Tests: the super spends the gauge on one shot and starts no lasting power; the trial arms the shot; the card test refuses "10".
+
 ## Version 69 (2026-12-16): shot control you can see (target under the mouse, shot name, perfect hit)
 - Caro (2026-12-16): "on a aucune maîtrise des coups on tape un peu au hasard et ça part". She said "Oui, lance" to three fixes.
 - Mouse: the aim marker follows the cursor (`_pMove`, `_aimInput = "mouse"`, Space goes back to the arrows' aim) and a click sends
