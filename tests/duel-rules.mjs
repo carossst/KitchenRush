@@ -259,6 +259,37 @@ const results = await page.evaluate(() => {
       return eq([perfect, stretched, d._pointText(1, "net"), d.t.cleanHit.length > 0], [[true, "", ""], [true, true], d.t.shotStretch, true]);
     } finally { d._launch = orig; d.stage = 0; }
   });
+  t("the opponent misses because of your shot: an easy ball is played clean; a perfect hit, a run or a drop push it, and its miss says which", () => {
+    fresh(); d.daily = null; d.level = null; d.drill = null;
+    const o = d.actors.find((a) => a.team === 1); let bad = null;
+    const orig = d._launch; d._launch = function (a, shot, sigma, badness) { if (a === o) bad = badness; return orig.apply(this, arguments); };
+    try {
+      // It stood at `from` when you hit, and is at `at` one second later, with the ball right at its racket.
+      const play = (from, at, extra) => {
+        o.runFrom = { x: from[0], y: from[1], t: d.now - 1 }; o.x = at[0]; o.y = at[1];
+        d.ball = ball(Object.assign({ x: at[0] + 0.5, y: at[1], z: 1.5, lastHitTeam: 0, bounces: 1, hits: 4 }, extra));
+        d._tryHit(o, { tx: 0, ty: -13, speed: 32 }, o.skill.err);
+        return [Math.round(bad * 100) / 100, d.ball.forced];
+      };
+      const easy = play([0, 15], [0, 15], {});
+      const perfect = play([0, 15], [0, 15], { perfect: true });
+      const run = play([-8, 15], [8, 15], {});
+      const drop = play([0, 18], [0, 18], { kind: "drop" });
+      d._point(0, "out");
+      const why = d.t.pointWhyForced || {};
+      return eq([easy, perfect[1], run[1], drop[1], perfect[0] > easy[0] + 0.3, run[0] > easy[0] + 0.3, d._pointText(0, "out"), !!(why.run && why.perfect && why.drop && why.top)],
+        [[0.5, ""], "perfect", "run", "drop", true, true, why.drop, true]);
+    } finally { d._launch = orig; }
+  });
+  t("a computer opponent in the ball's path waits for a clean contact instead of hitting at the edge of its reach", () => {
+    fresh(); d.daily = null; d.level = null; d.drill = null;
+    const o = d.actors.find((a) => a.team === 1); o.x = 0; o.y = 15;
+    d.ball = ball({ x: 0, y: 12.5, z: 2, vy: 10, lastHitTeam: 0, bounces: 1, hits: 4 });
+    Object.assign(o, { planId: d.ball.id, mine: true, leave: false, reactAt: 0, goalX: 0, goalY: 15 });
+    d._ai(o, 0.016); const far = d.ball.lastHitTeam;
+    d.ball.y = 14.3; d._ai(o, 0.016);
+    return eq([far, d.ball.lastHitTeam], [0, 1]);
+  });
   t("every venue renders", () => { d.stage = 6; for (const id of ["park", "beach", "rooftop", "garden"]) { d.save.venue = id; d._bg = null; d._drawBackground(); if (d._bgVenue !== id) return "venue not applied: " + id; } d.stage = 0; d.save.venue = "auto"; d._bg = null; return true; });
   t("every capsule kind renders", () => { fresh(); for (const key of T.POWERS) { d.capsule = { x: 0, y: -12, kind: key, born: d.now - 2, until: d.now + 5 }; d._drawCapsule(d.ctx); } d.capsule = null; d.ball = ball({ hits: 8 }); d._drawRally(d.ctx); return true; });
   t("every power renders without errors", () => {
