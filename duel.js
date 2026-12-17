@@ -42,7 +42,7 @@
       pal: { jerseyA: "#ffffff", jerseyB: "#e2d3ff", trim: "#7b4dff", shorts: "#7b4dff", hair: "#20182e", band: "#7b4dff", paddle: "#9bffb0" } },
     { name: "Spin Sam", tag: "Finds every corner", look: 4, trait: "left", spin: 0.4, speed: 14.5, react: 0.18, err: 1.2, aggr: 0.82, lobP: 0.15, dinkP: 0.35, volley: true, judge: 0.4, pace: 1.05,
       pal: { jerseyA: "#ffffff", jerseyB: "#cfe6ff", trim: "#0f6fd6", shorts: "#0f6fd6", hair: "#101018", band: "#0f6fd6", paddle: "#ff8a3d" } },
-    { name: "Kitchen Ace", tag: "Owns the line", look: 7, trait: "tempo", style: "rush", spin: 0.2, speed: 15.5, react: 0.12, err: 0.6, aggr: 0.95, lobP: 0.2, dinkP: 0.4, volley: true, judge: 0.2, pace: 1.12,
+    { name: "Kitchen Ace", tag: "Owns the line", look: 7, trait: "tempo", style: "rush", spin: 0.2, speed: 17, react: 0.12, err: 0.9, aggr: 0.95, lobP: 0.2, dinkP: 0.4, volley: true, judge: 0.2, pace: 1.12,
       pal: { jerseyA: "#3a3a4a", jerseyB: "#11111a", shorts: "#000000", hair: "#101018", band: "#ffd60a", paddle: "#ffd60a", trim: "#ffd60a" } },
     // Final boss: bigger, red aura, "rage" at 3 points (faster, harder shots). Never gives a power.
     { name: "Captain Kitchen", tag: "Final boss: never misses a dink", look: 2, trait: "tempo", boss: true, spin: 0.3, speed: 17, react: 0.1, err: 0.7, aggr: 1, lobP: 0.1, dinkP: 0.45, sig: true, volley: true, judge: 0.1, pace: 1.18,

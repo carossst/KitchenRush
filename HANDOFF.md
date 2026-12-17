@@ -72,15 +72,17 @@ to be broken, and how to verify work.
   - "lob", Lobster Lou: when you stand forward (`|y| < STYLE_LOB_FWD` = 13) it plans a deep lob to your far side 45% of the
     time (`STYLE_LOB_P`), and "LOB" (`t.lobWord`) shows over its head from the plan to the hit (`a.lobPlan`). The first time,
     a banner says to step back (`save.lobTellSeen`). Its random lob chance went 0.35 -> 0.05, so lobs come from the plan.
-  - "back", Banger Bo: waits at y = 18 (`STYLE_BACK_Y`, others 15). react 0.22 -> 0.25, err 1.5 -> 2 to keep its level.
+  - "back", Banger Bo: waits at y = 18 (`STYLE_BACK_Y`, others 15). react 0.22 -> 0.25, err 1.5 -> 2 to keep its level
+    (waiting deep alone made it far harder: club 77 -> 18/96).
   - "rush", Kitchen Ace: once the return is played (`b.hits >= 2`, rally) it waits at the Kitchen line + 3 (`STYLE_RUSH_Y`).
-    react 0.14 -> 0.12, err 0.9 -> 0.6 to keep its level. Also Captain Kitchen's partner in doubles.
+    speed 15.5 -> 17, react 0.14 -> 0.12 to keep its level (err stays 0.9: lower, it hits the 0.4 floor by world 3 and
+    stops getting tougher, which the boss test caught). Also Captain Kitchen's partner in doubles.
 - Versus card: the trait line says the style ("Style: stays at the baseline") and a "How to beat it" box gives the answer
   (`t.styles`, `t.styleBeat`, `t.styleTips`, EN and FR). Not in the Daily.
 - Sim (96 matches each, v73 -> v74): Bo: drops 92 -> 96/96 (points against 69), top spin 96 -> 96, club 77 -> 83, steady (no
-  aim) 46 -> 37, aimer 91 -> 92. Ace: drops 96 -> 0/93, top spin 96 -> 96, club 82 -> 88, steady 4 -> 32, aimer 93 -> 95.
+  aim) 46 -> 37, aimer 91 -> 92. Ace: drops 96 -> 6/89, top spin 96 -> 96, club 82 -> 92, steady 4 -> 44, aimer 93 -> 94.
   Lou: everyone still wins 96/96 (level 3), a player who comes forward gives away a few more points (97 -> 108).
-  Stages 3/6/9/12 together: club 173 -> 163/192, aimer 187 -> 188, steady 73 -> 100.
+  Stages 3/6/9/12 together: club 173 -> 163/192, aimer 187 -> 189, steady 73 -> 102.
 - Not changed: always top spin still wins 96/96 everywhere (known since v69).
 - Tests: duel test checks the three styles, Bo's spot, Ace moving up only after the return, Lou's LOB plan (forward yes, back
   no), the LOB word drawn, and the card tip; wording test holds style lines to 30 characters and tips to 70.
