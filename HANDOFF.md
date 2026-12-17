@@ -64,6 +64,22 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 71 (2026-12-17): the opponent's misses come from your shots
+- Caro (2026-12-16, with the v69 fixes): "Oui, lance" to tying the opponent's misses to the player's shots instead of chance.
+- Measured on v69 (sim, 3 personas x stages 2/5/8): a computer opponent hit at the edge of its reach on 93% of its shots (it
+  swung the first frame the ball was in reach), so its scatter was err + about 2.2 every time and it missed about 1 ball in 4
+  whatever you did: 22% after an easy ball, 27% after a good one.
+- Now (`_ai`): an opponent in the ball's path waits for a clean contact, like you, and hits at the edge of its reach only when
+  the ball is getting away or about to bounce again. Its scatter comes from `_aiPressure` (PRESS_* constants): 0.5 for an easy
+  ball, plus how far it had to run against how far it could run in that time (`runFrom`, set on every hit), your perfect hit
+  (`b.perfect`), your drop when it stood at the back, your top spin. Only the opponents (team 1): the doubles partner is as before.
+- Sim (432 matches each side, same stages): opponent misses 10% after an easy ball, 23% when you made it run, 24% after a drop,
+  36% after a perfect hit. Whole matches stay as hard: club 147/216 (v69 103/144), steady 140/216 (82/144), hurry 101/216
+  (73/144); tapping at random still loses (random 3/24, tapping while moving 1/24 at stage 5). The high gold ball still comes on
+  about 17% of returns (v69 19%): it now also needs a pushed opponent (HIGH_BAD on the pressure).
+- A miss under pressure says which of your shots caused it (`pointWhyForced`: run / perfect / drop / top, EN and FR); an easy
+  ball the opponent misses gets the plain line. This replaces `pointWhyStretch`, which v69 showed on nearly every opponent miss.
+
 ## Version 70 (2026-12-16): the super is one special shot
 - Caro picked "Un seul coup spécial": a full gauge and a double tap (Space x2, E, the SUPER button) arm the super, the next decent
   hit is the character's special shot, and that is all. The 10 s power after it is gone (`_activatePower`/`_startPower`

@@ -241,7 +241,16 @@
   // High ball to attack: a stretched opponent pops the ball up (high and slow, shown gold over the ring). Attacking it
   // (a swipe to the side or a top spin) puts it away to the open side; a tap to the middle is a safe return, a missed chance.
   var HIGH_FROM = 1;        // ladder level (0 = first) from which stretched opponents pop the ball up
-  var HIGH_BAD = 0.6;       // how stretched (see _tryHit badness) an opponent must be to pop the ball up
+  // A computer opponent's shot scatters with the pressure your ball put on it (see _aiPressure), not with chance:
+  // an easy ball it waited for is rarely missed, a ball that made it run, a perfect hit, a drop that pulls it in from
+  // the back or a top spin is missed far more often. Tuned so a whole match is as hard as before (version 69).
+  var PRESS_BASE = 0.5;     // an easy ball
+  var PRESS_RUN = 0.7;      // added at full when it had to run flat out for the ball
+  var PRESS_RUN0 = 0.25;    // a run under this share of its top speed is no pressure
+  var PRESS_PERFECT = 0.4;  // your perfect hit (gold target)
+  var PRESS_DROP = 0.4;     // your drop when it stood at the back
+  var PRESS_TOP = 0.4;      // your top spin
+  var HIGH_BAD = 0.6;       // how pushed (see _aiPressure) an opponent must be to pop the ball up
   var HIGH_P = 0.5;         // chance that such a stretched return pops up (1 made the game too easy)
   var HIGH_OPEN = 5.5;      // the attack goes this far to the side with the most room
   var HIGH_SPEED = 1.15;    // the attack is this much faster than the shot it comes from
@@ -2193,6 +2202,11 @@
     if (shot.special) { smash = shot.special === "meteor"; speed = shot.speed; sigma = 0; badness = 0; }
     if (shot.combo) { sigma *= COMBO_AIM; badness = 0; }   // a combo finisher goes where it was aimed and clears the net
     b.combo = !!shot.combo;   // the opponent reads a finisher late (see _ai)
+    // Where each opponent stood when this ball was hit: how far it then had to run, and in how long, is how much
+    // pressure your shot put on it (see _aiPressure).
+    var now = this.now; this._teamActors(1 - a.team).forEach(function (f) { f.runFrom = { x: f.x, y: f.y, t: now }; });
+    b.perfect = !!a.human && badness < PERFECT_BAD && !shot.special;
+    b.kind = shot.kind || "";
     // (Rally ramp is applied as the ball clock rate `b.rate`, set below: speeding up the shot itself cannot work
     // because the arc must still clear the net.)
     var tx = shot.tx + gauss() * sigma, ty = shot.ty + gauss() * sigma * 1.3;
@@ -2226,7 +2240,9 @@
     b.top = shot.top ? 1 : 0;
     b.live = true; b.held = false; b.lastHitTeam = a.team; b.lastHitter = a; b.bounces = 0; b.hits += 1; b.id = ++this.ballId;
     b.special = shot.special || ""; b.from = { x: b.x, y: b.y, z: b.z };
-    b.stretched = !a.human && a.team === 1 && badness >= 0.5;   // you made them run for it
+    // Why your ball made the opponent miss, if it does (see _aiPressure and _pointText).
+    b.forced = !a.human && a.team === 1 && a._press ? a._press.cause : "";
+    a._press = null;
     b.youStretched = !!a.human && badness >= STRETCH_BAD;   // your own late, stretched hit (said if it misses)
     if (!a.human) { a.sig = false; if (a.skill && a.skill.mix) this._mixDeep = !this._mixDeep; }   // signature lob played; "mix" turns short/deep
     if (a.human && spin && this._m) this._m.spins = (this._m.spins || 0) + 1;
@@ -2317,6 +2333,25 @@
     this.fx.ring(p.x, p.y, "#ffd60a", 80);
   };
 
+  // How much your ball pushed a computer opponent, from PRESS_BASE (an easy ball it waited for) to 1: how far it had
+  // to run compared with how far it could run in the time it had, your perfect hit, your drop when it stood at the
+  // back, your top spin. Its shot then scatters with this, so its misses come from your shots; `cause` (the biggest
+  // part) says why on the point, if it misses.
+  Duel.prototype._aiPressure = function (a) {
+    var b = this.ball, k = a.skill || {}, r = a.runFrom, ratio = 0;
+    if (r) { var T = Math.max(0.15, this.now - r.t); ratio = Math.hypot(a.x - r.x, a.y - r.y) / (Math.max(1, k.speed || 12) * T); }
+    var parts = {
+      run: PRESS_RUN * clamp((ratio - PRESS_RUN0) / 0.5, 0, 1),
+      perfect: b.perfect ? PRESS_PERFECT : 0,
+      drop: b.kind === "drop" && r && Math.abs(r.y) > 12 ? PRESS_DROP : 0,
+      top: b.top ? PRESS_TOP : 0
+    };
+    var p = PRESS_BASE, cause = "", most = 0.2;
+    Object.keys(parts).forEach(function (c) { p += parts[c]; if (parts[c] > most) { most = parts[c]; cause = c; } });
+    a._press = { p: clamp(p, 0, 1), cause: cause, ratio: ratio };
+    return a._press.p;
+  };
+
   Duel.prototype._tryHit = function (a, shot, sigma) {
     var b = this.ball;
     // A dead ball (point already awarded, e.g. into the net) must never be hit: that restarted the rally phase and froze the match.
@@ -2340,6 +2375,7 @@
     if (volley && b.hits < 3) { this._point(1 - a.team, "twoBounce", a); return true; }
     if (volley && Math.abs(a.y) < KIT && !(a.human && this._pw("pass"))) { this._point(1 - a.team, "kitchen", a); return true; }
     var badness = clamp((d - 1.4) / (reach - 1.4), 0, 1);
+    if (!a.human && a.team === 1) badness = Math.max(badness, this._aiPressure(a));
     // Once the super is started (double tap), the next decent hit is the signature shot.
     var kind = a.human ? this._specialKind() : "", fired = "";
     if (kind && this._superShot && badness < 0.6) { shot = this._specialShot(kind); this._superShot = false; fired = kind; }
@@ -2545,7 +2581,14 @@
     else { a.vx = a.vy = 0; }
     if (incoming && a.mine && !a.leave) {
       var canVolley = k.volley && b.hits >= 3 && Math.abs(a.y) > KIT + 0.3 && b.z > 2.4 && b.z < 7;
-      if (b.bounces >= 1 || canVolley) this._tryHit(a, this._aiShot(a), k.err);
+      if (b.bounces >= 1 || canVolley) {
+        // Like you, a computer player in position waits for a clean contact while the ball still comes closer; it
+        // hits at the edge of its reach only when the ball is getting away or about to bounce again. So it is
+        // stretched (and misses more) when your ball made it run, not on every ball.
+        var bd = Math.hypot(b.x - a.x, b.y - a.y), nd = Math.hypot(b.x + b.vx * 0.05 - a.x, b.y + b.vy * 0.05 - a.y);
+        var dropping = b.bounces >= 1 && b.vz < 0 && b.z < 1.2;
+        if (a.team !== 1 || dropping || bd <= 1.4 || nd >= bd - 0.02) this._tryHit(a, this._aiShot(a), k.err);
+      }
     }
   };
 
@@ -2561,8 +2604,11 @@
   // The short reason shown on every point, then the rule behind it the first time it happens.
   Duel.prototype._pointText = function (team, reason, by) {
     var t = this.t, who = this._pointWho(team, reason, by), lines = (t.pointWhy || {})[reason] || {}, b = this.ball;
-    // A point the opponent gave away after you made it run says so, so good placement gets the credit.
-    if (team === 0 && (reason === "out" || reason === "net") && b && b.stretched && b.lastHitTeam === 1) return t.pointWhyStretch || "You made them run: their stretched shot missed.";
+    // A point the opponent gave away under pressure from your ball says which shot did it, so it gets the credit.
+    if (team === 0 && (reason === "out" || reason === "net") && b && b.forced && b.lastHitTeam === 1) {
+      var forced = (t.pointWhyForced || {})[b.forced];
+      if (forced) return forced;
+    }
     // Your own stretched hit that missed says why: it is the timing, not bad luck.
     if (who === "you" && (reason === "out" || reason === "net") && b && b.youStretched && b.lastHitTeam === 0 && t.shotStretch) return t.shotStretch;
     return lines[who] || lines.you || "";

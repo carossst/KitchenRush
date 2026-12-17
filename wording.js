@@ -274,7 +274,12 @@
       moveTipKeys: "No placement help from level 2: move to the ball with the arrows or WASD, then hit on green.",
       aimTipTouch: "Make them run: as you hit, swipe a little toward the side away from your opponent.",
       aimTipKeys: "Make them run: as you hit, hold the arrow toward the side away from your opponent.",
-      pointWhyStretch: "You made them run: their stretched shot missed.",
+      pointWhyForced: {
+        run: "You made them run: their stretched shot missed.",
+        perfect: "Your perfect hit forced the miss.",
+        drop: "Your drop pulled them in: their low ball missed.",
+        top: "Your top spin came too fast: their shot missed."
+      },
       bossSig: "When the \u201c!\u201d lights up over Captain Kitchen, a deep lob is coming: step back!",
       bossSigName: "Signature shot",
       bossSigHow: "When a \u201c!\u201d lights up over Captain Kitchen, a deep lob is coming to the side away from you. Step back as soon as you see it.",
@@ -576,7 +581,12 @@
       moveTipKeys: "Plus d’aide au placement à partir du niveau 2 : allez vers la balle avec les flèches, puis frappez au vert.",
       aimTipTouch: "Faites courir l’adversaire : en frappant, glissez un peu vers le côté opposé à lui.",
       aimTipKeys: "Faites courir l’adversaire : en frappant, tenez la flèche du côté opposé à lui.",
-      pointWhyStretch: "Vous l’avez fait courir : sa balle de rattrapage a raté.",
+      pointWhyForced: {
+        run: "Vous l’avez fait courir : sa balle de rattrapage a raté.",
+        perfect: "Votre coup parfait a forcé sa faute.",
+        drop: "Votre drop l’a fait monter : sa balle basse a raté.",
+        top: "Votre top spin arrivait trop vite : sa balle a raté."
+      },
       bossSig: "Quand le \u00ab ! \u00bb s’allume au-dessus de Captain Kitchen, un lob long arrive : reculez !",
       bossSigName: "Coup signature",
       bossSigHow: "Quand un \u00ab ! \u00bb s’allume au-dessus de Captain Kitchen, un lob long part du côté opposé à vous. Reculez dès que vous le voyez.",
