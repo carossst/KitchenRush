@@ -386,7 +386,11 @@
   // English is the base dictionary; French overrides it key by key, so a missing key never shows blank.
   Duel.prototype._dict = function () {
     var w = this.opts.wording || {}, en = w.duel || {};
-    return this.lang === "fr" ? Object.assign({}, en, w.duelFr || {}) : en;
+    var t = this.lang === "fr" ? Object.assign({}, en, w.duelFr || {}) : en;
+    // Opponent names follow the language (v73: "Rookie Rae" is "Rae la Recrue" in French). Every screen reads LADDER[i].name.
+    var names = this.lang === "fr" ? (w.duelFr || {}).oppNames || [] : [];
+    LADDER.forEach(function (o, i) { if (o.enName == null) o.enName = o.name; o.name = names[i] || o.enName; });
+    return t;
   };
 
   // ───────────────────────── DOM ─────────────────────────
@@ -906,7 +910,7 @@
 
   Duel.prototype._logMatch = function (won, s, isDaily) {
     var m = this._m || {}, all = readStats();
-    all.push({ day: new Date().toISOString().slice(0, 10), v: String((window.KR_CONFIG && window.KR_CONFIG.version) || ""), stage: this._lv(), world: this._world(), opp: this._opp().name,
+    all.push({ day: new Date().toISOString().slice(0, 10), v: String((window.KR_CONFIG && window.KR_CONFIG.version) || ""), stage: this._lv(), world: this._world(), opp: this._opp().enName || this._opp().name,
       twist: this._twist(), assist: !!this.save.assist, specials: m.specials || 0, spins: m.spins || 0,
       mode: isDaily ? "daily" : this.mode, you: s[0], them: s[1], sec: Math.round((Date.now() - (m.t0 || Date.now())) / 1000), maxRally: m.maxRally || 0, caps: m.caps || 0,
       powers: m.powers || 0, player: this._player().id, court: this._venueId(), src: (window.KR_Analytics && window.KR_Analytics.getSrc()) || "", pts: (m.pts || []).slice(0, 40) });
@@ -3859,6 +3863,6 @@
       return entry === "daily" || entry === "deep" ? entry : "";
     },
     ladder: LADDER,
-    _test: { seeded: seeded, dailyInfo: dailyInfo, aimToShot: aimToShot, POWERS: POWERS, cast: PLAYERS }
+    _test: { seeded: seeded, dailyInfo: dailyInfo, aimToShot: aimToShot, POWERS: POWERS, cast: PLAYERS, LADDER: LADDER }
   };
 })();

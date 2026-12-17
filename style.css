@@ -269,6 +269,14 @@ body {
   margin: 0 0 var(--space-6);
 }
 
+/* How to play: one short step per line (v73) */
+.kr-howto-steps {
+  margin: 0 0 var(--space-6);
+  padding-left: 1.4em;
+  line-height: 1.4;
+}
+.kr-howto-steps li { margin: 0 0 0.45em; overflow-wrap: anywhere; }
+
 .kr-subtitle {
   font-size: var(--fs-lg);
   color: rgb(var(--text-muted));

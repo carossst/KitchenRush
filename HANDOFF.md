@@ -64,6 +64,19 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 73 (2026-12-17): "How to play" describes the duel, and Rookie Rae has a French name
+- Caro (2026-12-17): "super fais tout ça" on the three-game review: rewrite "Comment jouer" and fix "Rookie Rae" (English name
+  in the French version). The playing style per opponent is a separate round.
+- The help (the "?" on the home screen) still described the old falling-balls game ("Balls drop onto the court", "you lose a
+  life"). It is now `howto.lines`: 8 short steps in EN and FR (move, hit on the green ring, aim, gold target, make them run,
+  drop from level 2, top spin from level 4, double tap for the special), then the two rules (bounce, Kitchen).
+  `openHowToModal` renders `lines` as a numbered list, with the old line1-3 kept as a fallback.
+- `duelFr.oppNames` gives French names by ladder position (only "Rae la Recrue" for now; the others already use pickleball
+  words French players say). `_dict()` sets `LADDER[i].name` from it on each language change and keeps the English one in
+  `enName`, so every screen (ladder, versus, daily, share card, boss banner) follows. The match log keeps the English name.
+- Tests: wording test holds each help step to 100 characters and bans lives / falling balls; duel test checks the names in FR
+  and EN.
+
 ## Version 72 (2026-12-17): points come from placement, not from timing alone
 - Caro (2026-12-17): "Oui, lance" to the next loop round, starting from the Dink Duel fixes in the three-game review
   ("on gagne encore au timing seul, sans viser", and DROP on the target against "Amortie" on the cards).

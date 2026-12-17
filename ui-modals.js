@@ -116,9 +116,12 @@
       var premium = !!(this._store("isPremium"));
 
       var h = '<h2 class="kr-h2">' + escapeHtml(w.title || "") + '</h2>';
-      h += '<p>' + escapeHtml(w.line1 || "") + '</p>';
-      h += '<p>' + escapeHtml(w.line2 || "") + '</p>';
-      h += '<p>' + escapeHtml(w.line3 || "") + '</p>';
+      var lines = Array.isArray(w.lines) && w.lines.length ? w.lines : [w.line1, w.line2, w.line3];   // v73: one line per step
+      if (Array.isArray(w.lines) && w.lines.length) {
+        h += '<ol class="kr-howto-steps">' + lines.map(function (l) { return '<li>' + escapeHtml(l || "") + '</li>'; }).join("") + '</ol>';
+      } else {
+        lines.forEach(function (l) { if (l) h += '<p>' + escapeHtml(l) + '</p>'; });
+      }
       if (w.ruleTitle) h += '<h3 class="kr-h3">' + escapeHtml(w.ruleTitle || "") + '</h3>';
       if (w.ruleSentence) h += '<p class="kr-muted">' + escapeHtml(w.ruleSentence || "") + '</p>';
 
