@@ -64,6 +64,27 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 74 (2026-12-17): three opponents each play their own way
+- Caro (2026-12-17): "super fais tout ça" on the three-game review; its last Dink Duel point was "give each opponent a way of
+  playing, and show its intent". Measured on v73 (sim, 96 matches each): always playing drops, or always top spin, beat every
+  opponent of world 1 (Bo 92 and 96/96, Ace 96 and 96/96), so no opponent asked for a different answer.
+- `LADDER[i].style` (world 1 order, kept in later worlds):
+  - "lob", Lobster Lou: when you stand forward (`|y| < STYLE_LOB_FWD` = 13) it plans a deep lob to your far side 45% of the
+    time (`STYLE_LOB_P`), and "LOB" (`t.lobWord`) shows over its head from the plan to the hit (`a.lobPlan`). The first time,
+    a banner says to step back (`save.lobTellSeen`). Its random lob chance went 0.35 -> 0.05, so lobs come from the plan.
+  - "back", Banger Bo: waits at y = 18 (`STYLE_BACK_Y`, others 15). react 0.22 -> 0.25, err 1.5 -> 2 to keep its level.
+  - "rush", Kitchen Ace: once the return is played (`b.hits >= 2`, rally) it waits at the Kitchen line + 3 (`STYLE_RUSH_Y`).
+    react 0.14 -> 0.12, err 0.9 -> 0.6 to keep its level. Also Captain Kitchen's partner in doubles.
+- Versus card: the trait line says the style ("Style: stays at the baseline") and a "How to beat it" box gives the answer
+  (`t.styles`, `t.styleBeat`, `t.styleTips`, EN and FR). Not in the Daily.
+- Sim (96 matches each, v73 -> v74): Bo: drops 92 -> 96/96 (points against 69), top spin 96 -> 96, club 77 -> 83, steady (no
+  aim) 46 -> 37, aimer 91 -> 92. Ace: drops 96 -> 0/93, top spin 96 -> 96, club 82 -> 88, steady 4 -> 32, aimer 93 -> 95.
+  Lou: everyone still wins 96/96 (level 3), a player who comes forward gives away a few more points (97 -> 108).
+  Stages 3/6/9/12 together: club 173 -> 163/192, aimer 187 -> 188, steady 73 -> 100.
+- Not changed: always top spin still wins 96/96 everywhere (known since v69).
+- Tests: duel test checks the three styles, Bo's spot, Ace moving up only after the return, Lou's LOB plan (forward yes, back
+  no), the LOB word drawn, and the card tip; wording test holds style lines to 30 characters and tips to 70.
+
 ## Version 73 (2026-12-17): "How to play" describes the duel, and Rookie Rae has a French name
 - Caro (2026-12-17): "super fais tout ça" on the three-game review: rewrite "Comment jouer" and fix "Rookie Rae" (English name
   in the French version). The playing style per opponent is a separate round.

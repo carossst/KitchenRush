@@ -51,6 +51,15 @@ for (const [lang, h] of [["en", en.KR_WORDING.howto], ["fr", fr.KR_WORDING.howto
 }
 ok(Array.isArray(duelFr.oppNames) && duelFr.oppNames[0] === "Rae la Recrue", "French first opponent has a French name");
 
+// Opponent styles (v74): one short line each on the versus card, phone-width.
+for (const [lang, w] of [["en", duel], ["fr", duelFr]]) {
+  for (const k of ["lob", "back", "rush"]) {
+    ok(typeof w.styles[k] === "string" && w.styles[k].length > 0 && w.styles[k].length <= 30, lang + ": style line too long (30 max): " + k);
+    ok(typeof w.styleTips[k] === "string" && w.styleTips[k].length > 0 && w.styleTips[k].length <= 70, lang + ": style tip too long (70 max): " + k);
+  }
+  ok(w.lobTell.length <= 80 && w.lobTell.indexOf(w.lobWord) >= 0, lang + ": the LOB banner must name the LOB word and stay short");
+}
+
 ok(en.KR_WORDING.landing.ctaPlay === "Play Classic", "English must stay the default");
 ok(fr.KR_WORDING.landing.ctaPlay === over.landing.ctaPlay && fr.KR_WORDING.landing.ctaPlay !== "Play Classic", "French merge did not apply");
 ok(fr.KR_LANG === "fr" && en.KR_LANG === "en", "KR_LANG not set");

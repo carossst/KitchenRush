@@ -36,13 +36,13 @@
       pal: { jerseyA: "#ffffff", jerseyB: "#ffe9b0", trim: "#f5a524", shorts: "#f5a524", hair: "#c9632b", band: "#f5a524", paddle: "#3fd0ff" } },
     { name: "Dinking Dee", tag: "Soft hands, short balls", look: 1, trait: "tempo", speed: 11.5, react: 0.3, err: 2, aggr: 0.35, lobP: 0.05, dinkP: 0.5, volley: false, judge: 1.4, pace: 0.9,
       pal: { jerseyA: "#ffffff", jerseyB: "#c8f5df", trim: "#22b07d", shorts: "#22b07d", hair: "#2b1d12", band: "#22b07d", paddle: "#ff5d8f" } },
-    { name: "Lobster Lou", tag: "Loves the high ball", look: 6, trait: "sides", speed: 12.5, react: 0.26, err: 1.7, aggr: 0.5, lobP: 0.35, dinkP: 0.2, volley: false, judge: 1, pace: 0.95,
+    { name: "Lobster Lou", tag: "Loves the high ball", look: 6, trait: "sides", style: "lob", speed: 12.5, react: 0.26, err: 1.7, aggr: 0.5, lobP: 0.05, dinkP: 0.2, volley: false, judge: 1, pace: 0.95,
       pal: { jerseyA: "#ffffff", jerseyB: "#ffd2c9", trim: "#e2452f", shorts: "#e2452f", hair: "#f2e2c4", band: "#e2452f", paddle: "#ffd60a" } },
-    { name: "Banger Bo", tag: "Hits everything hard", look: 5, trait: "right", speed: 13.5, react: 0.22, err: 1.5, aggr: 0.7, lobP: 0.05, dinkP: 0.1, volley: true, judge: 0.7, pace: 1.12,
+    { name: "Banger Bo", tag: "Hits everything hard", look: 5, trait: "right", style: "back", speed: 13.5, react: 0.25, err: 2, aggr: 0.7, lobP: 0.05, dinkP: 0.1, volley: true, judge: 0.7, pace: 1.12,
       pal: { jerseyA: "#ffffff", jerseyB: "#e2d3ff", trim: "#7b4dff", shorts: "#7b4dff", hair: "#20182e", band: "#7b4dff", paddle: "#9bffb0" } },
     { name: "Spin Sam", tag: "Finds every corner", look: 4, trait: "left", spin: 0.4, speed: 14.5, react: 0.18, err: 1.2, aggr: 0.82, lobP: 0.15, dinkP: 0.35, volley: true, judge: 0.4, pace: 1.05,
       pal: { jerseyA: "#ffffff", jerseyB: "#cfe6ff", trim: "#0f6fd6", shorts: "#0f6fd6", hair: "#101018", band: "#0f6fd6", paddle: "#ff8a3d" } },
-    { name: "Kitchen Ace", tag: "Owns the line", look: 7, trait: "tempo", spin: 0.2, speed: 15.5, react: 0.14, err: 0.9, aggr: 0.95, lobP: 0.2, dinkP: 0.4, volley: true, judge: 0.2, pace: 1.12,
+    { name: "Kitchen Ace", tag: "Owns the line", look: 7, trait: "tempo", style: "rush", spin: 0.2, speed: 15.5, react: 0.12, err: 0.6, aggr: 0.95, lobP: 0.2, dinkP: 0.4, volley: true, judge: 0.2, pace: 1.12,
       pal: { jerseyA: "#3a3a4a", jerseyB: "#11111a", shorts: "#000000", hair: "#101018", band: "#ffd60a", paddle: "#ffd60a", trim: "#ffd60a" } },
     // Final boss: bigger, red aura, "rage" at 3 points (faster, harder shots). Never gives a power.
     { name: "Captain Kitchen", tag: "Final boss: never misses a dink", look: 2, trait: "tempo", boss: true, spin: 0.3, speed: 17, react: 0.1, err: 0.7, aggr: 1, lobP: 0.1, dinkP: 0.45, sig: true, volley: true, judge: 0.1, pace: 1.18,
@@ -88,6 +88,14 @@
     if (you <= them) return 0;
     return them <= Math.floor(to * 0.35) ? 3 : you - them >= 3 ? 2 : 1;
   }
+  // A playing style per opponent (v74), so each one asks for its own answer instead of only better timing:
+  // "lob" (Lobster Lou) lobs over you when you have moved up, and shows LOB over its head as soon as it plans it;
+  // "back" (Banger Bo) waits at the baseline and never dinks, so a drop makes it run the whole court;
+  // "rush" (Kitchen Ace) runs up to the Kitchen line after the return, so a deep ball or a top spin goes past it.
+  var STYLE_LOB_P = 0.45;   // share of your balls a lob opponent answers with a lob when you stand forward
+  var STYLE_LOB_FWD = 13;   // "forward": you stand closer to the net than this (your baseline is 22, your home 15)
+  var STYLE_BACK_Y = 18;    // where a baseline opponent waits (others wait at 15)
+  var STYLE_RUSH_Y = KIT + 3;   // where a Kitchen-line opponent waits once the rally is on
   // Captain Kitchen's signature lob: how often it is planned when you stand at the net (normal, then in rage).
   var BOSS_SIG = 0.3, BOSS_SIG_RAGE = 0.45;
   var BOSS_WORLD_STEP = 0.5;   // how much tougher the boss gets each new world, as a share of the other opponents' step
@@ -300,6 +308,7 @@
     d.highHits = clamp(Math.floor(Number(d.highHits) || 0), 0, HIGH_TIP_DONE);
     d.capsTip = d.capsTip === true;
     d.bossSigSeen = d.bossSigSeen === true;
+    d.lobTellSeen = d.lobTellSeen === true;
     d.shotTips = { drop: !!(d.shotTips && d.shotTips.drop === true), topspin: !!(d.shotTips && d.shotTips.topspin === true) };
     var rs = {};
     if (d.rulesSeen && typeof d.rulesSeen === "object") ["out", "net", "twoBounce", "kitchen", "serveShort", "serveBox", "sideOut", "winner"].forEach(function (k) { if (d.rulesSeen[k] === true) rs[k] = true; });
@@ -590,7 +599,8 @@
       '<p class="kr-duel-kicker">' + esc((this._world() > 1 && !this.daily ? (t.worldLabel || "World {w}").replace("{w}", this._world()) + " \u00b7 " : "") + (opp.boss ? (t.bossLabel || "FINAL BOSS") : (t.levelLabel || "Level {n}").replace("{n}", this._lv() + 1)) + (this._replay() ? " \u00b7 " + (t.replayTag || "replay") : "")) + '</p>' +
       '<h2 class="kr-duel-name">' + esc(opp.name) + '</h2>' +
       '<p class="kr-muted">' + esc((t.tags && t.tags[this._oppIdx()]) || opp.tag || "") + '</p>' +
-      (opp.trait && t.traits ? '<p class="kr-muted kr-duel-trait">' + esc((t.traitLabel || "Style: {x}").replace("{x}", t.traits[opp.trait] || "")) + '</p>' : "") +
+      (opp.style && t.styles && !this.daily ? '<p class="kr-muted kr-duel-trait">' + esc((t.traitLabel || "Style: {x}").replace("{x}", t.styles[opp.style] || "")) + '</p>' :
+        opp.trait && t.traits ? '<p class="kr-muted kr-duel-trait">' + esc((t.traitLabel || "Style: {x}").replace("{x}", t.traits[opp.trait] || "")) + '</p>' : "") +
       this._twistHtml(this._twist()) + this._habitHtml() +
       (tabs.length > 1 ? '<div class="kr-duel-tabs" role="tablist">' + tabs.map(tabBtn).join("") + '</div>' : '') +
       panel("play", this._goalHtml(result) + this._streakHtml() +
@@ -640,8 +650,10 @@
     if (this.daily || this.drill) return "";
     var t = this.t, opp = this._opp(), hb = worldHabit(this._lv());
     if (opp.sig) return '<p class="kr-duel-twist kr-duel-twist--habit"><strong>' + esc(t.bossSigName || "Signature shot") + '</strong> ' + esc(t.bossSigHow || "When a \"!\" lights up over Captain Kitchen, a deep lob is coming. Step back.") + '</p>';
-    if (!hb) return "";
-    return '<p class="kr-duel-twist kr-duel-twist--habit"><strong>' + esc((t.habitNames || {})[hb] || hb) + '</strong> ' + esc((t.habitDescs || {})[hb] || "") + '</p>';
+    // The answer to this opponent's style (v74), then the world's habit.
+    var st = opp.style && t.styleTips ? '<p class="kr-duel-twist kr-duel-twist--habit"><strong>' + esc(t.styleBeat || "How to beat it") + '</strong> ' + esc(t.styleTips[opp.style] || "") + '</p>' : "";
+    if (!hb) return st;
+    return st + '<p class="kr-duel-twist kr-duel-twist--habit"><strong>' + esc((t.habitNames || {})[hb] || hb) + '</strong> ' + esc((t.habitDescs || {})[hb] || "") + '</p>';
   };
   Duel.prototype._assistHtml = function () {
     var t = this.t, on = !!this.save.assist;
@@ -1838,6 +1850,7 @@
   };
 
   // ───────────────────────── Match setup ─────────────────────────
+  function oppHomeY(o) { return o && o.style === "back" ? STYLE_BACK_Y : 15; }
   Duel.prototype._setupActors = function () {
     var opp = this._opp(), dbl = !this.daily && !this.drill && this.mode === "doubles";
     var hx = dbl ? (this.side === "left" ? -5 : 5) : 0;
@@ -1855,9 +1868,9 @@
     if (dbl) {
       var partner = opp.boss ? LADDER[5] : opp;
       var pal2 = Object.assign({}, partner.pal, { band: partner.pal.paddle }, LOOKS[(partner.look + 2) % LOOKS.length]);
-      A.push(actor(1, false, -5, 15, opp, oppPal, [-99, 0]));
-      A.push(actor(1, false, 5, 15, partner, pal2, [0, 99]));
-    } else A.push(actor(1, false, 0, 15, opp, oppPal, [-99, 99]));
+      A.push(actor(1, false, -5, oppHomeY(opp), opp, oppPal, [-99, 0]));
+      A.push(actor(1, false, 5, oppHomeY(partner), partner, pal2, [0, 99]));
+    } else A.push(actor(1, false, 0, oppHomeY(opp), opp, oppPal, [-99, 99]));
     this.actors = A;
     this.ball = null;
     this.score = [0, 0];
@@ -1916,7 +1929,7 @@
     // Wind level: a new gust for every point (strength and side). RNG is only drawn on a wind level, so the Daily stays seeded the same.
     this._wind = this._twist() === "wind" ? (rand() < 0.5 ? -1 : 1) * WIND_ACC * (0.6 + rand() * 0.4) : 0;
     this.phaseAt = this.now;
-    this.actors.forEach(function (a) { a.x = a.homeX; a.y = a.homeY; a.vx = a.vy = 0; a.swingUntil = 0; a.recoverUntil = 0; a.planId = -1; a.sig = false; });
+    this.actors.forEach(function (a) { a.x = a.homeX; a.y = a.homeY; a.vx = a.vy = 0; a.swingUntil = 0; a.recoverUntil = 0; a.planId = -1; a.sig = false; a.lobPlan = false; });
     var srv = this.srvActor && this.srvActor.team === this.serverTeam && this.actors.indexOf(this.srvActor) >= 0 ? this.srvActor : this._rightCourt(this.serverTeam);
     this.server = this.srvActor = srv;
     var box = this._placeForServe(srv);
@@ -2252,7 +2265,7 @@
     b.forced = !a.human && a.team === 1 && a._press ? a._press.cause : "";
     a._press = null;
     b.youStretched = !!a.human && badness >= STRETCH_BAD;   // your own late, stretched hit (said if it misses)
-    if (!a.human) { a.sig = false; if (a.skill && a.skill.mix) this._mixDeep = !this._mixDeep; }   // signature lob played; "mix" turns short/deep
+    if (!a.human) { a.sig = false; a.lobPlan = false; if (a.skill && a.skill.mix) this._mixDeep = !this._mixDeep; }   // signature lob played; "mix" turns short/deep
     if (a.human && spin && this._m) this._m.spins = (this._m.spins || 0) + 1;
     b.rate = (1 + clamp(Math.max(0, b.hits - 1) * 0.035, 0, 0.3)) * (this._twist() === "fast" ? 1.12 : 1);
     if (this._m) this._m.maxRally = Math.max(this._m.maxRally, b.hits);
@@ -2535,6 +2548,11 @@
       var fx = foes.length ? foes.reduce(function (s, f) { return s + f.x; }, 0) / foes.length : 0;
       return { tx: (fx > 0 ? -1 : 1) * 5.5, ty: dir * 18.5, speed: 30, loft: true, sig: true };
     }
+    // A lob opponent's planned lob (LOB over its head, see _ai): deep, to the side away from you.
+    if (a.lobPlan) {
+      var lx = foes.length ? foes.reduce(function (s, f) { return s + f.x; }, 0) / foes.length : 0;
+      return { tx: (lx > 0 ? -1 : 1) * (3 + rand() * 3), ty: dir * 18.5, speed: 30, loft: true };
+    }
     if (atNet && rand() < k.lobP) return { tx: (rand() - 0.5) * 12, ty: dir * 18, speed: 30, loft: true };
     var best = null, bestS = -1;
     var xs = [-7.6, -4, 0, 4, 7.6], ds = [3.8, 13, 18.6];
@@ -2573,7 +2591,12 @@
         // A curved ball and a special shot are read a little late.
         a.reactAt = this.now + k.react * (0.8 + rand() * 0.5) + Math.abs(b.spin || 0) * 0.12 + (b.special ? (k.boss ? 0.12 : 0.28) : 0) + (b.combo && !k.boss ? COMBO_LATE : 0) + (b.popKill && !k.boss ? HIGH_LATE : 0);
       }
-      a.sig = false;
+      a.sig = false; a.lobPlan = false;
+      if (k.style === "lob" && !this.drill && a.mine && !a.leave && b.hits >= 2 &&
+        this._teamActors(1 - a.team).some(function (f) { return Math.abs(f.y) < STYLE_LOB_FWD; }) && rand() < STYLE_LOB_P) {
+        a.lobPlan = true;
+        if (!this.save.lobTellSeen && !this.daily) { this.save.lobTellSeen = true; writeSave(this.save); this._banner(this.t.lobTell || "LOB over the opponent: a high ball is coming deep. Step back!", 2600, "bad"); }
+      }
       if (k.sig && !this.drill && a.mine && !a.leave && b.hits >= 2 && this._teamActors(1 - a.team).some(function (f) { return Math.abs(f.y) < KIT + 2; }) &&
         rand() < (this._rage ? BOSS_SIG_RAGE : BOSS_SIG)) {
         a.sig = true;
@@ -2583,7 +2606,11 @@
     var gx = a.homeX, gy = a.homeY;
     if (this.phase === "serve") { gx = a.x; gy = a.y; }   // everyone waits in place for the serve (the receiver stays in the diagonal court)
     if (incoming && a.mine && !a.leave) { if (this.now >= a.reactAt) { gx = a.goalX; gy = a.goalY; } else { gx = a.x; gy = a.y; } }
-    else if (b && b.live) gx = a.homeX + clamp(b.x - a.homeX, -3, 3) * 0.35;
+    else if (b && b.live) {
+      gx = a.homeX + clamp(b.x - a.homeX, -3, 3) * 0.35;
+      // A Kitchen-line opponent moves up once the return is played (the two-bounce rule is done) and waits there.
+      if (k.style === "rush" && b.hits >= 2 && this.phase === "rally") gy = (a.team === 1 ? 1 : -1) * STYLE_RUSH_Y;
+    }
     var dx = gx - a.x, dy = gy - a.y, d = Math.hypot(dx, dy), step = k.speed * ((k.boss && this._rage) ? 1.18 : 1) * dt;
     if (d > 0.15) { var m = Math.min(1, step / d); a.vx = dx * m / dt; a.vy = dy * m / dt; a.x += dx * m; a.y += dy * m; }
     else { a.vx = a.vy = 0; }
@@ -3261,6 +3288,13 @@
         g.lineWidth = 4; g.strokeStyle = "#0b1026"; g.fillStyle = "#ffd60a";
         g.strokeText("!", p.x, p.y - 100 * sc); g.fillText("!", p.x, p.y - 100 * sc); g.restore();
       }
+    }
+    // A lob opponent's tell: LOB over its head from the moment it plans the lob until it hits it.
+    if (a.lobPlan && b && b.live && !b.dead) {
+      var lfs = clamp(20 * sc, 14, 32);
+      g.save(); g.font = "900 " + Math.round(lfs) + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "bottom";
+      g.lineWidth = 4; g.strokeStyle = "#0b1026"; g.fillStyle = "#ffd60a";
+      g.strokeText(this.t.lobWord || "LOB", p.x, p.y - 100 * sc); g.fillText(this.t.lobWord || "LOB", p.x, p.y - 100 * sc); g.restore();
     }
     // The special shot lights its hitter up for as long as the ball is on its way.
     var aura = a.human && ((this._cine && (this.realNow || 0) - this._cine.t < 0.9) || (b && b.special && b.lastHitTeam === a.team && b.live && !b.dead)) ? POWER_RGB[this._equippedKey()] || "" : "";
