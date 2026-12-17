@@ -1120,10 +1120,10 @@ const results = await page.evaluate(() => {
     return eq([w2.lobP >= 0.35, !!w2.mix, !!w3.mix, !!bossW2.mix, bossW2.lobP, !!w1.mix, html2.indexOf("kr-duel-twist--habit") > 0], [true, false, true, false, 0.1, false, true]);
   });
   t("a point given away by a stretched opponent credits your placement", () => {
-    fresh(); d.ball = ball({ y: 0.05, vy: -10, lastHitTeam: 1, hits: 4, stretched: true }); d._stepBall(0.016);
-    const credit = d.bannerEl.textContent.indexOf(d.t.pointWhyStretch) >= 0;
+    fresh(); d.ball = ball({ y: 0.05, vy: -10, lastHitTeam: 1, hits: 4, forced: "run" }); d._stepBall(0.016);
+    const credit = d.bannerEl.textContent.indexOf(d.t.pointWhyForced.run) >= 0;
     fresh(); d.ball = ball({ y: 0.05, vy: -10, lastHitTeam: 1, hits: 4 }); d._stepBall(0.016);
-    const plain = d.bannerEl.textContent.indexOf(d.t.pointWhyStretch) < 0;
+    const plain = d.bannerEl.textContent.indexOf(d.t.pointWhyForced.run) < 0;
     return eq([d.score, credit, plain], [[1, 0], true, true]);
   });
   t("three losses in a row on a level offer a rematch in Relaxed mode", () => {
