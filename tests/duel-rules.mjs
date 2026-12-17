@@ -210,8 +210,36 @@ const results = await page.evaluate(() => {
       d._drawActor(g, d.human); const ready = seen.pop();
       d._point(1, "out"); d.phaseAt = d.now - 0.5; d.actors.forEach((a) => { a.vx = a.vy = 0; a.swingAnim = 0; });
       d._drawActor(g, d.human); d._drawActor(g, d.actors[1]);
-      return eq([ready, seen[0], seen[1]], ["ready", "slump", "cheer"]);
+      d.phaseAt = d.now - 1; d._drawActor(g, d.actors[1]);
+      return eq([ready, seen[0], seen[1], seen[2]], ["ready", "slump", "clap", "cheer"]);
     } finally { C.draw = orig; }
+  });
+  t("doubles: the partners who win the point walk to each other and tap paddles, the losers slump", () => {
+    const C = window.KR_CHARACTERS, orig = C.draw, seen = [];
+    d.save.official = false; d.mode = "doubles"; d.side = "right"; d.save.coached = true; d._startMatch(); d.paused = true; d.phase = "rally";
+    try {
+      const mates = d.actors.filter((a) => a.team === 0), gap0 = Math.abs(mates[0].x - mates[1].x);
+      d.ball = ball({ y: 10, lastHitTeam: 0, hits: 4 }); d._point(0, "winner");
+      for (let i = 0; i < 60; i++) { d.now += 1 / 60; d._celebrate(1 / 60); }
+      const gap1 = Math.abs(mates[0].x - mates[1].x), met = !!(d._cheer && d._cheer.met);
+      C.draw = (g, o) => seen.push([o.state, o.side]);
+      d.actors.forEach((a) => { a.vx = a.vy = 0; a.swingAnim = 0; d._drawActor(d.canvas.getContext("2d"), a); });
+      const left = mates[0].x < mates[1].x ? mates[0] : mates[1], st = d.actors.map((a, i) => a.team === 0 ? seen[i][0] + ":" + (a === left ? seen[i][1] : -seen[i][1]) : seen[i][0]);
+      return eq([gap1 < gap0, gap1 < 3.1, met, st.sort()], [true, true, true, ["slump", "slump", "tap:1", "tap:1"]]) === true ? true : "gaps " + gap0 + " " + gap1;
+    } finally { C.draw = orig; d.mode = "singles"; }
+  });
+  t("the point text says what happened: an easy ball the opponent missed is their mistake, a ball that got past you says why", () => {
+    fresh(); d.daily = null; d.drill = null; const w = d.t, at = (o) => { d.ball = ball(Object.assign({ x: d.human.x, y: d.human.y - 2, lastHitTeam: 1, hits: 4, bounces: 2 }, o)); return d.ball.id; };
+    at({ lastHitTeam: 1, bounces: 0 }); const easyNet = d._pointText(0, "net") === w.pointWhyEasy.net, easyOut = d._pointText(0, "out") === w.pointWhyEasy.out;
+    at({ forced: "run" }); const forced = d._pointText(0, "out") === w.pointWhyForced.run;
+    at({ isServe: true, hits: 1 }); const serve = d._pointText(0, "net") === w.pointWhy.net.them;
+    let id = at({}); d._noteTap(id, "early"); d._greenBall = id; const early = d._pointText(1, "winner") === w.pointMiss.early;
+    id = at({}); d._greenBall = id; const noTap = d._pointText(1, "winner") === w.pointMiss.noTap;
+    id = at({}); d._greenBall = -1; const far = d._pointText(1, "winner") === w.pointMiss.far;
+    id = at({}); d._noteTap(id, "ring"); d._greenBall = id; const tried = d._pointText(1, "winner") === w.pointWhy.winner.you;
+    // Real taps: one far from the ball counts as early, one on the green ring does not.
+    id = at({ y: 12, bounces: 0 }); d.human.recoverUntil = 0; d._swing(0, 0, 0); const realEarly = d._tapNote.id === id && d._tapNote.early;
+    return eq([easyNet, easyOut, forced, serve, early, noTap, far, tried, realEarly], [true, true, true, true, true, true, true, true, true]);
   });
   t("a clean hit (well placed) is marked, a stretched one is not", () => {
     fresh(); const h = hitter(0, -12);
@@ -1035,7 +1063,7 @@ const results = await page.evaluate(() => {
     fresh(); const P = d.t.pointWhy;
     d.ball = ball({ lastHitTeam: 0, lastHitter: d.human }); d._point(1, "out"); const you = d.bannerEl.textContent.indexOf(P.out.you) === 0;
     d.phase = "rally"; d.ball = ball({ lastHitTeam: 0, lastHitter: { human: false, team: 0 } }); d._point(1, "net"); const partner = d.bannerEl.textContent.indexOf(P.net.partner) === 0;
-    d.phase = "rally"; d.ball = ball({ lastHitTeam: 1, lastHitter: d.actors[1] }); d._point(0, "out"); const them = d.bannerEl.textContent.indexOf(P.out.them) === 0;
+    d.phase = "rally"; d.ball = ball({ lastHitTeam: 1, lastHitter: d.actors[1] }); d._point(0, "out"); const them = d.bannerEl.textContent.indexOf(d.t.pointWhyEasy.out) === 0;
     d.phase = "rally"; const h = hitter(0, -3); d.ball = ball({ x: 0, y: -3.5, z: 2, lastHitTeam: 1, hits: 3 }); d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0); const kitchen = d.bannerEl.textContent.indexOf(P.kitchen.you) === 0;
     return eq([you, partner, them, kitchen], [true, true, true, true]);
   });

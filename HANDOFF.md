@@ -64,6 +64,14 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 76 (2026-12-17): honest point texts, why a ball got past you, paddle tap after a won point
+
+Caro: "on comprend pas pourquoi on touche la balle parfois" and "le texte pour autre equipe pas juste".
+- An opponent miss with nothing in your shot behind it (no run, perfect hit, drop or top spin) now says "Leur faute : une balle facile mise dans le filet / envoyée dehors" instead of a plain "Leur balle est sortie". About 23 % of your points were such easy misses.
+- A ball that bounces twice on your side says why, from what you did with that ball (`_noteTap` in `_swing`, `_greenBall` from the frame, `_missWhy`): tapped before the ring ("Trop tôt"), the ring was green with no tap, or never in reach ("Trop loin"). In doubles only for the ball that was closer to you than to your partner. A tap on the ring that still missed keeps the old line.
+- Celebration: in doubles the partners who win the point walk to each other and tap paddles (state "tap" in characters.js, `_celebrate` brings their paddles together on screen, small spark and a "pock" for your team). A singles winner pats the paddle with the free hand ("clap") then cheers. Reduced motion: no walk, the old cheer.
+- Measuring note: sim runs at "stage 0" without a fresh save drifted to level 2 after the first win. Clean runs (fresh save each match): novice with placement help wins 16/16 at level 1, alone 4/16; at level 2 (no help) 0/16 and returns 51 % (26 % of balls tapped before the ring); steady player 10/16 at level 2.
+
 ## Version 75 (2026-12-17): character cards say what the player does better, no weakness line
 - Caro (2026-12-17) found Jay's card still unclear: "Atout : Droitier. 40 % de temps en plus pour viser." and
   "Point faible : Vitesse et portée normales." Right-handed is not a strength (the hand is looks only), "40 % of time"

@@ -280,6 +280,15 @@
         drop: "Your drop pulled them in: their low ball missed.",
         top: "Your top spin came too fast: their shot missed."
       },
+      pointWhyEasy: {
+        net: "Their mistake: an easy ball into the net.",
+        out: "Their mistake: an easy ball hit out."
+      },
+      pointMiss: {
+        early: "Too early: tap when the ring at your feet turns green.",
+        noTap: "The ring was green: tap right then to hit.",
+        far: "Out of reach: move toward the ball once it crosses the net."
+      },
       bossSig: "When the \u201c!\u201d lights up over Captain Kitchen, a deep lob is coming: step back!",
       bossSigName: "Signature shot",
       bossSigHow: "When a \u201c!\u201d lights up over Captain Kitchen, a deep lob is coming to the side away from you. Step back as soon as you see it.",
@@ -594,6 +603,15 @@
         perfect: "Votre coup parfait a forcé sa faute.",
         drop: "Votre drop l’a fait monter : sa balle basse a raté.",
         top: "Votre top spin arrivait trop vite : sa balle a raté."
+      },
+      pointWhyEasy: {
+        net: "Leur faute : une balle facile mise dans le filet.",
+        out: "Leur faute : une balle facile envoyée dehors."
+      },
+      pointMiss: {
+        early: "Trop tôt : tapez quand l'anneau à vos pieds devient vert.",
+        noTap: "L'anneau était vert : tapez à ce moment-là pour frapper.",
+        far: "Trop loin : allez vers la balle dès qu'elle passe le filet."
       },
       bossSig: "Quand le \u00ab ! \u00bb s’allume au-dessus de Captain Kitchen, un lob long arrive : reculez !",
       bossSigName: "Coup signature",

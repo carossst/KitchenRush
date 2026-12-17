@@ -60,6 +60,12 @@ for (const [lang, w] of [["en", duel], ["fr", duelFr]]) {
   ok(w.lobTell.length <= 80 && w.lobTell.indexOf(w.lobWord) >= 0, lang + ": the LOB banner must name the LOB word and stay short");
 }
 
+// Point texts (v76): an easy opponent miss is named as their mistake; a ball that got past you says why. One phone line pair.
+for (const [lang, w] of [["en", duel], ["fr", duelFr]]) {
+  for (const k of ["net", "out"]) ok(typeof w.pointWhyEasy[k] === "string" && w.pointWhyEasy[k].length > 0 && w.pointWhyEasy[k].length <= 60, lang + ": easy-miss line too long (60 max): " + k);
+  for (const k of ["early", "noTap", "far"]) ok(typeof w.pointMiss[k] === "string" && w.pointMiss[k].length > 0 && w.pointMiss[k].length <= 60, lang + ": miss line too long (60 max): " + k);
+}
+
 ok(en.KR_WORDING.landing.ctaPlay === "Play Classic", "English must stay the default");
 ok(fr.KR_WORDING.landing.ctaPlay === over.landing.ctaPlay && fr.KR_WORDING.landing.ctaPlay !== "Play Classic", "French merge did not apply");
 ok(fr.KR_LANG === "fr" && en.KR_LANG === "en", "KR_LANG not set");
