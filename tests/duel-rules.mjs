@@ -258,7 +258,7 @@ const results = await page.evaluate(() => {
       return eq([perfect, stretched, d._pointText(1, "net"), d.t.cleanHit.length > 0], [[true, "", ""], [true, true], d.t.shotStretch, true]);
     } finally { d._launch = orig; d.stage = 0; }
   });
-  t("the opponent misses because of your shot: an easy ball is played clean; a perfect hit, a run or a drop push it, and its miss says which", () => {
+  t("the opponent misses because of your shot: an easy ball is played clean; a placed perfect hit, a run or a drop push it, and its miss says which", () => {
     fresh(); d.daily = null; d.level = null; d.drill = null;
     const o = d.actors.find((a) => a.team === 1); let bad = null;
     const orig = d._launch; d._launch = function (a, shot, sigma, badness) { if (a === o) bad = badness; return orig.apply(this, arguments); };
@@ -271,14 +271,21 @@ const results = await page.evaluate(() => {
         return [Math.round(bad * 100) / 100, d.ball.forced];
       };
       const easy = play([0, 15], [0, 15], {});
-      const perfect = play([0, 15], [0, 15], { perfect: true });
+      const perfect = play([0, 15], [0, 15], { perfect: true, placed: true });
+      const middle = play([0, 15], [0, 15], { perfect: true, placed: false });   // a perfect ball to the middle is easy
       const run = play([-8, 15], [8, 15], {});
       const drop = play([0, 18], [0, 18], { kind: "drop" });
       d._point(0, "out");
       const why = d.t.pointWhyForced || {};
-      return eq([easy, perfect[1], run[1], drop[1], perfect[0] > easy[0] + 0.3, run[0] > easy[0] + 0.3, d._pointText(0, "out"), !!(why.run && why.perfect && why.drop && why.top)],
-        [[0.5, ""], "perfect", "run", "drop", true, true, why.drop, true]);
+      return eq([easy, middle, perfect[1], run[1], drop[1], perfect[0] > easy[0] + 0.3, run[0] > easy[0] + 0.3, d._pointText(0, "out"), !!(why.run && why.perfect && why.drop && why.top)],
+        [[0.4, ""], [0.4, ""], "perfect", "run", "drop", true, true, why.drop, true]);
     } finally { d._launch = orig; }
+  });
+  t("a serve is never a perfect hit, and only a placed perfect hit (to a side, a drop or a top spin) counts as placed", () => {
+    fresh(); d.daily = null; d.level = null; d.drill = null;
+    const h = d.human, launch = (hits, aimX, shot) => { h.aimX = aimX; d.ball = ball({ x: h.x, y: h.y, z: 1.5, lastHitTeam: 1, bounces: 1, hits: hits }); d._launch(h, shot, 0.55, 0.1); return [d.ball.perfect, d.ball.placed]; };
+    return eq([launch(0, 0.8, { tx: 6, ty: 13, speed: 33 }), launch(3, 0, { tx: 0, ty: 13, speed: 33 }), launch(3, 0.65, { tx: 5, ty: 13, speed: 33 }), launch(3, 0, { tx: 0, ty: 6, speed: 22, kind: "drop" })],
+      [[false, true], [true, false], [true, true], [true, true]]);
   });
   t("a computer opponent in the ball's path waits for a clean contact instead of hitting at the edge of its reach", () => {
     fresh(); d.daily = null; d.level = null; d.drill = null;

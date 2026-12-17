@@ -64,6 +64,21 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 72 (2026-12-17): points come from placement, not from timing alone
+- Caro (2026-12-17): "Oui, lance" to the next loop round, starting from the Dink Duel fixes in the three-game review
+  ("on gagne encore au timing seul, sans viser", and DROP on the target against "Amortie" on the cards).
+- Measured on v71 (sim, steady / aimer / club x stages 3, 6, 9): a player with good timing who never aims won 43/72 and never
+  hit a winner; every point was an opponent miss. Cause: every human serve had badness 0.1, so it counted as a perfect hit and
+  the return was missed 40% of the time, and a perfect ball to the middle pushed the opponent as much as a placed one.
+- Now: a serve is never a perfect hit (`b.hits >= 1`), and a perfect hit pushes the opponent only when placed (`b.placed`:
+  aimed at least PLACED_AIM = 0.3 to a side, a drop, a top spin or a combo finisher). PRESS_BASE 0.5 -> 0.4 (an easy ball is
+  missed 5% instead of 8%), PRESS_RUN 0.7 -> 1.0 (making it run pays more).
+- Sim (96 matches each, stages 3/6/9): never aims 38/96 (v71 43/72), always aims to the open side 67/96 (v71 57/72), club
+  (moves, drops and top spin, no side aim) 54/96 (v71 44/72). The gap between aiming and not aiming went from 19 to 30 points
+  of win rate. Level 1 unchanged (steady 9/16 against 8/16, hurry 8/16 against 8/16).
+- FR: the feather super is now "Drop plume" (was "Amortie plume"), as the target, the tips and the miss line all say "drop".
+  "Amorti" stays for the dink (boss tag, endings).
+
 ## Version 71 (2026-12-17): the opponent's misses come from your shots
 - Caro (2026-12-16, with the v69 fixes): "Oui, lance" to tying the opponent's misses to the player's shots instead of chance.
 - Measured on v69 (sim, 3 personas x stages 2/5/8): a computer opponent hit at the edge of its reach on 93% of its shots (it

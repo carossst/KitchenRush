@@ -243,11 +243,12 @@
   var HIGH_FROM = 1;        // ladder level (0 = first) from which stretched opponents pop the ball up
   // A computer opponent's shot scatters with the pressure your ball put on it (see _aiPressure), not with chance:
   // an easy ball it waited for is rarely missed, a ball that made it run, a perfect hit, a drop that pulls it in from
-  // the back or a top spin is missed far more often. Tuned so a whole match is as hard as before (version 69).
-  var PRESS_BASE = 0.5;     // an easy ball
-  var PRESS_RUN = 0.7;      // added at full when it had to run flat out for the ball
+  // the back or a top spin is missed far more often. A serve and a perfect ball to the middle are no pressure (v72).
+  var PRESS_BASE = 0.4;     // an easy ball (v72: 0.5 gave a player who never aimed too many free points)
+  var PRESS_RUN = 1.0;      // added at full when it had to run flat out for the ball (v72: 0.7, now placement pays more)
   var PRESS_RUN0 = 0.25;    // a run under this share of its top speed is no pressure
-  var PRESS_PERFECT = 0.4;  // your perfect hit (gold target)
+  var PRESS_PERFECT = 0.4;  // your perfect hit (gold target), when placed
+  var PLACED_AIM = 0.3;     // how far to a side you must aim for a shot to count as placed
   var PRESS_DROP = 0.4;     // your drop when it stood at the back
   var PRESS_TOP = 0.4;      // your top spin
   var HIGH_BAD = 0.6;       // how pushed (see _aiPressure) an opponent must be to pop the ball up
@@ -2205,7 +2206,10 @@
     // Where each opponent stood when this ball was hit: how far it then had to run, and in how long, is how much
     // pressure your shot put on it (see _aiPressure).
     var now = this.now; this._teamActors(1 - a.team).forEach(function (f) { f.runFrom = { x: f.x, y: f.y, t: now }; });
-    b.perfect = !!a.human && badness < PERFECT_BAD && !shot.special;
+    b.perfect = !!a.human && badness < PERFECT_BAD && !shot.special && b.hits >= 1;   // a serve is never a perfect hit
+    // Placed: sent to a side, or a drop or top spin. A perfect hit only pushes the opponent when it is placed (a perfect
+    // ball to the middle is tight but easy to return), so timing alone no longer wins points (see _aiPressure).
+    b.placed = !!a.human && (Math.abs(a.aimX || 0) >= PLACED_AIM || shot.kind === "drop" || shot.kind === "topspin" || !!shot.combo);
     b.kind = shot.kind || "";
     // (Rally ramp is applied as the ball clock rate `b.rate`, set below: speeding up the shot itself cannot work
     // because the arc must still clear the net.)
@@ -2342,7 +2346,7 @@
     if (r) { var T = Math.max(0.15, this.now - r.t); ratio = Math.hypot(a.x - r.x, a.y - r.y) / (Math.max(1, k.speed || 12) * T); }
     var parts = {
       run: PRESS_RUN * clamp((ratio - PRESS_RUN0) / 0.5, 0, 1),
-      perfect: b.perfect ? PRESS_PERFECT : 0,
+      perfect: b.perfect && b.placed ? PRESS_PERFECT : 0,
       drop: b.kind === "drop" && r && Math.abs(r.y) > 12 ? PRESS_DROP : 0,
       top: b.top ? PRESS_TOP : 0
     };
