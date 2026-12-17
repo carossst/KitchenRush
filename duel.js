@@ -2152,7 +2152,9 @@
     // the air, and the player needs a moment to recover from it. Every tap made while recovering is lost and starts the
     // recovery again, so tapping nonstop never swings when the ball arrives (nonstop tapping while moving won 12 and
     // 14 of 24 simulated matches at levels 1 and 4, more than a player who waits for the ring). One tap per ball is unaffected.
+    var inb = this.phase === "rally" && this.ball && this.ball.live && this.ball.lastHitTeam === 1 ? this.ball.id : null;
     if (this.phase === "rally" && this.now < (h.recoverUntil || 0)) {
+      if (inb != null) this._noteTap(inb, "early");
       h.recoverUntil = this.now + SWING_RECOVER; h.armedBall = null;
       this._shotFeedback = "shotSpam"; this._shotFeedbackUntil = this.now + 1.2;
       return;
@@ -2169,6 +2171,7 @@
     // From level 4 an orange ring warns just before the green one: a tap made on it waits a little longer for the ball.
     // A tap on it is kept and fires the moment the ring turns green, without ending the slow motion.
     var ready = !green && this.phase === "rally" && b && this._readyCue();
+    if (inb != null) this._noteTap(inb, green || soon || ready ? "ring" : "early");
     h.greenSwing = green;
     h.swingAnim = this.now + 0.3;
     h.swung = false;
@@ -2178,6 +2181,14 @@
     if (this.phase === "rally" && !green && !soon) h.recoverUntil = this.now + SWING_RECOVER;
     h.swingUntil = this.now + ((green || soon) && this._forgiving() ? 0.6 : 0.26);
     this._shotAttempt = this.phase === "rally" && this.ball && this.ball.live && !this.ball.dead ? this.ball.id : null;
+  };
+
+  // What the player did with the incoming ball, for the point text when it gets past them: a tap before the ring
+  // ("early") stays the reason even if a later tap came on the ring, since that tap was lost to the recovery.
+  Duel.prototype._noteTap = function (id, kind) {
+    var n = this._tapNote;
+    if (!n || n.id !== id) n = this._tapNote = { id: id, early: false, ring: false };
+    n[kind] = true;
   };
 
   // ───────────────────────── Shots ─────────────────────────
@@ -2647,9 +2658,31 @@
       var forced = (t.pointWhyForced || {})[b.forced];
       if (forced) return forced;
     }
+    // An easy ball the opponent missed on its own (nothing in your shot pushed it) says so plainly: it is their mistake.
+    if (team === 0 && (reason === "out" || reason === "net") && b && !b.forced && b.lastHitTeam === 1 && !b.isServe) {
+      var easy = (t.pointWhyEasy || {})[reason];
+      if (easy) return easy;
+    }
+    // A ball that got past you says why, from what you did: tapped before the ring, no tap on the ring, or never in reach.
+    if (team === 1 && reason === "winner" && b && b.lastHitTeam === 1) {
+      var miss = this._missWhy(b);
+      if (miss) return miss;
+    }
     // Your own stretched hit that missed says why: it is the timing, not bad luck.
     if (who === "you" && (reason === "out" || reason === "net") && b && b.youStretched && b.lastHitTeam === 0 && t.shotStretch) return t.shotStretch;
     return lines[who] || lines.you || "";
+  };
+
+  Duel.prototype._missWhy = function (b) {
+    var m = this.t.pointMiss || {}, h = this.human; if (!h) return "";
+    // In doubles only the ball that was yours to play: the one closer to you than to your partner.
+    var mate = this.actors.filter(function (a) { return a.team === 0 && !a.human; })[0];
+    if (mate && Math.hypot(b.x - mate.x, b.y - mate.y) < Math.hypot(b.x - h.x, b.y - h.y)) return "";
+    var n = this._tapNote && this._tapNote.id === b.id ? this._tapNote : null, ring = this._greenBall === b.id;
+    if (n && n.early && m.early) return m.early;
+    if (ring && !n && m.noTap) return m.noTap;
+    if (!ring && m.far) return m.far;
+    return "";
   };
 
   Duel.prototype._point = function (team, reason, by) {
@@ -2661,6 +2694,9 @@
     // A lost point breaks the combo; a won point keeps it, so the chain can run over several short points.
     if (team !== 0) this.combo = { n: 0, last: "" };
     this._pointTeam = team;
+    // Doubles partners who win the point walk to each other and tap paddles (not with reduced motion: they cheer in place).
+    var mates = this.actors.filter(function (a) { return a.team === team; });
+    this._cheer = this.mode === "doubles" && mates.length === 2 && !reducedMotion() ? { mates: mates, met: false } : null;
     this._guidedReturn = false;
     this._coachSuccessUntil = 0;
     this.phaseAt = this.now;
@@ -2874,7 +2910,37 @@
     var steps = 4; for (var i = 0; i < steps; i++) this._stepBall(dt / steps);
     // Watchdog: a rally whose ball is no longer live must end, otherwise the match would hang.
     if (this.phase === "rally" && this.ball && !this.ball.live) this._point(1 - this.ball.lastHitTeam, "out");
+    this._celebrate(dt);
     if (this.phase === "point" && this.now - this.phaseAt > (this._pointHold || 1.35)) this._afterPoint();
+  };
+
+  // Size of a player drawn at p (same rule as _drawActor), used to bring two partners' paddles together on screen.
+  Duel.prototype._actorScale = function (a, p) {
+    return p.s * (this.H / this.W > 1.25 ? 0.142 : 0.112) * (a.skill && a.skill.boss ? 1.35 : (a.team === 1 ? 1.2 : 1));
+  };
+
+  // After a won point in doubles the two partners walk toward each other and tap paddles, with a small spark where they meet.
+  Duel.prototype._celebrate = function (dt) {
+    var c = this._cheer, since = this.now - this.phaseAt;
+    if (!c || this.phase !== "point" || since < 0.15 || since > 1.3) return;
+    var A = c.mates[0], B = c.mates[1]; if (A.x > B.x) { A = c.mates[1]; B = c.mates[0]; }
+    var y = (A.y + B.y) / 2, mid = (A.x + B.x) / 2, p0 = this._project(mid, y, 0), p1 = this._project(mid + 1, y, 0);
+    var ppm = Math.abs(p1.x - p0.x) || 1, gap = clamp(49 * this._actorScale(A, p0) / ppm, 0.8, 3);
+    var arrived = 0;
+    [[A, mid - gap / 2], [B, mid + gap / 2]].forEach(function (e) {
+      var a = e[0], dx = e[1] - a.x, dy = y - a.y, d = Math.hypot(dx, dy), step = 9 * dt;
+      if (d > 0.06) { var m = Math.min(1, step / d); a.x += dx * m; a.y += dy * m; a.vx = dx * m / dt; a.vy = dy * m / dt; }
+      else { a.vx = a.vy = 0; arrived++; }
+    });
+    A.cheerSide = 1; B.cheerSide = -1;
+    if (arrived === 2 && !c.met) {
+      c.met = true;
+      if (this.fx && !this.fx.reduced) {
+        var sp = this._project(mid, y, 0), s = this._actorScale(A, sp);
+        this.fx.burst(sp.x, sp.y - 53 * s, ["#ffd60a", "#ffffff", "#e8ff3a"], 12, { speed: 160, up: 60, life: 420, size: 2.4 });
+      }
+      if (A.team === 0) this._sound("bounce");
+    }
   };
 
   // ───────────────────────── Camera ─────────────────────────
@@ -3277,7 +3343,14 @@
     if (this.now >= a.swingAnim) a.side = b && b.live && !b.dead && Math.abs(b.x - a.x) > 1.5 ? (b.x >= a.x ? 1 : -1) : handSide;
     // Body language: celebrate or slump after a point, crouch ready while the ball is coming.
     var since = this.now - this.phaseAt;
-    if (this.phase === "point" && this._pointTeam != null && since > 0.2 && since < 1.3 && this.now >= a.swingAnim && sp < 1.5) state = a.team === this._pointTeam ? "cheer" : "slump";
+    if (this.phase === "point" && this._pointTeam != null && since > 0.2 && since < 1.3 && this.now >= a.swingAnim && sp < 1.5) {
+      // Winners: partners in doubles tap paddles once they meet; a singles winner pats the paddle with the free hand.
+      var c = this._cheer, mate = c && c.mates.indexOf(a) >= 0;
+      if (a.team !== this._pointTeam) state = "slump";
+      else if (mate && c.met) { state = "tap"; a.side = a.cheerSide || 1; }
+      else if (!c && this.mode !== "doubles") state = since < 0.75 ? "clap" : "cheer";
+      else state = "cheer";
+    }
     else if (state === "idle" && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam !== a.team) state = "ready";
     if (a.skill && a.skill.boss) {
       var rg = !!this._rage, pu = Math.sin(this.now * (rg ? 12 : 4));

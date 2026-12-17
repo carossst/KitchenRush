@@ -88,7 +88,7 @@
 
   /**
    * opts: { x, y, scale, now, state, side, facing, role, lookX, lite }
-   *   state  : idle | ready | cheer | slump | running | runLeft | runRight | runUp | runDown | swing | swingForehand | swingBackhand | swingServe | serveReady
+   *   state  : idle | ready | cheer | tap | clap | slump | running | runLeft | runRight | runUp | runDown | swing | swingForehand | swingBackhand | swingServe | serveReady
    *            swingServe: underhand serve, low to high; serveReady: waiting to serve, paddle low. ready: knees bent, paddle up, waiting for the ball. cheer: hop with both arms up. slump: head down, paddle low.
    *   side   : +1 paddle on the right of the screen, -1 on the left
    *   facing : "back" (player) or "front" (opponent)
@@ -109,13 +109,15 @@
     var running = state.indexOf("run") === 0;
     var swinging = state.indexOf("swing") === 0;
     var ready = state === "ready", cheer = state === "cheer", slump = state === "slump";
+    // tap: paddle held out to meet a partner's paddle after a won point. clap: the free hand taps the paddle face.
+    var tap = state === "tap", clap = state === "clap", happy = cheer || tap || clap;
     var lean = state === "runLeft" ? -0.1 : (state === "runRight" ? 0.1 : 0);
     var cycle = running ? Math.sin(t * 15) : 0;
     var bob = running ? Math.abs(Math.cos(t * 15)) * 1.6 : cheer ? Math.abs(Math.sin(t * 8)) * 4.5 : ready ? -2.2 + Math.sin(t * 9) * 0.5 : slump ? -1 : Math.sin(t * 3.2) * 0.9;
     // Each character blinks on its own clock, so a crowd never blinks in sync.
     var seed = 0, sk = String(pal.jerseyB || "") + String(pal.hair || "");
     for (var si = 0; si < sk.length; si++) seed = (seed * 31 + sk.charCodeAt(si)) % 997;
-    var blink = !swinging && !cheer && ((t + seed * 0.013) % 3.7) < 0.13;
+    var blink = !swinging && !happy && ((t + seed * 0.013) % 3.7) < 0.13;
     var build = pal.build || {};
     // Swing: fast ease-out sweep across the body.
     // swingT (0..1) lets the caller drive the swing; otherwise it loops on a 300 ms clock.
@@ -173,6 +175,7 @@
     var offSwing = running ? -cycle * 4 : 0;
     if (cheer) limb(ctx, -side * 8.5, -9, -side * 13, -26 - Math.abs(Math.sin(t * 8)) * 2, 4.2, pal.skin, [-side * 3, 0]);
     else if (slump) limb(ctx, -side * 8.5, -9, -side * 10.5, 5, 4.2, pal.skin, [-side * 1.5, 0]);
+    else if (clap) { /* drawn in front of the paddle, below */ }
     else limb(ctx, -side * 8.5, -9, -side * (13.5 + (swinging ? 3 : 0) + (ready ? 1.5 : 0)), -1 + offSwing - (swinging ? 4 : 0) - (ready ? 3 : 0), 4.2, pal.skin, [-side * 2, 1]);
 
     // ── Torso: jersey + shorts ──
@@ -292,11 +295,11 @@
       var look = slump ? 0 : Math.max(-1, Math.min(1, Number(opts.lookX) || 0)) * 1.5;
       var eyeY = hy + 1.6 + (slump ? 1 : 0);
       ctx.fillStyle = OUTLINE;
-      if (cheer || blink) {
+      if (happy || blink) {
         // Happy arcs when cheering, a short line when blinking.
         ctx.lineWidth = 1.2; ctx.lineCap = "round"; ctx.strokeStyle = OUTLINE;
         ctx.beginPath();
-        if (cheer) { ctx.arc(hx - 3.6, eyeY + 0.8, 1.6, Math.PI * 1.1, Math.PI * 1.9); ctx.moveTo(hx + 5.2, eyeY + 0.8 - 0.5); ctx.arc(hx + 3.6, eyeY + 0.8, 1.6, Math.PI * 1.1, Math.PI * 1.9); }
+        if (happy) { ctx.arc(hx - 3.6, eyeY + 0.8, 1.6, Math.PI * 1.1, Math.PI * 1.9); ctx.moveTo(hx + 5.2, eyeY + 0.8 - 0.5); ctx.arc(hx + 3.6, eyeY + 0.8, 1.6, Math.PI * 1.1, Math.PI * 1.9); }
         else { ctx.moveTo(hx - 4.9 + look, eyeY); ctx.lineTo(hx - 2.3 + look, eyeY); ctx.moveTo(hx + 2.3 + look, eyeY); ctx.lineTo(hx + 4.9 + look, eyeY); }
         ctx.stroke();
       } else {
@@ -311,7 +314,7 @@
       }
       // Brows carry the mood: focused when ready or swinging, raised when cheering, sad after a lost point.
       if (!opts.lite) {
-        var bin = swinging || ready ? 1.1 : slump ? -1.2 : cheer ? -0.4 : 0, by = eyeY - 3.6 - (cheer ? 0.8 : 0);
+        var bin = swinging || ready ? 1.1 : slump ? -1.2 : happy ? -0.4 : 0, by = eyeY - 3.6 - (happy ? 0.8 : 0);
         ctx.strokeStyle = OUTLINE; ctx.lineWidth = 1; ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(hx - 5.4 + look, by - bin * 0.2); ctx.lineTo(hx - 2 + look, by + bin * 0.7);
@@ -340,7 +343,7 @@
       ctx.lineCap = "round";
       ctx.beginPath();
       if (swinging) ctx.ellipse(hx + look * 0.5, hy + 5.6, 1.6, 1.3, 0, 0, Math.PI * 2);
-      else if (cheer) { ctx.moveTo(hx - 3.2, hy + 4.4); ctx.quadraticCurveTo(hx, hy + 9.2, hx + 3.2, hy + 4.4); ctx.closePath(); ctx.fillStyle = "#7a2433"; ctx.fill(); }
+      else if (happy) { ctx.moveTo(hx - 3.2, hy + 4.4); ctx.quadraticCurveTo(hx, hy + 9.2, hx + 3.2, hy + 4.4); ctx.closePath(); ctx.fillStyle = "#7a2433"; ctx.fill(); }
       else if (slump) ctx.arc(hx, hy + 8.4, 2.4, 1.25 * Math.PI, 1.75 * Math.PI);
       else ctx.arc(hx + look * 0.5, hy + 4.2, 2.4, 0.25 * Math.PI, 0.75 * Math.PI);
       ctx.stroke();
@@ -403,6 +406,12 @@
     } else if (cheer) {
       // Paddle raised high in celebration.
       handX = sx + side * 4; handY = sy - 17 - Math.abs(Math.sin(t * 8)) * 2; padAngle = side * (0.15 + Math.sin(t * 8) * 0.15);
+    } else if (tap) {
+      // Paddle held out high toward the partner, face tilted to meet theirs.
+      handX = sx + side * 9; handY = sy - 10 + Math.sin(t * 6) * 0.4; padAngle = side * 0.55;
+    } else if (clap) {
+      // Paddle up in front of the chest, face toward the free hand.
+      handX = sx + side * 1; handY = sy - 1; padAngle = side * -0.15;
     } else if (slump) {
       // Paddle hanging low.
       handX = sx + side * 2.5; handY = sy + 14; padAngle = side * 2.7;
@@ -424,6 +433,13 @@
     ctx.arc(handX, handY, 2.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+    if (clap) {
+      // The free hand pats the paddle face: in, out, in again.
+      var pat = Math.abs(Math.sin(t * 11)), fx = handX + side * -2.1 - side * (2.4 + pat * 5), fy = handY - 13.4;
+      limb(ctx, -side * 8.5, -9, fx, fy, 4.2, pal.skin, [-side * 2, 2]);
+      ctx.fillStyle = pal.skin; ctx.strokeStyle = OUTLINE; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(fx, fy, 2.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
 
     // Swing swoosh
     if (swinging && !opts.lite) {
