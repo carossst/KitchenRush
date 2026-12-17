@@ -1170,7 +1170,8 @@
       superName: ((locale.powerNames || [])[powerIndex]) || p.sup,
       superCard: (locale.superCards || [])[powerIndex] || "",
       slogan: (locale.playerSlogan || {})[p.id] || "",
-      weakness: (locale.playerWeakness || {})[p.id] || "",
+      // Shown only when the drawn player is left-handed (Laura in the French edition); the hand is looks only.
+      hand: (playerLook(p, lang) || {}).hand === "left" ? ((locale.playerHand || {})[p.id] || "") : "",
       palette: Object.assign({}, HUMAN_PAL, LOOKS[0], p.pal, playerLook(p, lang) || {})
     };
   }
@@ -1320,7 +1321,7 @@
   Duel.prototype._showSelect = function (focusAction) {
     this._clearScreenTimers();
     this.phase = "menu";
-    var t = this.t, sv = this.save, cur = this._player(), self = this, coins = sv.coins || 0, sk = t.playerSkill || {}, slogans = t.playerSlogan || {}, weaknesses = t.playerWeakness || {};
+    var t = this.t, sv = this.save, cur = this._player(), self = this, coins = sv.coins || 0, sk = t.playerSkill || {}, slogans = t.playerSlogan || {};
     var P = cur; PLAYERS.forEach(function (p) { if (p.id === (self.previewPlayer || cur.id)) P = p; });
     var tiles = PLAYERS.map(function (p) {
       var owned = p.cost === 0 || !!(sv.owned && sv.owned[p.id]), on = P.id === p.id;
@@ -1332,10 +1333,12 @@
     var owned = P.cost === 0 || !!(sv.owned && sv.owned[P.id]), equipped = cur.id === P.id, afford = coins >= P.cost;
     var label = equipped ? (t.playerEquipped || "Equipped") : owned ? (t.playerEquip || "Equip") : afford ? (t.playerBuy || "Buy for {n} Dink Tokens").replace("{n}", P.cost) : (t.playerMissing || "Need {n} more Dink Tokens").replace("{n}", P.cost - coins);
     var pi = POWERS.indexOf(P.sup);
-    // The card says, in plain words, what the player is good at, what the super does (its signature shot),
-    // how to fill the gauge and how to start it, and a weakness that is true in the rules (Caro, 2026-12-16: Jay's card was unclear).
+    // The card says, in plain words, what the player does better in a match and what the super does (its signature shot).
+    // No weakness line: no player has a minus in the rules, so "normal speed" read as a weakness that was not one; the
+    // hand is looks only, so it left the strength line and only a left-hander shows it (Caro, 2026-12-17, v75).
     // One idea per short line, readable in two seconds on a phone (Caro, 2026-12-16: the v65 card was too long). The test
     // "character cards stay short" holds every line to a phone-width limit.
+    var hand = (this._plook(P) || {}).hand === "left" ? ((t.playerHand || {})[P.id] || "") : "";
     var sup = "⚡ " + (t.playerProfilePower || "Super") + " " + this._powerName(P.sup), supFx = (t.superCards || [])[pi] || "";
     this.panelEl.innerHTML =
       '<div class="kr-duel-card kr-duel-select" role="group" aria-label="' + esc(t.selectTitle || "Choose your player") + '">' +
@@ -1344,10 +1347,10 @@
       '<p class="kr-duel-coins">' + esc((t.coins || "Dink Tokens: {n}").replace("{n}", coins)) + '</p>' +
       '<div class="kr-duel-hero" style="--duel-player-color:' + playerPal(P, this.lang).jerseyB + '"><canvas width="240" height="260" aria-hidden="true" data-portrait="' + P.id + '"></canvas><div class="kr-duel-hero-info">' +
       '<strong class="kr-duel-hero-name">' + esc(this._pname(P)) + '</strong>' +
+      (hand ? '<p class="kr-duel-hand">' + esc(hand) + '</p>' : '') +
       '<p class="kr-duel-shirt-slogan">“' + esc(slogans[P.id] || "") + '”</p>' +
       '<p class="kr-duel-skill"><strong>' + esc(t.skillLabel || "Strength") + esc(t.labelSep || ":") + '</strong> ' + esc(sk[P.id] || "") + '</p>' +
       '<p class="kr-duel-super">' + esc(sup) + '</p>' + (supFx ? '<p class="kr-duel-super-effect">' + esc(supFx) + '</p>' : '') +
-      '<p class="kr-duel-weakness"><strong>' + esc(t.weaknessLabel || "Weakness") + esc(t.labelSep || ":") + '</strong> ' + esc(weaknesses[P.id] || "") + '</p>' +
       (this.matchSetup && equipped ? '<p class="kr-duel-equipped">' + esc(label) + '</p>' :
         '<button class="kr-btn kr-btn--secondary" data-duel="selact-' + P.id + '"' + ((equipped || (!owned && !afford)) ? " disabled" : "") + '>' + esc(label) + '</button>') + '</div></div>' +
       '<div class="kr-duel-roster" role="group" aria-label="' + esc(t.playerLabel || "My player") + '">' + tiles + '</div>' +

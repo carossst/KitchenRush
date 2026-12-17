@@ -345,7 +345,7 @@ const results = await page.evaluate(() => {
     d.save.owned = {}; d.save.coins = 0; d.save.player = "touch"; d.previewPlayer = null;
     return eq([tiles, hero, prev, bought, after], [6, true, ["sprint", true], [10, true, "sprint"], [true, "menu", true]]);
   });
-  t("character cards stay short: super name and effect in one line, strength in one line, no how-to, no unit alone on a line, no 10 s power (v67, v68, v70)", () => {
+  t("character cards stay short: super name and effect in one line, strength in one line with no number, no weakness line, no how-to, no 10 s power (v67, v68, v70, v75)", () => {
     const keep = [d.lang, d.t, d.save.player, d.matchSetup, d.previewPlayer], bad = [];
     d.save.player = "touch"; d.matchSetup = false;
     for (const lang of ["en", "fr"]) {
@@ -353,11 +353,12 @@ const results = await page.evaluate(() => {
       for (const P of T.cast) {
         d.previewPlayer = P.id; d._showSelect();
         const q = (c) => (d.panelEl.querySelector(c) || {}).textContent || "";
-        const sup = q(".kr-duel-super"), fx = q(".kr-duel-super-effect"), skill = q(".kr-duel-skill"), weak = q(".kr-duel-weakness");
+        const sup = q(".kr-duel-super"), fx = q(".kr-duel-super-effect"), skill = q(".kr-duel-skill"), weak = q(".kr-duel-weakness") + q(".kr-player-profile-facts");
         const hero = d.panelEl.querySelector(".kr-duel-hero-info").textContent;
         const prof = window.KR_DUEL.getPlayerProfile(P.id, window.KR_WORDING, lang);
         // Phone-width limits: every line fits about one line of a 390 px screen.
-        const ok = sup.includes(d._powerName(P.sup)) && sup.length <= 30 && !/10/.test(fx) && fx.length >= 20 && !/\d (s|%)/.test(sup + fx + skill) && fx.length <= 45 && skill.length <= 55 && weak.length <= 45 &&
+        const ok = sup.includes(d._powerName(P.sup)) && sup.length <= 30 && !/10/.test(fx) && fx.length >= 20 && !/\d[\s\u00a0]?(s|%)/.test(sup + fx + skill) && fx.length <= 45 && skill.length <= 55 && weak === "" &&
+          !/Point faible|Weakness|Droiti|Right-handed/.test(hero) && !("weakness" in prof) &&
           !/double tap|Espace|Space|Pouvoir/.test(hero) && prof.superCard.length > 10 && prof.superCard.length <= 45;
         if (!ok) bad.push(lang + ":" + P.id + ":" + [sup.length, fx.length, skill.length, weak.length].join("/"));
       }
@@ -593,13 +594,19 @@ const results = await page.evaluate(() => {
     d.save.difficulty = keepDiff; d.save.stars = {};
     return eq([res, note], [[42, 56, 9, 9, 25], true]);
   });
-  t("inspired looks: Laura plays left-handed (and her card says so), Cyril wears a cap, Jay is the tallest with short hair", () => {
+  t("inspired looks: Laura plays left-handed (her card says Gauchère under her name, nobody else gets a hand line), Cyril wears a cap, Jay is the tallest with short hair", () => {
     window.KR_CONFIG.duelNames = "fun"; d.lang = "fr";
     const look = (id) => d._plook(T.cast.find((p) => p.id === id)), laura = look("pass"), cyril = look("reach"), jay = look("touch");
     const tallest = T.cast.every((p) => p.id === "touch" || ((look(p.id).build || {}).h || 1) < jay.build.h);
+    // v75: the hand left the strength line; only a left-hander shows it, under the name (Laura in French).
+    const keep = [d.lang, d.t, d.previewPlayer, d.matchSetup]; d.lang = "fr"; d.t = d._dict(); d.matchSetup = false;
+    d.previewPlayer = "pass"; d._showSelect(); const lauraHand = (d.panelEl.querySelector(".kr-duel-hand") || {}).textContent || "";
+    d.previewPlayer = "touch"; d._showSelect(); const jayHand = !!d.panelEl.querySelector(".kr-duel-hand");
+    const prof = window.KR_DUEL.getPlayerProfile("pass", window.KR_WORDING, "fr");
+    [d.lang, d.t, d.previewPlayer, d.matchSetup] = keep;
     window.KR_CONFIG.duelNames = "neutral"; d.lang = window.KR_LANG || "en";
-    const card = window.KR_WORDING.duelFr.playerSkill.pass;
-    return eq([laura.hand, /gauch/i.test(card), cyril.acc, !!cyril.capColor && cyril.capColor !== cyril.hair, jay.hairStyle, tallest], ["left", true, "cap", true, "short", true]);
+    const card = lauraHand + "|" + prof.hand + "|" + (jayHand ? "jay" : "");
+    return eq([laura.hand, card === "Gauchère|Gauchère|", cyril.acc, !!cyril.capColor && cyril.capColor !== cyril.hair, jay.hairStyle, tallest], ["left", true, "cap", true, "short", true]);
   });
   t("inspired looks: the silhouettes follow the players' real heights, tallest to shortest, in both editions", () => {
     window.KR_CONFIG.duelNames = "fun";

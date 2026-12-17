@@ -98,11 +98,11 @@
       var h = '<div class="kr-player-profile">';
       h += '<canvas class="kr-player-profile-portrait" width="180" height="200" aria-hidden="true"></canvas>';
       h += '<h2 class="kr-h2">' + escapeHtml(profile.name) + '</h2>';
+      if (profile.hand) h += '<p class="kr-player-profile-hand">' + escapeHtml(profile.hand) + '</p>';
       h += '<p class="kr-player-profile-slogan">“' + escapeHtml(profile.slogan) + '”</p>';
       h += '<dl class="kr-player-profile-facts">';
       h += '<div><dt>' + escapeHtml(labels.skillLabel || "Strength") + '</dt><dd>' + escapeHtml(profile.skill) + '</dd></div>';
       h += '<div><dt>' + escapeHtml((labels.playerProfilePower || "Super") + " " + (profile.superName || "")) + '</dt><dd>' + escapeHtml(profile.superCard || profile.power) + '</dd></div>';
-      h += '<div><dt>' + escapeHtml(labels.weaknessLabel || "Weakness") + '</dt><dd>' + escapeHtml(profile.weakness) + '</dd></div>';
       h += '</dl>';
       h += '<button data-action="close-modal" class="kr-btn kr-btn--secondary">' + escapeHtml(labels.playerProfileClose || w.system?.close || "Close") + '</button>';
       h += '</div>';

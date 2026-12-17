@@ -64,6 +64,19 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 75 (2026-12-17): character cards say what the player does better, no weakness line
+- Caro (2026-12-17) found Jay's card still unclear: "Atout : Droitier. 40 % de temps en plus pour viser." and
+  "Point faible : Vitesse et portée normales." Right-handed is not a strength (the hand is looks only), "40 % of time"
+  did not say what changes in a match, and "normal speed" is not a weakness.
+- Every player has exactly one plus and no minus in the rules, so Caro chose to remove the weakness line
+  (`playerWeakness`, `weaknessLabel` are gone from the select card and the profile modal).
+- `playerSkill` now says in plain words what happens in a match, with no number: Jay the slow motion lasts longer to aim,
+  Noé runs faster, Cyril reaches farther, Myriam starts with the gauge at one third, Valentine smashes more balls and harder,
+  Laura gets more energy capsules. The hand moved to `playerHand`, shown under the name only when the drawn player is
+  left-handed (Laura, French fun edition: "Gauchère").
+- Tests: the card test now also fails on a weakness line, "Droitier"/"Right-handed" or a number with a unit; the Laura test
+  checks "Gauchère" under her name and no hand line for Jay.
+
 ## Version 74 (2026-12-17): three opponents each play their own way
 - Caro (2026-12-17): "super fais tout ça" on the three-game review; its last Dink Duel point was "give each opponent a way of
   playing, and show its intent". Measured on v73 (sim, 96 matches each): always playing drops, or always top spin, beat every
