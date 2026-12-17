@@ -405,7 +405,12 @@
       bossRage: "RAGE!",
       bossWin: "Boss defeated!",
       traitLabel: "Style: {x}",
-      traits: { centre: "mostly down the middle", sides: "goes wide", tempo: "mixes soft and hard", left: "favours your left", right: "favours your right" }
+      traits: { centre: "mostly down the middle", sides: "goes wide", tempo: "mixes soft and hard", left: "favours your left", right: "favours your right" },
+      styles: { lob: "lobs when you move up", back: "stays at the baseline", rush: "rushes the Kitchen line" },
+      styleBeat: "How to beat it",
+      styleTips: { lob: "When LOB lights up over it, step back and keep your balls deep.", back: "Play drops: it has to run the whole court.", rush: "Hit deep, or top spin: the ball goes past it." },
+      lobWord: "LOB",
+      lobTell: "LOB over the opponent: a high ball is coming deep. Step back!"
     },
 
     // French overrides for `duel` (keys missing here fall back to English).
@@ -717,6 +722,11 @@
       bossWin: "Boss vaincu !",
       traitLabel: "Style : {x}",
       traits: { centre: "surtout au milieu", sides: "joue large", tempo: "alterne doux et fort", left: "pr\u00e9f\u00e8re votre gauche", right: "pr\u00e9f\u00e8re votre droite" },
+      styles: { lob: "lobe quand vous avancez", back: "reste au fond du court", rush: "monte \u00e0 la ligne de cuisine" },
+      styleBeat: "Pour gagner",
+      styleTips: { lob: "Quand LOB s\u2019allume, reculez et jouez long.", back: "Jouez des drops : l\u2019adversaire doit traverser le court.", rush: "Jouez long ou en top spin : la balle passe derri\u00e8re." },
+      lobWord: "LOB",
+      lobTell: "LOB au-dessus de l\u2019adversaire : une balle haute arrive au fond. Reculez !",
       tags: ["L\u00e0 pour le plaisir", "Mains douces, balles courtes", "Adore la balle haute", "Frappe tout tr\u00e8s fort", "Trouve tous les coins", "Ma\u00eetre de la ligne", "Boss final : ne rate jamais un amorti"]
     },
 

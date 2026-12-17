@@ -1123,6 +1123,32 @@ const results = await page.evaluate(() => {
     d.stage = keep[0]; d.level = keep[1]; d.mode = keep[2];
     return atNet >= 3 && atNet <= 40 && back === 0 && tell.every(Boolean) ? true : "atNet " + atNet + " back " + back + " tell " + JSON.stringify(tell);
   });
+  t("three opponents each play their own way (v74): Lou lobs with LOB over its head, Bo waits deep, Ace moves up", () => {
+    const keep = [d.stage, d.level, d.mode, d.daily, d.drill, d.save.lobTellSeen]; d.level = null; d.daily = null; d.drill = null; d.mode = "singles";
+    try {
+      d.stage = 2; const lou = d._opp(); d.stage = 3; const bo = d._opp(); d.stage = 5; const ace = d._opp(); d.stage = 1; const dee = d._opp();
+      const styles = [lou.style, bo.style, ace.style, dee.style || ""];
+      // Bo waits behind the others' spot.
+      d.stage = 3; fresh(); const boHome = d.actors.find((a) => a.team === 1).homeY;
+      // Ace moves up to the Kitchen line once the rally is on, and stays home before the return.
+      d.stage = 5; fresh(); const a5 = d.actors.find((a) => a.team === 1);
+      const run = (hits) => { a5.x = 0; a5.y = 15; a5.planId = -1; d.ball = ball({ x: 0, y: 5, z: 2, vx: 0, vy: -20, vz: 2, lastHitTeam: 1, hits: hits }); for (let i = 0; i < 30; i++) d._ai(a5, 0.05); return a5.y; };
+      const aceUp = run(3), aceReturn = run(1);
+      // Lou plans lobs only when you stand forward, says so once, and the lob goes deep.
+      d.stage = 2; fresh(); const l = d.actors.find((a) => a.team === 1), h = d.human; d.save.lobTellSeen = false;
+      const plans = (hy) => { let n = 0; for (let i = 0; i < 60; i++) { h.x = 3; h.y = hy; l.x = 0; l.y = 15; l.planId = -1; l.lobPlan = false; d.ball = ball({ x: 0, y: -2, z: 3, vx: 0, vy: 26, vz: 6, lastHitTeam: 0, hits: 3 }); d._ai(l, 0.001); if (l.lobPlan) n++; } return n; };
+      const fwd = plans(-8), back = plans(-20), told = d.save.lobTellSeen === true;
+      l.lobPlan = true; h.x = 3; h.y = -8; const shot = d._aiShot(l);
+      const g = d.ctx, texts = [], ft = g.fillText; g.fillText = function (txt) { texts.push(String(txt)); return ft.apply(this, arguments); };
+      try { d.ball = ball({ x: 0, y: -2, z: 3, vy: 26, lastHitTeam: 0, hits: 3 }); d._drawActor(g, l); } finally { delete g.fillText; }
+      const lobWord = texts.indexOf(d.t.lobWord) >= 0;
+      d.ball = ball({ x: 0, y: 15, z: 2, lastHitTeam: 0, hits: 3, bounces: 1 }); d._launch(l, shot, 0, 0); const cleared = l.lobPlan === false;
+      // The versus card says the style and how to beat it (not in the Daily).
+      d.stage = 3; const card = d._habitHtml().indexOf(d.t.styleTips.back) >= 0;
+      return eq([styles, boHome, aceUp < 11, aceReturn > 14, fwd >= 15 && fwd <= 45, back, told, shot.loft === true && shot.ty < -17, lobWord, cleared, card],
+        [["lob", "back", "rush", ""], 18, true, true, true, 0, true, true, true, true, true]) === true ? true : "fwd " + fwd + " " + eq([styles, boHome, aceUp, aceReturn, back, told, shot, lobWord, cleared, card], []);
+    } finally { d.stage = keep[0]; d.level = keep[1]; d.mode = keep[2]; d.daily = keep[3]; d.drill = keep[4]; d.save.lobTellSeen = keep[5]; d.paused = true; }
+  });
   t("from world 2 opponents get a habit (lob, then mix), never the boss", () => {
     const keep = [d.stage, d.level]; d.level = null;
     d.stage = 8; const w2 = d._opp(); const html2 = d._habitHtml();
