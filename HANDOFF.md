@@ -64,7 +64,7 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
-## Version 70 (2026-12-17): the opponent's misses come from your shots
+## Version 71 (2026-12-17): the opponent's misses come from your shots
 - Caro (2026-12-16, with the v69 fixes): "Oui, lance" to tying the opponent's misses to the player's shots instead of chance.
 - Measured on v69 (sim, 3 personas x stages 2/5/8): a computer opponent hit at the edge of its reach on 93% of its shots (it
   swung the first frame the ball was in reach), so its scatter was err + about 2.2 every time and it missed about 1 ball in 4
@@ -79,6 +79,16 @@ to be broken, and how to verify work.
   about 17% of returns (v69 19%): it now also needs a pushed opponent (HIGH_BAD on the pressure).
 - A miss under pressure says which of your shots caused it (`pointWhyForced`: run / perfect / drop / top, EN and FR); an easy
   ball the opponent misses gets the plain line. This replaces `pointWhyStretch`, which v69 showed on nearly every opponent miss.
+
+## Version 70 (2026-12-16): the super is one special shot
+- Caro picked "Un seul coup spécial": a full gauge and a double tap (Space x2, E, the SUPER button) arm the super, the next decent
+  hit is the character's special shot, and that is all. The 10 s power after it is gone (`_activatePower`/`_startPower`
+  removed; `this.power` is never set now, so the `_pw(...)` effects and the timed aura are dormant code).
+- Each super is now named after its shot (powerNames = specialNames): FR Lob arc-en-ciel, Amortie plume, Smash météore,
+  Ligne laser, Frappe éclair, Balle courbe; EN Rainbow Lob, Feather Drop, Meteor Smash, Laser Line, Lightning Drive, Curveball.
+  Cards, shop and setup line say what the shot does; no "10 s" left in the wording.
+- The shop trial (a drill with trialPower) now fires the special shot; plain drills and the Daily still have none.
+- Tests: the super spends the gauge on one shot and starts no lasting power; the trial arms the shot; the card test refuses "10".
 
 ## Version 69 (2026-12-16): shot control you can see (target under the mouse, shot name, perfect hit)
 - Caro (2026-12-16): "on a aucune maîtrise des coups on tape un peu au hasard et ça part". She said "Oui, lance" to three fixes.

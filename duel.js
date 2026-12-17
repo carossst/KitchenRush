@@ -97,7 +97,7 @@
   var SPIN_KICK = 4.5;      // ft/s sideways kick at the bounce at full spin
   // One energy gauge (v64): points, clean hits, an attacked gold ball, a combo finisher and capsules fill it; taps never do.
   // When it is full, a double tap (two taps within DOUBLE_TAP seconds, or Space twice, or E) starts the super: the next
-  // hit is the character's signature shot, and the super power lasts POWER_SECONDS.
+  // hit is the character's signature shot. That shot is the whole super (v70, Caro's pick): no lasting power after it.
   // A perfect hit (badness under PERFECT_BAD: you stand right under the ball) goes almost exactly where you aimed:
   // its scatter is PERFECT_SIGMA of the normal one, and the aim marker turns gold when you can make one. A stretched hit
   // (badness from STRETCH_BAD) scatters wide and, if it misses, the point says why, so timing and footwork show on the
@@ -220,7 +220,7 @@
     angle: { difficulty: "standard", goal: 3, reward: 45, y: [9, 21], halfWidth: 2.8, feed: -14 },
     soft: { difficulty: "challenge", goal: 3, reward: 60, y: [1.5, 7], halfWidth: 6, feed: -10 }
   };
-  var POWER_SECONDS = 10, CHARGE_MAX = 3;
+  var POWER_SECONDS = 10, CHARGE_MAX = 3;   // POWER_SECONDS: only the drawing of a timed power reads it; since v70 the super starts none
   // Orange "get ready" ring from level 4: how early it shows before the green one.
   var READY_LEAD = 0.3;
   var KEY_SIDE_AIM = 0.65;  // how far to the side a held arrow key aims (1 = onto the sideline)
@@ -1315,7 +1315,7 @@
     var owned = P.cost === 0 || !!(sv.owned && sv.owned[P.id]), equipped = cur.id === P.id, afford = coins >= P.cost;
     var label = equipped ? (t.playerEquipped || "Equipped") : owned ? (t.playerEquip || "Equip") : afford ? (t.playerBuy || "Buy for {n} Dink Tokens").replace("{n}", P.cost) : (t.playerMissing || "Need {n} more Dink Tokens").replace("{n}", P.cost - coins);
     var pi = POWERS.indexOf(P.sup);
-    // The card says, in plain words, what the player is good at, what the super does (its signature shot, then 10 s of power),
+    // The card says, in plain words, what the player is good at, what the super does (its signature shot),
     // how to fill the gauge and how to start it, and a weakness that is true in the rules (Caro, 2026-12-16: Jay's card was unclear).
     // One idea per short line, readable in two seconds on a phone (Caro, 2026-12-16: the v65 card was too long). The test
     // "character cards stay short" holds every line to a phone-width limit.
@@ -1540,36 +1540,15 @@
     return '<p class="kr-muted kr-duel-powerline">' + esc((t.powerEquip || "Power: {name} \u2014 {desc}").replace("{name}", this._powerName(key)).replace("{desc}", (t.powerDescs || [])[i] || "")) + '</p>';
   };
 
-  // Starts the super power at once (drills, and the super's first hit). It needs a full gauge and spends it.
-  Duel.prototype._activatePower = function () {
-    var key = this._equippedKey();
-    if (!key || this.daily || this.phase === "menu" || (this.charge || 0) < this._chargeMax() || this._pw("any")) return;
-    this.charge = 0; this._cleanHits = 0;
-    this._startPower(key, false);
-  };
-  Duel.prototype._startPower = function (key, quiet) {
-    if (this._m) this._m.powers++;
-    this._mission("super", 1);
-    this.power = { key: key, until: this.now + POWER_SECONDS };
-    this.flashUntil = this.now + 0.3; this._flashKey = key;
-    if (quiet) return;   // the special shot's cut-in already says it
-    if (this.fx) this.fx.punch(0.03, this.now * 1000);
-    this._sound("milestone");
-    this._banner(this._powerName(key) + "!", 900, "good");
-    var p = this._project(this.human.x, this.human.y, 2);
-    if (this.fx) { this.fx.burst(p.x, p.y, ["#ffd60a", "#ffffff", "#3fd0ff"], 16, { speed: 300, up: 90 }); this.fx.ring(p.x, p.y, "#ffd60a", 60); }
-  };
   // Double tap (or E, or the SUPER button) with a full gauge: the gauge is spent and the super is armed. The next decent
-  // hit is the signature shot, and the 10 s power starts with it, so a super never runs out during a ball that goes out
-  // or the pause between points (armed at once, the power ran out before the shot 4 times out of 5 in the simulator).
-  // Without a signature shot (drills), the power starts at once.
+  // hit is the signature shot, and that shot is the whole super (v70: the 10 s power after it was dropped, the cards
+  // could not explain both in two seconds). It stays armed through a point in between, so it is never lost.
   Duel.prototype._armSuper = function () {
-    if (!this._specialKind()) { this._activatePower(); return; }
     var key = this._equippedKey();
-    if (!this._superReady()) return;
+    if (!this._specialKind() || !this._superReady()) return;
     this.charge = 0; this._cleanHits = 0; this._superShot = true;
     this._sound("milestone");
-    this._banner(this._powerName(key) + " !", 900, "good");
+    this._banner(this._powerName(key) + (this.lang === "fr" ? " !" : "!"), 900, "good");
     if (this.fx && this.human) { var p = this._project(this.human.x, this.human.y, 2); this.fx.ring(p.x, p.y, "#ffd60a", 60); }
   };
 
@@ -2431,7 +2410,7 @@
     var hadPop = !!(b.hadPop || b.popup || pop);   // read before the launch: it may reuse the same ball object
     this._launch(a, shot, sg, badness);
     if (this.ball) { this.ball.popup = pop; this.ball.popKill = kill; this.ball.hadPop = hadPop; }   // one high ball per rally
-    if (fired) { this._fireSpecial(fired); this._startPower(this._equippedKey(), true); }
+    if (fired) { this._fireSpecial(fired); if (this._m) this._m.powers++; this._mission("super", 1); }
     else if (a.human && !this.drill && !this._superShot) {
       // Energy from good play: every CLEAN_PER_ENERGY clean hits, an attacked gold ball, a combo finisher.
       var gain = 0;
@@ -2487,7 +2466,8 @@
   // ───────────────────────── Special move ─────────────────────────
   // The super's first hit is the signature shot of the power in use, with a short cinematic (skipped under reduced
   // motion). Daily challenge and drills stay pure: no special there.
-  Duel.prototype._specialKind = function () { return (this.daily || this.drill) ? "" : (SPECIAL_KIND[this._equippedKey()] || ""); };
+  // The shop trial (a drill with trialPower) lets you try the special shot; plain drills and the Daily stay pure.
+  Duel.prototype._specialKind = function () { return (this.daily || (this.drill && !this.drill.trialPower)) ? "" : (SPECIAL_KIND[this._equippedKey()] || ""); };
   Duel.prototype._specialName = function (kind) { kind = kind || this._specialKind(); return (this.t.specialNames || {})[kind] || kind; };
   Duel.prototype._specialShot = function (kind) {
     var foes = this._teamActors(1), mx = 0;
