@@ -357,7 +357,7 @@
       skillLabel: "Strength",
       playerProfileClose: "Back to home",
       castSkills: { touch: "Slow motion", sprint: "Fast footwork", reach: "Long reach", precision: "Precision", power: "Smash", pass: "Capsules" },
-      playerSkill: { touch: "Time slows down longer so you can aim.", sprint: "Runs faster: gets to wide balls.", reach: "Longer arm: reaches balls farther away.", precision: "Gauge starts at one third: first super sooner.", power: "Smashes more balls, and harder.", pass: "More energy capsules to catch." },
+      playerSkill: { touch: "Time slows down longer so you can aim.", sprint: "Runs faster: gets to wide balls.", reach: "Longer arm: reaches balls farther away.", precision: "Gauge starts a third full: super sooner.", power: "Smashes more balls, and harder.", pass: "More energy capsules to catch." },
       playerHand: { pass: "Left-handed" },
       playerSlogan: { touch: "New game, new life!", sprint: "Zero paddle, zero panic!", reach: "It’s only the beginning!", precision: "No second thoughts!", power: "Another training session!", pass: "Point by point!" },
       worldLabel: "World {w}",
