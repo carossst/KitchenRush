@@ -70,7 +70,9 @@
   window.KR_CONFIG = {
 
     // Product version (UI display, logs, SW cache key)
-    version: "77",
+    version: "78",
+    // Singles. Use the space a wide return leaves on the opposite side (distances in feet).
+    duelOpening: { offset: 2.5, aim: 3.2, pace: 1.18 },
     // Optional anonymous statistics (GoatCounter, no cookies). Empty = off. Read HANDOFF.md ("Analytics") before enabling.
     analytics: { goatcounterUrl: "" },
     // The playful roster is the only player-facing naming mode.
