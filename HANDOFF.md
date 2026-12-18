@@ -64,6 +64,14 @@ to be broken, and how to verify work.
 - **Where French lives**: app screens in `wording-fr.js`; the Duel's French is `duelFr` inside `wording.js`.
 - **Playwright**: preinstalled in the original cloud sandbox; elsewhere run `npm i -D playwright && npx playwright install chromium` (the tests `require("playwright")`).
 
+## Version 78 (2026-12-18): a tap waits for the ball, new token curve
+
+- Built on top of v77 (Caro's playability update: friend challenge on the Daily share, open court cue "VISEZ ICI").
+- One tap while the ball comes is kept and fires when the ball is in reach (white dashed ring under the player). A tap kept
+  more than 0.6 s before can never be a perfect hit; a second tap on the same ball cancels the first.
+- Players cost 150, 250, 400, 600, 900; a win pays 30 + 8 per level + 25 per world (+60 boss); missions pay 10, none in the very first match.
+- Sim (fresh save, 48 matches): novice level 2 2 -> 24 wins; steady level 2 29 -> 26, level 4 6 -> 4; nonstop tapping 0.
+
 ## Version 76 (2026-12-17): honest point texts, why a ball got past you, paddle tap after a won point
 
 Caro: "on comprend pas pourquoi on touche la balle parfois" and "le texte pour autre equipe pas juste".
