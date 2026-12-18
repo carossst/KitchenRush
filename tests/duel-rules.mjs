@@ -681,7 +681,7 @@ const results = await page.evaluate(() => {
     d.save.coins = 100; d.save.owned = {}; d.tab = "play"; d._showMenu();
     const ms = d.panelEl.querySelectorAll(".kr-duel-missions li").length, un = (d.panelEl.querySelector(".kr-duel-unlock") || {}).textContent || "";
     const before = d.save.official; d._panelAction("official"); const after = d.save.official; d._panelAction("official");
-    return eq([ms, /20/.test(un), before !== after], [0, true, true]);
+    return eq([ms, /50/.test(un), before !== after], [0, true, true]);   // 150 for the next player (v77), 100 owned
   });
   // ── v27: spin, special move, placement help, levels ──
   const land = () => { let n = 0; while (!d.ball.bounces && n++ < 4000 && d.ball.live) d._stepBall(1 / 240); return { x: d.ball.x, y: d.ball.y }; };
@@ -989,24 +989,29 @@ const results = await page.evaluate(() => {
     d.stage = keep[0]; d.save.official = keep[1]; fresh();
     return eq([before, after, ended], [[5, true], [5, true], 7]);
   });
-  t("a forgiving tap far from the ball gets the short window; a tap on the green ring hits at once", () => {
+  t("a tap far from the incoming ball is kept for it, never as a perfect hit (v77); a tap on the green ring hits at once", () => {
     d.stage = 0; d.level = null; d.save.difficulty = "standard"; fresh(); forgiving(); d.save.assist = false;
-    const h = hitter(0, -12);
+    const h = hitter(0, -12); h.recoverUntil = 0; h.armedBall = null;
     d.ball = ball({ x: 0, y: 6, z: 3, vy: -12, lastHitTeam: 1, bounces: 0, hits: 4 }); d._swing(0, 0);
-    const far = +(h.swingUntil - d.now).toFixed(2); h.recoverUntil = 0;   // (a second tap right after a swing in the air is tested below)
+    const far = [h.armedBall === d.ball.id, h.armEarly, !(h.swingUntil > d.now), !(h.recoverUntil > d.now)];
+    // The kept tap fires when the ball is in reach, with the green ring's reach, but its hit is never perfect.
+    d.ball.x = 0.3; d.ball.y = -12.4; d.ball.z = 1.5; d.ball.bounces = 1; d.ball.vy = -1; d._update(0.0001);
+    const fired = h.armedBall === null && h.greenSwing, hitK = d.ball.lastHitTeam === 0, perfectK = !!d.ball.perfect;
+    h.armedBall = null; h.armEarly = false; h.recoverUntil = 0;
     d.ball = ball({ x: 0, y: -9, z: 1.5, vy: -20, lastHitTeam: 1, bounces: 1, hits: 4 }); const green = d._hittable(); d._swing(0, 0);
     const win = +(h.swingUntil - d.now).toFixed(2), hit = d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0);
-    return eq([far, green, h.greenSwing, win, hit], [0.26, true, true, 0.6, true]);
+    return eq([far, fired, hitK, perfectK, green, h.greenSwing, win, hit], [[true, true, true, true], true, true, false, true, true, 0.6, true]);
   });
   t("one swing per ball: taps nonstop never swing when the ball arrives; a single tap on the green ring still hits", () => {
     d.stage = 0; d.level = null; d.save.difficulty = "standard"; fresh(); forgiving(); d.save.assist = false;
-    const h = hitter(0, -12); h.recoverUntil = 0;
-    d.ball = ball({ x: 0, y: 6, z: 3, vy: -12, lastHitTeam: 1, bounces: 0, hits: 4 }); d._swing(0, 0);   // a swing in the air
-    const recovering = h.recoverUntil > d.now;
+    const h = hitter(0, -12); h.recoverUntil = 0; h.armedBall = null;
+    d.ball = ball({ x: 0, y: 6, z: 3, vy: -12, lastHitTeam: 1, bounces: 0, hits: 4 }); d._swing(0, 0);   // kept for the ball (v77)
+    d._swing(0, 0);   // a second tap on the same ball cancels the kept one and starts a recovery
+    const recovering = h.armedBall === null && h.recoverUntil > d.now;
     d.now += 0.3; d._swing(0, 0);   // tapping again while recovering is lost and restarts the recovery
     const lost = h.recoverUntil > d.now + 0.4, note = d._shotFeedback;
     d.ball = ball({ x: 0, y: -9, z: 1.5, vy: -20, lastHitTeam: 1, bounces: 1, hits: 4 }); d.now += 0.2; h.swingUntil = 0; d._swing(0, 0);
-    const blocked = !(h.swingUntil > d.now);
+    const blocked = !(h.swingUntil > d.now) && h.armedBall === null;
     h.recoverUntil = 0; d._swing(0, 0);   // the same tap with no swing in the air before it
     const hit = h.swingUntil > d.now && d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0);
     const words = [window.KR_WORDING.duel.shotSpam, window.KR_WORDING.duelFr.shotSpam].every((x) => typeof x === "string" && x.length > 10);
