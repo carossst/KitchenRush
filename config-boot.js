@@ -88,6 +88,10 @@
       reqObj(cfg.identity, "KR_CONFIG.identity");
       reqStr(cfg.identity.appName, "KR_CONFIG.identity.appName");
       reqStr(cfg.version, "KR_CONFIG.version");
+      const opening = reqObj(cfg.duelOpening, "KR_CONFIG.duelOpening");
+      reqNum(opening.offset, "KR_CONFIG.duelOpening.offset", { min: 1, max: 9 });
+      reqNum(opening.aim, "KR_CONFIG.duelOpening.aim", { min: 1, max: 8 });
+      reqNum(opening.pace, "KR_CONFIG.duelOpening.pace", { min: 1, max: 1.5 });
       reqStr(cfg.storageSchemaVersion, "KR_CONFIG.storageSchemaVersion");
 
       reqObj(cfg.storage, "KR_CONFIG.storage");

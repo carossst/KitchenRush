@@ -196,6 +196,33 @@
     var h = hash32("kr-duel-" + key);
     return { key: key, seed: h, idx: h % LADDER.length, resetAt: Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) };
   }
+  // An invitation is a target only. Never import a result, a reward or an opponent from the URL.
+  function readFriend(search, today) {
+    var q = new URLSearchParams(search);
+    if (q.get("duel") !== "daily" || q.getAll("score").length !== 1 || q.getAll("day").length !== 1) return null;
+    var day = q.get("day"), score = /^(0|[1-9]\d?)-(0|[1-9]\d?)$/.exec(q.get("score"));
+    if (!score || !/^\d{4}-\d\d-\d\d$/.test(day)) return null;
+    var you = Number(score[1]), them = Number(score[2]), winner = Math.max(you, them), gap = Math.abs(you - them);
+    // First to seven by two. 7–6, 8–2 and ties cannot finish a Daily Duel.
+    if (winner < 7 || (winner === 7 ? gap < 2 : gap !== 2)) return null;
+    if (day !== today) return { expired: true };
+    return { score: you + "–" + them, margin: you - them };
+  }
+  function friendLabel(t, friend, result) {
+    if (!friend) return "";
+    if (friend.expired) return result ? "" : t.friendExpired;
+    var label = friend.margin === 7 ? t.friendPerfect : t.friendTarget;
+    if (result) {
+      var diff = result[0] - result[1] - friend.margin;
+      label = diff > 0 ? t.friendWin : diff < 0 ? t.friendLoss : t.friendTie;
+    }
+    return label.replace("{score}", friend.score);
+  }
+  function dailyLink(o) {
+    var url = new URL(window.KR_CONFIG.identity.appUrl);
+    url.search = new URLSearchParams({ lang: o.lang, duel: "daily", src: "daily-share", day: o.date, score: o.you + "-" + o.them });
+    return url.href;
+  }
   function dayKey(off) {
     var d = new Date(Date.now() + (off || 0) * 864e5), p2 = function (n) { return n < 10 ? "0" + n : "" + n; };
     return d.getUTCFullYear() + "-" + p2(d.getUTCMonth() + 1) + "-" + p2(d.getUTCDate());
@@ -1439,7 +1466,7 @@
       '<span class="kr-duel-vs-side kr-duel-vs-side--l"><canvas width="150" height="168" aria-hidden="true" data-portrait="' + mine.id + '"></canvas><strong>' + esc(this.daily ? (t.you || "YOU") : this._pname(mine)) + '</strong></span>' +
       '<span class="kr-duel-vs-mid" aria-hidden="true">' + esc(t.versusVs || "VS") + '</span>' +
       '<span class="kr-duel-vs-side kr-duel-vs-side--r"><canvas width="150" height="168" aria-hidden="true" data-opp="1"></canvas><strong>' + esc(opp.name) + '</strong></span>' +
-      '<span class="kr-duel-vs-foot">' + esc(court + (this._twist() ? " \u00b7 " + ((t.twistNames || {})[this._twist()] || this._twist()) : "")) + '</span>' +
+      '<span class="kr-duel-vs-foot">' + esc((this.daily && friendLabel(t, this._friend)) || court + (this._twist() ? " \u00b7 " + ((t.twistNames || {})[this._twist()] || this._twist()) : "")) + '</span>' +
       '<span class="kr-btn kr-btn--primary kr-duel-vs-action">' + esc(t.start || "Start match") + '</span></button></div>';
     this._panelOn();
     this._setupActors();
@@ -1466,6 +1493,7 @@
     var note = won ? (t.nextRival || "Next: {name}").replace("{name}", this._opp().name) : (t.retryTips || {})[advice && advice.reason] || "";
     var unlocked = won && !daily && this._advanced && VENUE_ORDER.find(function (id) { return VENUES[id].unlock === this.stage; }, this);
     var canShare = daily && (this._lastDailyResult || this.save.daily || {}).key === dailyInfo().key;
+    var comparison = daily && this._friend && friendLabel(t, this._friend, sc);
     this.panelEl.innerHTML =
       '<div class="kr-duel-card kr-duel-splash-card"><div class="kr-duel-splash kr-duel-splash--' + (won ? "win" : "lose") + '">' +
       '<span class="kr-duel-splash-title">' + esc(title) + '</span>' +
@@ -1475,7 +1503,9 @@
       (this._endingHtml()) +
       (unlocked ? '<p class="kr-duel-result-note">' + esc((t.courtUnlocked || "Court unlocked: {name}").replace("{name}", (t.venues || {})[unlocked] || unlocked)) + '</p>' : '') +
       (won && !daily ? this._nextUnlockHtml() : '') +
+      (comparison ? '<p class="kr-duel-result-note" role="status">' + esc(comparison) + '</p>' : '') +
       (daily ? '<p class="kr-duel-result-note">' + esc(this._dailyResetLabel()) + '</p>' : '') +
+      (comparison && canShare ? '<button class="kr-btn kr-btn--secondary" data-duel="daily">' + esc(t.friendRetry) + '</button>' : '') +
       (canShare ? '<button class="kr-btn kr-btn--primary" data-duel="share">' + esc(t.shareDaily || "Share the challenge") + '</button>' +
         '<button class="kr-btn kr-btn--secondary" data-duel="card">' + esc(t.saveImage || "Save image") + '</button>' : '') +
       (!daily ? '<button class="kr-btn kr-btn--primary" data-duel="splash-next">' + esc(next) + '</button>' : '') +
@@ -1662,7 +1692,7 @@
   Duel.prototype._share = function () {
     var o = this._cardOpts(); if (!o) return;
     var t = this.t, self = this;
-    var link = location.origin + location.pathname + "?lang=" + this.lang + "&duel=daily&src=daily-share";
+    var link = dailyLink(o);
     var text = (t.shareText || "Dink Duel, Daily Duel {date}: {you}–{them} vs {name}").replace("{date}", o.date).replace("{you}", o.you).replace("{them}", o.them).replace("{name}", o.name) + "\n" + link;
     var btn = this.panelEl.querySelector('[data-duel="share"]');
     function done(ok) { if (btn) { btn.textContent = ok ? (t.copied || "Copied!") : (t.copyFailed || "Copy failed"); setTimeout(function () { if (btn && self.root) btn.textContent = t.share || "Share"; }, 1600); } }
@@ -1840,7 +1870,13 @@
       if (ln >= 0 && ln <= this.stage && Math.floor(ln) === ln) { this.levelPick = ln; this.tab = "levels"; this._showMenu(this._lastResult, a); }
       return;
     }
-    if (a === "daily") { var di = dailyInfo(); this.drillReturn = false; this.daily = di; this._showVersus(); return; }
+    if (a === "daily") {
+      this.drillReturn = false;
+      this.daily = dailyInfo();
+      this._friend = readFriend(location.search, this.daily.key);
+      this._showVersus();
+      return;
+    }
     if (a === "share") { this._share(); return; }
     if (a === "card") { this._saveCard(); return; }
     if (a === "lang") { this.lang = this.lang === "fr" ? "en" : "fr"; this.save.lang = this.lang; this.t = this._dict(); this._bg = null; }
@@ -2233,6 +2269,11 @@
     if (a.human && this._pw("precision")) sigma *= 0.45;
     if (shot.special) { smash = shot.special === "meteor"; speed = shot.speed; sigma = 0; badness = 0; }
     if (shot.combo) { sigma *= COMBO_AIM; badness = 0; }   // a combo finisher goes where it was aimed and clears the net
+    // Mark the open wing at the instant the opponent strikes. It remains stable through the flight.
+    var opening = window.KR_CONFIG.duelOpening;
+    b.openSide = a.team === 1 && b.hits >= 1 && !this.daily && !this.drill && this.mode === "singles" &&
+      !shot.loft && !a.skill?.boss && Math.abs(a.x) >= opening.offset ? (a.x > 0 ? -1 : 1) : 0;
+    b.crossCourt = !!shot.crossCourt;
     b.combo = !!shot.combo;   // the opponent reads a finisher late (see _ai)
     // Where each opponent stood when this ball was hit: how far it then had to run, and in how long, is how much
     // pressure your shot put on it (see _aiPressure).
@@ -2282,6 +2323,7 @@
     if (!a.human) { a.sig = false; a.lobPlan = false; if (a.skill && a.skill.mix) this._mixDeep = !this._mixDeep; }   // signature lob played; "mix" turns short/deep
     if (a.human && spin && this._m) this._m.spins = (this._m.spins || 0) + 1;
     b.rate = (1 + clamp(Math.max(0, b.hits - 1) * 0.035, 0, 0.3)) * (this._twist() === "fast" ? 1.12 : 1);
+    if (b.crossCourt) b.rate *= opening.pace;
     if (this._m) this._m.maxRally = Math.max(this._m.maxRally, b.hits);
     if (this._m) this._mission("rally", b.hits, true);
     if (a.human && b.hits > 1 && !this.drill && !this.daily && !this.save.coached) {
@@ -2337,7 +2379,7 @@
   // Counts the human's return in the combo and returns the new count (COMBO_NEED or more = this return is the finisher).
   // Only decent contacts count (badness under 0.6); a lost point breaks the chain (see _point).
   // The high ball is on from HIGH_FROM, never in drills (they train one thing at a time).
-  Duel.prototype._highOn = function () { return !this.drill && this._lv() >= HIGH_FROM; };
+  Duel.prototype._highOn = function () { return !this.drill && (this.daily ? this.daily.idx : this._lv()) >= HIGH_FROM; };
   // The ball coming at you is a high ball to attack.
   Duel.prototype._highIncoming = function () { var b = this.ball; return !!(b && b.popup && b.live && !b.dead && b.lastHitTeam === 1); };
   Duel.prototype._highTipOn = function () { return !this.daily && this.save.coached && this._highOn() && (this.save.highHits || 0) < HIGH_TIP_DONE; };
@@ -2442,6 +2484,11 @@
         if (this._highTipOn()) { this.save.highHits = (this.save.highHits || 0) + 1; writeSave(this.save); }
       } else shot = Object.assign({}, shot, { noSmash: true });   // a tap to the middle stays a safe return
     }
+    // A well aimed switch gets there sooner, without changing the target or awarding a free point.
+    if (a.human && b.openSide && shot.tx * b.openSide >= window.KR_CONFIG.duelOpening.aim &&
+        badness < STRETCH_BAD && !b.popup && !shot.special && !shot.combo && !shot.loft && shot.kind !== "drop") {
+      shot = Object.assign({}, shot, { crossCourt: true });
+    }
     var hadPop = !!(b.hadPop || b.popup || pop);   // read before the launch: it may reuse the same ball object
     this._launch(a, shot, sg, badness);
     if (this.ball) { this.ball.popup = pop; this.ball.popKill = kill; this.ball.hadPop = hadPop; }   // one high ball per rally
@@ -2465,6 +2512,10 @@
     if (a.human && !fired && shot.kind && combo < 2 && !perfectHit) {
       var sp = this._project(b.x, b.y, b.z), reduced = this.fx && this.fx.reduced;
       this._clean = { t: this.now, x: sp.x, y: sp.y, still: !!reduced || !this.fx, text: (this.t.shotNames || {})[shot.kind] || shot.kind };
+    }
+    if (shot.crossCourt && combo < 2) {
+      var cue = this._project(b.x, b.y, b.z);
+      this._clean = { t: this.now, x: cue.x, y: cue.y, still: !this.fx || this.fx.reduced, text: this.t.openingHit };
     }
     if (combo >= 2) this._comboFx(combo);
     return true;
@@ -3608,6 +3659,32 @@
     g.restore();
   };
 
+  // A short strip on the uncovered side, behind the existing aiming circle.
+  Duel.prototype._drawOpening = function (g, side, aimed) {
+    var edge = window.KR_CONFIG.duelOpening.aim, colors = window.KR_CONFIG.canvas.colors;
+    var p = this._project(side * (edge + CW) / 2, 13, 0);
+    var corners = [[edge, 9], [CW - 0.35, 9], [CW - 0.35, 17], [edge, 17]];
+    g.save();
+    g.beginPath();
+    for (var i = 0; i < corners.length; i++) {
+      var pt = this._project(side * corners[i][0], corners[i][1], 0);
+      if (i) g.lineTo(pt.x, pt.y); else g.moveTo(pt.x, pt.y);
+    }
+    g.closePath();
+    g.fillStyle = colors.playerColor; g.globalAlpha = aimed ? 0.42 : 0.19; g.fill();
+    g.globalAlpha = 1; g.strokeStyle = colors.playerColor; g.lineWidth = aimed ? 2.5 : 1.5;
+    if (!aimed) g.setLineDash([4, 4]);
+    g.stroke(); g.setLineDash([]);
+    if (!aimed) {
+      var size = Math.round(clamp(p.s, 10, 15));
+      g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      g.font = "900 " + size + "px system-ui, sans-serif";
+      g.lineWidth = 3; g.strokeStyle = colors.courtBg; g.fillStyle = colors.netColor;
+      g.strokeText(this.t.openingHint, p.x, p.y); g.fillText(this.t.openingHint, p.x, p.y);
+    }
+    g.restore();
+  };
+
   Duel.prototype._drawAim = function (g) {
     var b = this.ball, h = this.human; if (!b) return;
     var serving = this.phase === "serve" && this.server === h;
@@ -3632,6 +3709,9 @@
       sh = aimToShot(a.x, Math.max(-0.1, a.y), 1); sh.ty = Math.max(10.5, sh.ty);
       if (b.box) sh.tx = b.box * 4.6 + clamp(a.x, -1, 1) * 3.4;
     } else sh = style ? aimToShot(a.x, a.y, 1) : this._shotFor(a.x, a.y);
+    if (incoming && b.openSide && !b.popup && !this._superShot && sh.kind !== "drop") {
+      this._drawOpening(g, b.openSide, sh.tx * b.openSide >= window.KR_CONFIG.duelOpening.aim);
+    }
     var extension = incoming ? clamp((Math.hypot(b.x - h.x, b.y - h.y) - 1.4) / (this._hitReach(h) - 1.4), 0, 1) : 0;
     // Gold and steady when you stand right for a perfect hit (see PERFECT_BAD in _tryHit); wider the more you stretch.
     var perfect = incoming && extension < PERFECT_BAD;
@@ -3972,7 +4052,10 @@
       var entry = new URLSearchParams(location.search).get("duel");
       return entry === "daily" || entry === "deep" ? entry : "";
     },
+    friendLabel: function (wording, lang) {
+      return friendLabel(lang === "fr" ? wording.duelFr : wording.duel, readFriend(location.search, dailyInfo().key));
+    },
     ladder: LADDER,
-    _test: { seeded: seeded, dailyInfo: dailyInfo, aimToShot: aimToShot, POWERS: POWERS, cast: PLAYERS, LADDER: LADDER }
+    _test: { seeded: seeded, dailyInfo: dailyInfo, readFriend: readFriend, friendLabel: friendLabel, dailyLink: dailyLink, aimToShot: aimToShot, POWERS: POWERS, cast: PLAYERS, LADDER: LADDER }
   };
 })();

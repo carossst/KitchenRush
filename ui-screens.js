@@ -142,6 +142,7 @@
       var isFirstLanding = !this._store("hasFirstRunFramingSeen");
       var duel = window.KR_DUEL;
       var duelEntry = duel && duel.entry ? duel.entry() : "";
+      var challenge = duelEntry === "daily" && duel.friendLabel ? duel.friendLabel(w, window.KR_LANG) : "";
       var simpleLanding = duel && (duelEntry || (isFirstLanding && !(duel.hasPlayed && duel.hasPlayed())));
       var fr = window.KR_LANG === "fr";
       var duelLabel = duelEntry === "deep" ? (fr ? "Jouer le défi de cinq balles" : "Play the five-ball challenge") :
@@ -410,7 +411,7 @@
               var last = parts.length > 1 ? parts.pop() : "";
               return '<h1 class="kr-wordmark">' + escapeHtml(parts.join(" ")) + (last ? ' <span class="kr-wordmark-accent">' + escapeHtml(last) + '</span>' : '') + '</h1>';
             })(String((cfg && cfg.identity && cfg.identity.appName) || "Dink Duel")) +
-            '<p class="kr-landing-tagline">' + escapeHtml(lw.tagline || "") + '</p>' +
+            '<p class="kr-landing-tagline">' + escapeHtml(challenge || lw.tagline || "") + '</p>' +
             (simpleLanding ? '' : '<p class="kr-subtitle">' + escapeHtml(lw.subtitle || "") + '</p>') +
             (duel && String(duelLabel || "").trim()
               ? '<div class="kr-actions kr-actions--primary-zone"><button class="kr-btn kr-btn--primary kr-btn--duel" data-action="play-duel">' + escapeHtml(duelLabel) + '</button></div>' +
