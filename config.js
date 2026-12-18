@@ -70,7 +70,7 @@
   window.KR_CONFIG = {
 
     // Product version (UI display, logs, SW cache key)
-    version: "76",
+    version: "77",
     // Optional anonymous statistics (GoatCounter, no cookies). Empty = off. Read HANDOFF.md ("Analytics") before enabling.
     analytics: { goatcounterUrl: "" },
     // The playful roster is the only player-facing naming mode.

@@ -860,12 +860,12 @@ Arkanoid-inspired additions to the Duel (ideas from the original game, not from 
 ## Coins, shop and players (version 15)
 
 First version of a progression economy, deliberately **soft-currency only**: no real money, no random packs.
-- **Coins** are earned by playing (`_afterPoint`): win = 20 + 6 x opponent index + 10 x (world - 1) + 60 for a boss kill,
+- **Coins** are earned by playing (`_afterPoint`): win = 30 + 8 x opponent index + 25 x (world - 1) + 60 for a boss kill (v77; was 20 + 6 + 10),
   plus 1 per point scored; a loss pays 6 + points scored; the Daily Duel pays 25 (win) or 10 (loss) once a day, first attempt only.
 - **Players = the cast of 6** (`PLAYERS` in `duel.js`, replaces the old 7 fictional players). One character per super power, identical in both
   editions (stats, super, price, unlock order); only the display name and, per edition, the drawn look (`look: { fr, en }`: hair style, hair, skin) differ.
-  `id`/super/price/passive: `touch` (free, +40% slow motion), `sprint` (120, +12% speed), `reach` (160, +15% reach), `precision` (200, starts with 1 charge),
-  `power` (240, easier faster smashes), `pass` (280, capsules sooner/longer/easier). The character's super (`sup`) is always theirs (`_equippedKey()`);
+  `id`/super/price/passive: `touch` (free, +40% slow motion), `sprint` (150, +12% speed), `reach` (250, +15% reach), `precision` (400, starts with 1 charge),
+  `power` (600, easier faster smashes), `pass` (900, capsules sooner/longer/easier) (v77 prices; were 120 to 280). The character's super (`sup`) is always theirs (`_equippedKey()`);
   beating opponents no longer grants powers (the Progress shelf only shows the opponents beaten). The Daily Duel uses `DAILY_PLAYER` (no super, no passive: equal terms).
   Names come from `ROSTER`: `neutral` (invented: Alex, Sam, Lou, Nina, Max, Kit; the default) or `fun` (pun names, per language). Switch with
   `KR_CONFIG.duelNames` in `config.js` (`"neutral"` or `"fun"`); keep `"neutral"` until the legal check (see the analysis below). Skills are read through
@@ -1119,7 +1119,7 @@ power shop, difficulty levels and selection screens (those stay as they were). W
   win by 2; the final boss, or every match with the "Official match" toggle on (`save.official`, play tab): real side-out scoring to 11, win by 2 (only the serving side
   scores; doubles starts "0-0-2", server 1, then server 2, then side out). The call ("4-2-1") shows under the score and in the serve banner (`_scoreCall`).
   Simplification: servers do not swap court sides after a point. Boss rage now starts at 55% of the target (6 points of 11).
-- **Retention**: 3 daily missions from `MISSIONS` (same for everyone each UTC day, +15 Rush Tokens each, not in drills); day streak (`_checkStreak`: +5 tokens per day in a row,
+- **Retention**: 3 daily missions from `MISSIONS` (same for everyone each UTC day, +10 Dink Tokens each since v77, was 15; not in drills nor in the very first match); day streak (`_checkStreak`: +5 tokens per day in a row,
   max +35, a gap restarts); "next unlock" line; mastery (wins per character: 3 = gold band, 10 = gold trim, shown in the Progress tab); character endings
   (beating the boss with a character shows its ending on the result screen, `wording.duel.endings`, Progress shows n/6).
 - **Feel**: announcer through the browser's speech voice (`_announce`, only with sound on): "Play!", "Final boss!", the result title. Victory pose on the result portrait (`_animatePose`, off with reduced motion).
