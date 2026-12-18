@@ -185,8 +185,8 @@
       tabs: { play: "Play", levels: "Levels", players: "Players", courts: "Courts", progress: "Progress" },
       coachServeTouch: "Your serve: tap the right side, or drag toward where you want the ball and release.",
       coachServeKeys: "Your serve: hold a direction and press Space, or click where you want the ball.",
-      coachStartTouch: "When the ball comes, tap the right half of the screen as soon as the ring at your feet turns green. Tap the screen to start.",
-      coachStartKeys: "When the ball comes, press Space (or click) as soon as the ring at your feet turns green. Press a key to start.",
+      coachStartTouch: "When the ball comes, tap the right half of the screen once: you hit when it reaches you. Tap the screen to start.",
+      coachStartKeys: "When the ball comes, press Space (or click) once: you hit when it reaches you. Press a key to start.",
       coachReturn: "First return: move toward the bounce marker.",
       coachFirstReturn: "Nice return! Keep the rally going.",
       practiceTitle: "Drills",
@@ -234,7 +234,7 @@
       difficultyBonus: "Challenge: +50% Dink Tokens per win",
       shotEarly: "Too early — wait for the ball to come to your side.",
       shotReach: "Out of reach — move closer to the ball.",
-      shotSpam: "One tap per ball: wait for the ring, then tap once.",
+      shotSpam: "One tap per ball: a second tap cancels the first.",
       shotBounce: "Wait for the bounce: the serve and the return must bounce once.",
       shotNames: { drop: "DROP!", topspin: "TOP SPIN!" },
       aimNames: { plain: "DRIVE", drop: "DROP", topspin: "TOP SPIN" },
@@ -264,7 +264,7 @@
         serveBox: "Rule: serve underhand, diagonally, into the court across from you. Even score: from the right, odd: from the left.",
         twoBounce: "Rule: the serve and the return must each bounce once before anyone hits.",
         kitchen: "Rule: no hitting before the bounce while standing in the kitchen, the zone by the net.",
-        winner: "Rule: the ball may bounce only once. Move to the bounce, then swing when the ring at your feet turns green."
+        winner: "Rule: the ball may bounce only once. Move to the bounce and tap once as the ball comes."
       },
       nextRival: "Next opponent: {name}",
       resultMenu: "Match menu",
@@ -278,7 +278,7 @@
         serveBox: "Serve diagonally, into the court across from you.",
         winner: "Move toward the bounce as soon as the ball crosses the net."
       },
-      coachMove: "Get to the ball. Swing when the ring at your feet turns green.",
+      coachMove: "Get to the ball. Tap once: you hit when it reaches you.",
       moveTipTouch: "No placement help from level 2: drag on the left half to get to the ball, then hit on green.",
       moveTipKeys: "No placement help from level 2: move to the ball with the arrows or WASD, then hit on green.",
       aimTipTouch: "Make them run: as you hit, swipe a little toward the side away from your opponent.",
@@ -294,8 +294,8 @@
         out: "Their mistake: an easy ball hit out."
       },
       pointMiss: {
-        early: "Too early: tap when the ring at your feet turns green.",
-        noTap: "The ring was green: tap right then to hit.",
+        double: "One tap per ball: a second tap cancels your shot.",
+        noTap: "No tap: tap once as the ball comes to you.",
         far: "Out of reach: move toward the ball once it crosses the net."
       },
       bossSig: "When the \u201c!\u201d lights up over Captain Kitchen, a deep lob is coming: step back!",
@@ -518,8 +518,8 @@
       tabs: { play: "Jouer", levels: "Niveaux", players: "Joueurs", courts: "Terrains", progress: "Progr\u00e8s" },
       coachServeTouch: "Votre service : touchez \u00e0 droite, ou glissez vers l'endroit vis\u00e9 puis rel\u00e2chez.",
       coachServeKeys: "Votre service : tenez une direction et appuyez sur Espace, ou cliquez o\u00f9 vous voulez la balle.",
-      coachStartTouch: "Quand la balle arrive, touchez la moitié droite de l'écran dès que l'anneau à vos pieds devient vert. Touchez l'écran pour commencer.",
-      coachStartKeys: "Quand la balle arrive, appuyez sur Espace (ou cliquez) dès que l'anneau à vos pieds devient vert. Appuyez sur une touche pour commencer.",
+      coachStartTouch: "Quand la balle vient, touchez une fois la moitié droite de l'écran : vous frappez quand elle arrive à vous. Touchez l'écran pour commencer.",
+      coachStartKeys: "Quand la balle vient, appuyez une fois sur Espace (ou cliquez) : vous frappez quand elle arrive à vous. Appuyez sur une touche pour commencer.",
       coachReturn: "Premier retour : placez-vous près du repère de rebond.",
       coachFirstReturn: "Beau retour ! Continuez l’échange.",
       practiceTitle: "Exercices",
@@ -567,7 +567,7 @@
       difficultyBonus: "Défi : +50\u00a0% de jetons Dink par victoire",
       shotEarly: "Trop tôt. Attendez que la balle arrive de votre côté.",
       shotReach: "Hors de portée. Rapprochez-vous de la balle.",
-      shotSpam: "Une frappe par balle : attendez l'anneau, puis tapez une fois.",
+      shotSpam: "Un seul tap par balle : le 2e annule le premier.",
       shotBounce: "Attendez le rebond : le service et le retour doivent rebondir une fois.",
       shotNames: { drop: "DROP !", topspin: "TOP SPIN !" },
       aimNames: { plain: "FRAPPE", drop: "DROP", topspin: "TOP SPIN" },
@@ -597,7 +597,7 @@
         serveBox: "Règle : le service se fait par en dessous, en diagonale, dans la zone d’en face. Score pair : de la droite, impair : de la gauche.",
         twoBounce: "Règle : le service et le retour doivent chacun rebondir une fois avant d'être frappés.",
         kitchen: "Règle : pas de frappe avant le rebond quand vous êtes dans la cuisine, la zone près du filet.",
-        winner: "Règle : la balle ne doit rebondir qu'une fois. Allez au rebond, puis frappez quand l'anneau à vos pieds devient vert."
+        winner: "Règle : la balle ne doit rebondir qu'une fois. Allez au rebond et tapez une fois quand la balle vient."
       },
       nextRival: "Prochain adversaire : {name}",
       resultMenu: "Menu du match",
@@ -611,7 +611,7 @@
         serveBox: "Servez en diagonale, dans la zone d’en face.",
         winner: "Déplacez-vous vers le rebond dès que la balle franchit le filet."
       },
-      coachMove: "Placez-vous sur la balle. Frappez quand l'anneau \u00e0 vos pieds devient vert.",
+      coachMove: "Placez-vous sur la balle. Tapez une fois : la frappe part quand elle arrive.",
       moveTipTouch: "Plus d’aide au placement à partir du niveau 2 : glissez à gauche pour aller vers la balle, puis frappez au vert.",
       moveTipKeys: "Plus d’aide au placement à partir du niveau 2 : allez vers la balle avec les flèches, puis frappez au vert.",
       aimTipTouch: "Faites courir l’adversaire : en frappant, glissez un peu vers le côté opposé à lui.",
@@ -627,8 +627,8 @@
         out: "Leur faute : une balle facile envoyée dehors."
       },
       pointMiss: {
-        early: "Trop tôt : tapez quand l'anneau à vos pieds devient vert.",
-        noTap: "L'anneau était vert : tapez à ce moment-là pour frapper.",
+        double: "Un seul tap par balle : un 2e tap annule votre frappe.",
+        noTap: "Pas de tap : tapez une fois quand la balle arrive.",
         far: "Trop loin : allez vers la balle dès qu'elle passe le filet."
       },
       bossSig: "Quand le \u00ab ! \u00bb s’allume au-dessus de Captain Kitchen, un lob long arrive : reculez !",
@@ -1047,9 +1047,9 @@
       title: "How to play",
       lines: [
         "Move to the ball (left half of the screen, or arrows / WASD).",
-        "Hit when the ring at your feet turns green: tap the right half, click or press Space.",
+        "Tap once as the ball comes (right half, click or Space): you hit when it reaches you.",
         "Aim as you hit: swipe toward a side, hold an arrow, or click where you want the ball.",
-        "A gold target means a perfect hit: the ball goes exactly where you aimed.",
+        "A gold target means a perfect hit: stand right, tap late, and it goes where you aimed.",
         "You score by making your opponent run. A ball down the middle is easy to return.",
         "From level 2: swipe down (or aim near the net) for a drop.",
         "From level 4: swipe up (or aim deep) for top spin.",

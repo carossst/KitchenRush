@@ -194,9 +194,9 @@
       title: "Comment jouer",
       lines: [
         "Allez vers la balle (moitié gauche de l’écran, ou flèches / WASD).",
-        "Frappez quand l’anneau à vos pieds devient vert : touchez à droite, cliquez ou appuyez sur Espace.",
+        "Tapez une fois quand la balle vient (à droite, clic ou Espace) : la frappe part quand elle arrive.",
         "Visez en frappant : glissez vers un côté, tenez une flèche ou cliquez où vous voulez la balle.",
-        "Cible dorée = frappe parfaite : la balle part exactement où vous visez.",
+        "Cible dorée = frappe parfaite : bien placé et tapé tard, la balle part où vous visez.",
         "Vous marquez en faisant courir l’adversaire. Une balle au milieu se renvoie facilement.",
         "Dès le niveau 2 : glissez vers le bas (ou visez près du filet) pour un drop.",
         "Dès le niveau 4 : glissez vers le haut (ou visez au fond) pour un top spin.",

@@ -127,32 +127,36 @@
   };
   // Heights behind the inspired builds (PPA Tour pages read 2026-12-16; Jay from Caro): EN Ben 1.85, JW 1.80, Hayden 1.75, Tyra 1.73,
   // Anna Bright 1.70, Anna Leigh 1.68 m; FR Jay 1.92, Noé 1.78, Cyril 1.78, Myriam 1.57 m. Valentine and Laura about 1.60 m (Caro).
+  // Token curve (v77, Caro's pick "courbe B"): players cost 150, 250, 400, 600 and 900 and a win pays WIN_BASE + WIN_PER_LEVEL
+  // a level + WIN_PER_WORLD a world (+60 for a boss), so with one loss per win the next player comes after about 6, 12, 18,
+  // 28 and 42 matches (it was 6, 10, 14, 22 and 28, and the daily extras alone bought everyone in about a week).
+  var WIN_BASE = 30, WIN_PER_LEVEL = 8, WIN_PER_WORLD = 25;
   var PLAYERS = [
     { id: "touch",     sup: "touch",     cost: 0,   pal: { jerseyA: "#d5b4ff", jerseyB: "#7b4dff", shorts: "#2b1a5c", paddle: "#ffd60a", band: "#ffffff" }, stats: { focus: 1.4 },
       look: { fr: { hairStyle: "short", hair: "#20182e", skin: "#e2ab82" }, en: { hairStyle: "short", hair: "#4a2c17", skin: "#f4c7a1" } },
       // Jay is 1.92 m with short, fine hair (Caro, 2026-12-16): the tallest build of the cast, slim, short hair.
       lookFun: { fr: { hairStyle: "short", hair: "#1f1712", skin: "#d9a074", hand: "right", jerseyA: "#bfe2ff", jerseyB: "#5aa7e8", shorts: "#c9ced8", band: "#1c2f6e", build: { w: 0.98, h: 1.26 } },
         en: { hairStyle: "short", hair: "#4a3324", skin: "#f4c7a1", acc: "cap", capColor: "#f4f6fb", hand: "right", jerseyA: "#eaf4ff", jerseyB: "#7fb8ea", shorts: "#f4f6fb", build: { w: 0.96, h: 1.08 } } } },
-    { id: "sprint",    sup: "sprint",    cost: 120, pal: { jerseyA: "#9af0c4", jerseyB: "#22b07d", shorts: "#0e4f3a", paddle: "#ff8a3d", band: "#ffffff", build: { w: 0.86, h: 0.9 } }, stats: { speed: 1.12 },
+    { id: "sprint",    sup: "sprint",    cost: 150, pal: { jerseyA: "#9af0c4", jerseyB: "#22b07d", shorts: "#0e4f3a", paddle: "#ff8a3d", band: "#ffffff", build: { w: 0.86, h: 0.9 } }, stats: { speed: 1.12 },
       look: { fr: { hairStyle: "curly", hair: "#1d1512", skin: "#c68c5e" }, en: { hairStyle: "short", hair: "#1d1512", skin: "#a8734d" } },
       lookFun: { fr: { hairStyle: "curly", hair: "#29221e", skin: "#e2ab82", beard: true, hand: "right", build: { w: 0.88, h: 1.0 } },
         en: { hairStyle: "short", hair: "#8a6a48", skin: "#f4c7a1", acc: "cap", capColor: "#f4f6fb", hand: "right", jerseyA: "#f4fff8", jerseyB: "#7fdc9a", build: { w: 0.84, h: 1.04 } } } },
-    { id: "reach",     sup: "reach",     cost: 160, pal: { jerseyA: "#ffe27a", jerseyB: "#f5a524", shorts: "#7a4b12", paddle: "#3fd0ff", band: "#ff5d8f", build: { w: 0.9, h: 1.17 } }, stats: { reach: 1.15 },
+    { id: "reach",     sup: "reach",     cost: 250, pal: { jerseyA: "#ffe27a", jerseyB: "#f5a524", shorts: "#7a4b12", paddle: "#3fd0ff", band: "#ff5d8f", build: { w: 0.9, h: 1.17 } }, stats: { reach: 1.15 },
       look: { fr: { hairStyle: "short", hair: "#c9632b", skin: "#f7d7bd" }, en: { hairStyle: "ponytail", hair: "#e8c66a", skin: "#f1c9a5" } },
       // Cyril always wears a cap (Caro, 2026-12-16): drawn with its brim to the front and in navy, because the near-white cap worn
       // backwards had no brim from the front and read as hair, so the cap did not show. He is 1.78 m (PPA Tour page, Caro confirmed
       // who he is, 2026-12-16), as tall as Noé, so his build is no longer the second tallest.
       lookFun: { fr: { hairStyle: "short", hair: "#4a3a2c", skin: "#f4c7a1", beard: true, acc: "cap", capColor: "#1c2f6e", hand: "right", build: { w: 0.9, h: 1.0 } },
         en: { hairStyle: "ponytail", hair: "#e6c873", skin: "#f4c7a1", acc: "visor", capColor: "#ffffff", hand: "right", jerseyA: "#ffc2dc", jerseyB: "#ff5fa2", shorts: "#ffffff", band: "#ffffff", build: { w: 0.84, h: 0.96 } } } },
-    { id: "precision", sup: "precision", cost: 200, pal: { jerseyA: "#8ad8ff", jerseyB: "#0f6fd6", shorts: "#06254d", paddle: "#ff5d8f", band: "#ffffff", build: { w: 0.92, h: 1.04 } }, stats: {}, startCharge: 1,
+    { id: "precision", sup: "precision", cost: 400, pal: { jerseyA: "#8ad8ff", jerseyB: "#0f6fd6", shorts: "#06254d", paddle: "#ff5d8f", band: "#ffffff", build: { w: 0.92, h: 1.04 } }, stats: {}, startCharge: 1,
       look: { fr: { hairStyle: "bob", hair: "#4a2c17", skin: "#f1c9a5" }, en: { hairStyle: "curly", hair: "#15131c", skin: "#6b4226" } },
       lookFun: { fr: { hairStyle: "ponytail", hair: "#705342", skin: "#f4c7a1", hand: "right", build: { w: 0.86, h: 0.88 } },
         en: { hairStyle: "long", hair: "#1a1412", skin: "#8d5a3b", hand: "right", build: { w: 0.9, h: 0.99 } } } },
-    { id: "power",     sup: "power",     cost: 240, pal: { jerseyA: "#ff9d8a", jerseyB: "#e2452f", shorts: "#6b1408", paddle: "#1f2340", paddleEdge: "#ffd60a", band: "#1f2340", build: { w: 1.26, h: 0.98 } }, stats: {}, smash: true,
+    { id: "power",     sup: "power",     cost: 600, pal: { jerseyA: "#ff9d8a", jerseyB: "#e2452f", shorts: "#6b1408", paddle: "#1f2340", paddleEdge: "#ffd60a", band: "#1f2340", build: { w: 1.26, h: 0.98 } }, stats: {}, smash: true,
       look: { fr: { hairStyle: "long", hair: "#c9632b", skin: "#f7d7bd" }, en: { hairStyle: "short", hair: "#d9d9e3", skin: "#f4c7a1" } },
       lookFun: { fr: { hairStyle: "bun", hair: "#c6ae83", skin: "#f4c7a1", hand: "right", build: { w: 0.94, h: 0.9 } },   // Valentine about 1.60 m (Caro, 2026-12-16)
         en: { hairStyle: "short", hair: "#7a5638", skin: "#f4c7a1", hand: "right", build: { w: 1.0, h: 1.0 } } } },
-    { id: "pass",      sup: "pass",      cost: 280, pal: { jerseyA: "#ffb3c7", jerseyB: "#ff5d8f", shorts: "#ffffff", paddle: "#9af0c4", band: "#9af0c4", build: { w: 1.07, h: 0.95 } }, stats: {}, lucky: true,
+    { id: "pass",      sup: "pass",      cost: 900, pal: { jerseyA: "#ffb3c7", jerseyB: "#ff5d8f", shorts: "#ffffff", paddle: "#9af0c4", band: "#9af0c4", build: { w: 1.07, h: 0.95 } }, stats: {}, lucky: true,
       look: { fr: { hairStyle: "bun", hair: "#101018", skin: "#e2ab82" }, en: { hairStyle: "ponytail", hair: "#6b3a1e", skin: "#f4c7a1" } },
       lookFun: { fr: { hairStyle: "ponytail", hair: "#a07c52", skin: "#f4c7a1", hand: "left", build: { w: 0.92, h: 0.9 } },   // Laura plays left-handed, about 1.60 m (Caro, 2026-12-16)
         en: { hairStyle: "ponytail", hair: "#604537", skin: "#f4c7a1", acc: "cap", hand: "right", build: { w: 0.92, h: 0.97 } } } }
@@ -229,7 +233,9 @@
   }
   // Daily missions: 3 drawn from this pool for the day (same for everyone), each pays MISSION_REWARD tokens once.
   var MISSIONS = [{ id: "win", n: 1 }, { id: "points", n: 10 }, { id: "caps", n: 3 }, { id: "rally", n: 6 }, { id: "super", n: 2 }];
-  var MISSION_REWARD = 15;
+  // 10 since v77 (was 15): with 15, three missions plus the Daily, the share and the streak paid 80 to 115 tokens a day,
+  // more than a level-1 win, and every player was bought in about a week (Caro: "15 tout de suite, pas équilibré").
+  var MISSION_REWARD = 10;
   function missionsFor(key) {
     var r = seeded(hash32("kr-missions-" + key)), pool = MISSIONS.slice(), out = [];
     while (out.length < 3) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
@@ -261,6 +267,11 @@
   var KEY_SIDE_AIM = 0.65;  // how far to the side a held arrow key aims (1 = onto the sideline)
   var SWIPE_SIDE_AIM = 0.65;  // how far to the side the widest swipe aims (1 = onto the sideline)
   var SWING_RECOVER = 0.45; // seconds after a swing in the air (ball not near) before the next tap can swing; each tap meanwhile restarts it
+  // A tap waits for the ball (v77, Caro's pick): one tap while the ball comes to you is kept and fires the moment it is
+  // in reach, so a new player no longer loses the ball by tapping before the ring (26% of a level-2 novice's taps).
+  // Timing still decides the quality: a tap kept from more than ARM_TIMED seconds before the ball is in reach can never
+  // be a perfect hit and gets no extra reach. A second tap on the same ball cancels the first (one tap per ball).
+  var ARM_TIMED = 0.6;
   var HIT_STOP = 0.04;      // seconds the world holds still when the player makes contact (hit stop; a smash holds 0.06)
   var HIT_FLASH = 0.12;     // seconds (real time) of the white impact flash on the player's contact
   var KEY_UP_FORCE = 0.65;  // how hard a held up arrow attacks (1 = the strongest top spin)
@@ -1264,7 +1275,8 @@
     return { state: sv.missions, list: missionsFor(key) };
   };
   Duel.prototype._mission = function (id, v, isMax) {
-    if (this.drill) return;
+    // No mission progress in the drills or in the very first match (v77): the first match teaches the game, it does not pay a mission.
+    if (this.drill || this._noMissions) return;
     var m = this._missions(), def = null;
     m.list.forEach(function (x) { if (x.id === id) def = x; });
     if (!def || m.state.done[id]) return;
@@ -1939,7 +1951,7 @@
     this._cleanHits = 0; this._superShot = false; this._lastTapAt = null; this._cine = null; this._cineSlowUntil = 0;
     this.combo = { n: 0, last: "" };
     RNG = this.daily ? seeded(this.daily.seed) : Math.random;
-    this._firstMatch = false; this._firstMatch = this._firstGame();
+    this._firstMatch = false; this._firstMatch = this._firstGame(); this._noMissions = this._firstMatch;
     this._setupActors();
     this._guidedReturn = !this.drill && !this.daily && !this.save.coached;
     // First match: the first serve waits for a first touch, so a beginner reads how to hit before the ball comes.
@@ -1968,7 +1980,7 @@
     // Wind level: a new gust for every point (strength and side). RNG is only drawn on a wind level, so the Daily stays seeded the same.
     this._wind = this._twist() === "wind" ? (rand() < 0.5 ? -1 : 1) * WIND_ACC * (0.6 + rand() * 0.4) : 0;
     this.phaseAt = this.now;
-    this.actors.forEach(function (a) { a.x = a.homeX; a.y = a.homeY; a.vx = a.vy = 0; a.swingUntil = 0; a.recoverUntil = 0; a.planId = -1; a.sig = false; a.lobPlan = false; });
+    this.actors.forEach(function (a) { a.x = a.homeX; a.y = a.homeY; a.vx = a.vy = 0; a.swingUntil = 0; a.recoverUntil = 0; a.planId = -1; a.sig = false; a.lobPlan = false; a.armedBall = null; a.armEarly = false; });
     var srv = this.srvActor && this.srvActor.team === this.serverTeam && this.actors.indexOf(this.srvActor) >= 0 ? this.srvActor : this._rightCourt(this.serverTeam);
     this.server = this.srvActor = srv;
     var box = this._placeForServe(srv);
@@ -2188,9 +2200,16 @@
     // the air, and the player needs a moment to recover from it. Every tap made while recovering is lost and starts the
     // recovery again, so tapping nonstop never swings when the ball arrives (nonstop tapping while moving won 12 and
     // 14 of 24 simulated matches at levels 1 and 4, more than a player who waits for the ring). One tap per ball is unaffected.
-    var inb = this.phase === "rally" && this.ball && this.ball.live && this.ball.lastHitTeam === 1 ? this.ball.id : null;
+    var inb = this.phase === "rally" && this.ball && this.ball.live && !this.ball.dead && this.ball.lastHitTeam === 1 ? this.ball.id : null;
+    // A second tap on a ball you already tapped for cancels the kept tap: one tap per ball, so tapping nonstop never hits.
+    if (inb != null && h.armedBall === inb) {
+      this._noteTap(inb, "double");
+      h.armedBall = null; h.armEarly = false; h.recoverUntil = this.now + SWING_RECOVER;
+      this._shotFeedback = "shotSpam"; this._shotFeedbackUntil = this.now + 1.2;
+      return;
+    }
     if (this.phase === "rally" && this.now < (h.recoverUntil || 0)) {
-      if (inb != null) this._noteTap(inb, "early");
+      if (inb != null) this._noteTap(inb, "double");
       h.recoverUntil = this.now + SWING_RECOVER; h.armedBall = null;
       this._shotFeedback = "shotSpam"; this._shotFeedbackUntil = this.now + 1.2;
       return;
@@ -2207,23 +2226,30 @@
     // From level 4 an orange ring warns just before the green one: a tap made on it waits a little longer for the ball.
     // A tap on it is kept and fires the moment the ring turns green, without ending the slow motion.
     var ready = !green && this.phase === "rally" && b && this._readyCue();
-    if (inb != null) this._noteTap(inb, green || soon || ready ? "ring" : "early");
+    // Any other tap while the ball comes to you is kept too (v77): it fires when the ball is in reach.
+    // A tap just before the ring ("soon") is kept as well, so it gets the green ring's reach when it fires.
+    var keep = !green && !ready && inb != null;
+    if (inb != null) this._noteTap(inb, "ring");
     h.greenSwing = green;
     h.swingAnim = this.now + 0.3;
     h.swung = false;
     this._shotFeedback = "";
-    if (ready) { h.armedBall = b.id; h.swingUntil = 0; this._shotAttempt = null; return; }
-    h.armedBall = null;
+    if (ready || keep) {
+      h.armedBall = b.id; h.armEarly = keep && !this._hittableSoon(ARM_TIMED); h.swingUntil = 0; this._shotAttempt = null;
+      h.swingAnim = 0;   // no swing in the air: the paddle swings when the ball arrives
+      return;
+    }
+    h.armedBall = null; h.armEarly = false;
     if (this.phase === "rally" && !green && !soon) h.recoverUntil = this.now + SWING_RECOVER;
     h.swingUntil = this.now + ((green || soon) && this._forgiving() ? 0.6 : 0.26);
     this._shotAttempt = this.phase === "rally" && this.ball && this.ball.live && !this.ball.dead ? this.ball.id : null;
   };
 
-  // What the player did with the incoming ball, for the point text when it gets past them: a tap before the ring
-  // ("early") stays the reason even if a later tap came on the ring, since that tap was lost to the recovery.
+  // What the player did with the incoming ball, for the point text when it gets past them: a second tap ("double")
+  // cancelled the kept one, or was lost to the recovery of a swing in the air, and stays the reason.
   Duel.prototype._noteTap = function (id, kind) {
     var n = this._tapNote;
-    if (!n || n.id !== id) n = this._tapNote = { id: id, early: false, ring: false };
+    if (!n || n.id !== id) n = this._tapNote = { id: id, double: false, ring: false };
     n[kind] = true;
   };
 
@@ -2452,6 +2478,8 @@
     if (volley && b.hits < 3) { this._point(1 - a.team, "twoBounce", a); return true; }
     if (volley && Math.abs(a.y) < KIT && !(a.human && this._pw("pass"))) { this._point(1 - a.team, "kitchen", a); return true; }
     var badness = clamp((d - 1.4) / (reach - 1.4), 0, 1);
+    // A tap kept from long before the ball came (see ARM_TIMED) still hits, but never as a perfect hit.
+    if (a.human && a.armEarly) { badness = Math.max(badness, PERFECT_BAD); a.armEarly = false; }
     if (!a.human && a.team === 1) badness = Math.max(badness, this._aiPressure(a));
     // Once the super is started (double tap), the next decent hit is the signature shot.
     var kind = a.human ? this._specialKind() : "", fired = "";
@@ -2730,9 +2758,9 @@
     var mate = this.actors.filter(function (a) { return a.team === 0 && !a.human; })[0];
     if (mate && Math.hypot(b.x - mate.x, b.y - mate.y) < Math.hypot(b.x - h.x, b.y - h.y)) return "";
     var n = this._tapNote && this._tapNote.id === b.id ? this._tapNote : null, ring = this._greenBall === b.id;
-    if (n && n.early && m.early) return m.early;
-    if (ring && !n && m.noTap) return m.noTap;
+    if (n && n.double && m.double) return m.double;
     if (!ring && m.far) return m.far;
+    if (!n && m.noTap) return m.noTap;
     return "";
   };
 
@@ -2803,7 +2831,7 @@
       this._lastBoss = won && !isDaily && !!this._opp().boss;
       // Coins: soft currency earned by playing (the Daily pays once a day, on the first attempt).
       var firstDaily = isDaily && (!sv.daily || sv.daily.key !== this.daily.key);
-      var earn = isDaily ? (firstDaily ? (won ? 25 : 10) : 0) : ((won ? 20 + 6 * idx + 10 * (this._world() - 1) + (this._lastBoss ? 60 : 0) : 6) + s[0]);
+      var earn = isDaily ? (firstDaily ? (won ? 25 : 10) : 0) : ((won ? WIN_BASE + WIN_PER_LEVEL * idx + WIN_PER_WORLD * (this._world() - 1) + (this._lastBoss ? 60 : 0) : 6) + s[0]);
       // A win in Challenge pays more (see DIFFICULTIES); the Daily Duel pays the same for everyone.
       if (won && !isDaily) earn = Math.round(earn * ((DIFFICULTIES[sv.difficulty] || {}).reward || 1));
       // A replayed level pays half (it is for the stars), and each new star pays 5 tokens.
@@ -2943,8 +2971,11 @@
     if (this._hittable()) { this._greenAt = this.now; this._greenBall = b.id; }
     // A tap kept from the orange ring fires as soon as the ring turns green; it is dropped if that ball never gets there.
     if (h.armedBall != null) {
-      if (this.phase !== "rally" || !b || b.id !== h.armedBall || b.lastHitTeam !== 1 || !b.live || b.dead) h.armedBall = null;
-      else if (this._hittable()) { h.armedBall = null; h.greenSwing = true; h.swung = false; h.swingUntil = this.now + 0.26; this._shotAttempt = b.id; }
+      if (this.phase !== "rally" || !b || b.id !== h.armedBall || b.lastHitTeam !== 1 || !b.live || b.dead) { h.armedBall = null; h.armEarly = false; }
+      else if (this._hittable()) {
+        h.armedBall = null; h.greenSwing = true; h.swung = false; h.swingAnim = this.now + 0.3;
+        h.swingUntil = this.now + (h.armEarly && this._forgiving() ? 0.6 : 0.26); this._shotAttempt = b.id;
+      }
     }
     if (this.phase === "rally" && this.now < h.swingUntil && !h.swung) {
       if (this._tryHit(h, this._returnShot(h.aimX, h.aimY, h.shotStyle, h.spin), 0.55)) h.swung = true;
@@ -3636,9 +3667,17 @@
 
   // A green ring at your feet while the ball can be hit: the cue for when to swing. Orange just before it, from level 4.
   Duel.prototype._drawHitCue = function (g) {
-    var h = this.human, st = h ? this._cueState() : ""; if (!st) return;
+    var h = this.human, st = h ? this._cueState() : "", b = this.ball;
+    // A kept tap (v77) shows as a thin white ring until the ball is in reach: your tap is waiting for the ball.
+    if (!st && h && b && h.armedBall === b.id) st = "kept";
+    if (!st) return;
     var p = this._project(h.x, h.y, 0), pulse = reducedMotion() ? 1 : 1 + Math.sin(this.now * 14) * 0.06;
     g.save(); g.translate(p.x, p.y); g.scale(1, 0.5);
+    if (st === "kept") {
+      g.strokeStyle = "rgba(255,255,255,0.85)"; g.lineWidth = 2.5; g.setLineDash([5, 4]);
+      g.beginPath(); g.arc(0, 0, 1.5 * p.s, 0, 7); g.stroke(); g.setLineDash([]);
+      g.restore(); return;
+    }
     if (st === "ready") {
       g.strokeStyle = "rgba(255,159,28,0.95)"; g.lineWidth = 3;
       g.beginPath(); g.arc(0, 0, 1.5 * p.s, 0, 7); g.stroke();
@@ -3714,7 +3753,7 @@
     }
     var extension = incoming ? clamp((Math.hypot(b.x - h.x, b.y - h.y) - 1.4) / (this._hitReach(h) - 1.4), 0, 1) : 0;
     // Gold and steady when you stand right for a perfect hit (see PERFECT_BAD in _tryHit); wider the more you stretch.
-    var perfect = incoming && extension < PERFECT_BAD;
+    var perfect = incoming && extension < PERFECT_BAD && !(h.armEarly && h.armedBall === b.id);   // a tap kept from long before is never perfect
     var p = this._project(sh.tx, sh.ty, 0), r = (1.7 + 1.8 * extension) * p.s, pulse = perfect ? 1 : 1 + Math.sin(this.now * 8) * 0.08;
     g.save(); g.translate(p.x, p.y); g.scale(1, 0.55);
     g.strokeStyle = perfect ? "#ffd60a" : "rgba(255,255,255,0.95)"; g.lineWidth = perfect ? 3.5 : 2.5; g.setLineDash(perfect ? [] : [6, 5]);

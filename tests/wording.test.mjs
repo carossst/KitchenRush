@@ -63,7 +63,7 @@ for (const [lang, w] of [["en", duel], ["fr", duelFr]]) {
 // Point texts (v76): an easy opponent miss is named as their mistake; a ball that got past you says why. One phone line pair.
 for (const [lang, w] of [["en", duel], ["fr", duelFr]]) {
   for (const k of ["net", "out"]) ok(typeof w.pointWhyEasy[k] === "string" && w.pointWhyEasy[k].length > 0 && w.pointWhyEasy[k].length <= 60, lang + ": easy-miss line too long (60 max): " + k);
-  for (const k of ["early", "noTap", "far"]) ok(typeof w.pointMiss[k] === "string" && w.pointMiss[k].length > 0 && w.pointMiss[k].length <= 60, lang + ": miss line too long (60 max): " + k);
+  for (const k of ["double", "noTap", "far"]) ok(typeof w.pointMiss[k] === "string" && w.pointMiss[k].length > 0 && w.pointMiss[k].length <= 60, lang + ": miss line too long (60 max): " + k);
 }
 
 ok(en.KR_WORDING.landing.ctaPlay === "Play Classic", "English must stay the default");

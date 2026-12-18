@@ -102,7 +102,7 @@ const results = await page.evaluate(() => {
     const r = d._rage; d.stage = 0;
     return eq([boss.boss === true, boss.name, r], [true, "Captain Kitchen", true]);
   });
-  t("coins: a 7-2 win vs opponent 1 pays 27 (+15 for its first 3 stars), a loss little, the Daily once a day", () => {
+  t("coins: a 7-2 win vs opponent 1 pays 37 (+15 for its first 3 stars), a loss little, the Daily once a day (v77 curve)", () => {
     const ms = d._missions().state; ["win", "points", "caps", "rally", "super"].forEach((k) => { ms.done[k] = true; });   // missions pay separately
     d.save.stars = {};
     fresh(); d.save.coins = 0; d.score = [7, 2]; d._afterPoint(); const win = d.save.coins; d.stage = 0;
@@ -110,12 +110,12 @@ const results = await page.evaluate(() => {
     fresh(); d.save.coins = 0; d.save.daily = null; d.daily = { key: "2099-01-01", idx: 0, seed: 1 }; d.score = [7, 1]; d._afterPoint(); const d1 = d.save.coins;
     fresh(); d.save.coins = 0; d.daily = { key: "2099-01-01", idx: 0, seed: 1 }; d.score = [7, 1]; d._afterPoint(); const d2 = d.save.coins; d.save.daily = null; d.stage = 0;
     d.save.stars = {};
-    return eq([win, lose, d1, d2], [42, 9, 25, 0]);
+    return eq([win, lose, d1, d2], [52, 9, 25, 0]);
   });
   t("shop: no purchase without coins, one purchase, equip only what you own", () => {
     fresh(); d.save.coins = 100; d.save.owned = {}; d.save.player = "touch";
     d._panelAction("act-sprint"); const a1 = [d.save.coins, !!d.save.owned.sprint, d.save.player];
-    d.save.coins = 130; d._panelAction("act-sprint"); const a2 = [d.save.coins, !!d.save.owned.sprint, d.save.player];
+    d.save.coins = 160; d._panelAction("act-sprint"); const a2 = [d.save.coins, !!d.save.owned.sprint, d.save.player];
     d.save.player = "touch"; d._panelAction("act-sprint"); const a3 = [d.save.coins, d.save.player];
     d._panelAction("act-nobody"); d.save.player = "touch"; d.save.owned = {};
     return eq([a1, a2, a3], [[100, false, "touch"], [10, true, "sprint"], [10, "sprint"]]);
@@ -159,7 +159,7 @@ const results = await page.evaluate(() => {
   t("player preview: tapping explains, the action button buys only when affordable", () => {
     d.save.owned = {}; d.save.coins = 0; d.save.player = "touch"; d._showMenu(); d._panelAction("pl-pass");
     const b1 = d.panelEl.querySelector('[data-duel="act-pass"]'), r1 = [d.previewPlayer, b1 && b1.disabled, d.save.coins];
-    d.save.coins = 300; d._panelAction("pl-pass"); const b2 = d.panelEl.querySelector('[data-duel="act-pass"]'), r2 = b2 && b2.disabled;
+    d.save.coins = 920; d._panelAction("pl-pass"); const b2 = d.panelEl.querySelector('[data-duel="act-pass"]'), r2 = b2 && b2.disabled;
     d._panelAction("act-pass"); const r3 = [!!d.save.owned.pass, d.save.coins, d.save.player];
     d.save.owned = {}; d.save.coins = 0; d.save.player = "touch"; d.previewPlayer = null;
     return eq([r1, r2, r3], [["pass", true, 0], false, [true, 20, "pass"]]);
@@ -233,13 +233,15 @@ const results = await page.evaluate(() => {
     at({ lastHitTeam: 1, bounces: 0 }); const easyNet = d._pointText(0, "net") === w.pointWhyEasy.net, easyOut = d._pointText(0, "out") === w.pointWhyEasy.out;
     at({ forced: "run" }); const forced = d._pointText(0, "out") === w.pointWhyForced.run;
     at({ isServe: true, hits: 1 }); const serve = d._pointText(0, "net") === w.pointWhy.net.them;
-    let id = at({}); d._noteTap(id, "early"); d._greenBall = id; const early = d._pointText(1, "winner") === w.pointMiss.early;
+    let id = at({}); d._noteTap(id, "double"); d._greenBall = id; const dbl = d._pointText(1, "winner") === w.pointMiss.double;
     id = at({}); d._greenBall = id; const noTap = d._pointText(1, "winner") === w.pointMiss.noTap;
     id = at({}); d._greenBall = -1; const far = d._pointText(1, "winner") === w.pointMiss.far;
     id = at({}); d._noteTap(id, "ring"); d._greenBall = id; const tried = d._pointText(1, "winner") === w.pointWhy.winner.you;
-    // Real taps: one far from the ball counts as early, one on the green ring does not.
-    id = at({ y: 12, bounces: 0 }); d.human.recoverUntil = 0; d._swing(0, 0, 0); const realEarly = d._tapNote.id === id && d._tapNote.early;
-    return eq([easyNet, easyOut, forced, serve, early, noTap, far, tried, realEarly], [true, true, true, true, true, true, true, true, true]);
+    // Real taps: a tap while the ball comes is kept (v77); a second tap on the same ball cancels it and is the reason.
+    id = at({ y: 12, bounces: 0 }); d.human.recoverUntil = 0; d.human.armedBall = null; d._swing(0, 0, 0); const kept = d.human.armedBall === id && !d._tapNote.double;
+    d._swing(0, 0, 0); const realDouble = d._tapNote.id === id && d._tapNote.double && d.human.armedBall === null;
+    d.human.recoverUntil = 0; d.human.armedBall = null;
+    return eq([easyNet, easyOut, forced, serve, dbl, noTap, far, tried, kept, realDouble], [true, true, true, true, true, true, true, true, true, true]);
   });
   t("a clean hit (well placed) is marked, a stretched one is not", () => {
     fresh(); const h = hitter(0, -12);
@@ -365,7 +367,7 @@ const results = await page.evaluate(() => {
     return eq([n, keep, none, en], ["#f7d7bd", true, true, true]);
   });
   t("select screen: 6 tiles, preview, buy, continue goes to the menu", () => {
-    d.save.owned = {}; d.save.coins = 130; d.save.player = "touch"; d.save.picked = false; d.matchSetup = false; d.previewPlayer = null; d._showSelect();
+    d.save.owned = {}; d.save.coins = 160; d.save.player = "touch"; d.save.picked = false; d.matchSetup = false; d.previewPlayer = null; d._showSelect();
     const tiles = d.panelEl.querySelectorAll(".kr-duel-tile").length, hero = !!d.panelEl.querySelector(".kr-duel-super");
     d._panelAction("sel-sprint"); const prev = [d.previewPlayer, d.panelEl.querySelector(".kr-duel-hero-name").textContent.length > 0];
     d._panelAction("selact-sprint"); const bought = [d.save.coins, !!d.save.owned.sprint, d.save.player];
@@ -620,7 +622,7 @@ const results = await page.evaluate(() => {
     const res = [pay("standard", [7, 2]), pay("challenge", [7, 2]), pay("standard", [3, 7]), pay("challenge", [3, 7]), pay("challenge", [7, 1], true)];
     const note = d._difficultyHtml().includes(d.t.difficultyBonus);
     d.save.difficulty = keepDiff; d.save.stars = {};
-    return eq([res, note], [[42, 56, 9, 9, 25], true]);
+    return eq([res, note], [[52, 71, 9, 9, 25], true]);
   });
   t("inspired looks: Laura plays left-handed (her card says Gauchère under her name, nobody else gets a hand line), Cyril wears a cap, Jay is the tallest with short hair", () => {
     window.KR_CONFIG.duelNames = "fun"; d.lang = "fr";
@@ -650,7 +652,9 @@ const results = await page.evaluate(() => {
     d.drill = null; d.save.missions = null; d.save.coins = 0; const m = d._missions(), id = m.list[0].id, n = m.list[0].n;
     d._mission(id, n, id === "rally"); const c1 = d.save.coins; d._mission(id, n, id === "rally"); const c2 = d.save.coins;
     d.save.missions = null; d.drill = { id: "deep" }; d._mission(id, n, id === "rally"); const inDrill = !d._missions().state.done[id]; d.drill = null;
-    return eq([m.list.length, new Set(m.list.map((x) => x.id)).size, c1, c2, inDrill], [3, 3, 15, 15, true]);
+    // The very first match pays no mission (v77): it teaches the game.
+    d.save.missions = null; d._noMissions = true; d._mission(id, n, id === "rally"); const inFirst = !d._missions().state.done[id]; d._noMissions = false; d.save.missions = null;
+    return eq([m.list.length, new Set(m.list.map((x) => x.id)).size, c1, c2, inDrill, inFirst], [3, 3, 10, 10, true, true]);
   });
   t("day streak: consecutive day pays, a gap restarts", () => {
     const day = (o) => new Date(Date.now() + o * 864e5).toISOString().slice(0, 10);
@@ -677,7 +681,7 @@ const results = await page.evaluate(() => {
     d.save.coins = 100; d.save.owned = {}; d.tab = "play"; d._showMenu();
     const ms = d.panelEl.querySelectorAll(".kr-duel-missions li").length, un = (d.panelEl.querySelector(".kr-duel-unlock") || {}).textContent || "";
     const before = d.save.official; d._panelAction("official"); const after = d.save.official; d._panelAction("official");
-    return eq([ms, /20/.test(un), before !== after], [0, true, true]);
+    return eq([ms, /50/.test(un), before !== after], [0, true, true]);   // 150 for the next player (v77), 100 owned
   });
   // ── v27: spin, special move, placement help, levels ──
   const land = () => { let n = 0; while (!d.ball.bounces && n++ < 4000 && d.ball.live) d._stepBall(1 / 240); return { x: d.ball.x, y: d.ball.y }; };
@@ -716,13 +720,13 @@ const results = await page.evaluate(() => {
     d.save.player = "touch";
     return eq([out, none], [[0, 1, [false, false], false, true, [true, false, 0, false], [true, 0], "meteor", false, "", 1, true], ["", false]]);
   });
-  t("Space twice with a full gauge starts the super without a swing in the air or a lost tap", () => {
+  t("Space twice with a full gauge starts the super; the first tap is kept for the ball, nothing is lost", () => {
     fresh(); d.charge = d._chargeMax(); d._lastTapAt = null; d.paused = false;
     const h = hitter(0, -12); h.recoverUntil = 0; d.ball = ball({ x: 0, y: 12, z: 2, vy: -8, lastHitTeam: 1, bounces: 0, hits: 3 });
     const sp = { key: " ", repeat: false, target: null, preventDefault() {} };
-    d._key(sp, true); d._key(sp, false); const air = h.recoverUntil > d.now;
+    d._key(sp, true); d._key(sp, false); const kept = h.armedBall === d.ball.id && !(h.recoverUntil > d.now);
     d._key(sp, true); d._key(sp, false); d.paused = true;
-    return eq([air, d._superShot, d.charge, h.recoverUntil, d._shotFeedback], [true, true, 0, 0, ""]);
+    return eq([kept, d._superShot, d.charge, h.recoverUntil, d._shotFeedback, h.armedBall === d.ball.id], [true, true, 0, 0, "", true]);
   });
   t("energy fills from points, capsules, an attacked gold ball and a combo finisher, never while the super runs", () => {
     fresh(); d._point(0, "winner"); const pt = d.charge;
@@ -985,24 +989,29 @@ const results = await page.evaluate(() => {
     d.stage = keep[0]; d.save.official = keep[1]; fresh();
     return eq([before, after, ended], [[5, true], [5, true], 7]);
   });
-  t("a forgiving tap far from the ball gets the short window; a tap on the green ring hits at once", () => {
+  t("a tap far from the incoming ball is kept for it, never as a perfect hit (v77); a tap on the green ring hits at once", () => {
     d.stage = 0; d.level = null; d.save.difficulty = "standard"; fresh(); forgiving(); d.save.assist = false;
-    const h = hitter(0, -12);
+    const h = hitter(0, -12); h.recoverUntil = 0; h.armedBall = null;
     d.ball = ball({ x: 0, y: 6, z: 3, vy: -12, lastHitTeam: 1, bounces: 0, hits: 4 }); d._swing(0, 0);
-    const far = +(h.swingUntil - d.now).toFixed(2); h.recoverUntil = 0;   // (a second tap right after a swing in the air is tested below)
+    const far = [h.armedBall === d.ball.id, h.armEarly, !(h.swingUntil > d.now), !(h.recoverUntil > d.now)];
+    // The kept tap fires when the ball is in reach, with the green ring's reach, but its hit is never perfect.
+    d.ball.x = 0.3; d.ball.y = -12.4; d.ball.z = 1.5; d.ball.bounces = 1; d.ball.vy = -1; d._update(0.0001);
+    const fired = h.armedBall === null && h.greenSwing, hitK = d.ball.lastHitTeam === 0, perfectK = !!d.ball.perfect;
+    h.armedBall = null; h.armEarly = false; h.recoverUntil = 0;
     d.ball = ball({ x: 0, y: -9, z: 1.5, vy: -20, lastHitTeam: 1, bounces: 1, hits: 4 }); const green = d._hittable(); d._swing(0, 0);
     const win = +(h.swingUntil - d.now).toFixed(2), hit = d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0);
-    return eq([far, green, h.greenSwing, win, hit], [0.26, true, true, 0.6, true]);
+    return eq([far, fired, hitK, perfectK, green, h.greenSwing, win, hit], [[true, true, true, true], true, true, false, true, true, 0.6, true]);
   });
   t("one swing per ball: taps nonstop never swing when the ball arrives; a single tap on the green ring still hits", () => {
     d.stage = 0; d.level = null; d.save.difficulty = "standard"; fresh(); forgiving(); d.save.assist = false;
-    const h = hitter(0, -12); h.recoverUntil = 0;
-    d.ball = ball({ x: 0, y: 6, z: 3, vy: -12, lastHitTeam: 1, bounces: 0, hits: 4 }); d._swing(0, 0);   // a swing in the air
-    const recovering = h.recoverUntil > d.now;
+    const h = hitter(0, -12); h.recoverUntil = 0; h.armedBall = null;
+    d.ball = ball({ x: 0, y: 6, z: 3, vy: -12, lastHitTeam: 1, bounces: 0, hits: 4 }); d._swing(0, 0);   // kept for the ball (v77)
+    d._swing(0, 0);   // a second tap on the same ball cancels the kept one and starts a recovery
+    const recovering = h.armedBall === null && h.recoverUntil > d.now;
     d.now += 0.3; d._swing(0, 0);   // tapping again while recovering is lost and restarts the recovery
     const lost = h.recoverUntil > d.now + 0.4, note = d._shotFeedback;
     d.ball = ball({ x: 0, y: -9, z: 1.5, vy: -20, lastHitTeam: 1, bounces: 1, hits: 4 }); d.now += 0.2; h.swingUntil = 0; d._swing(0, 0);
-    const blocked = !(h.swingUntil > d.now);
+    const blocked = !(h.swingUntil > d.now) && h.armedBall === null;
     h.recoverUntil = 0; d._swing(0, 0);   // the same tap with no swing in the air before it
     const hit = h.swingUntil > d.now && d._tryHit(h, { tx: 0, ty: 15, speed: 30 }, 0);
     const words = [window.KR_WORDING.duel.shotSpam, window.KR_WORDING.duelFr.shotSpam].every((x) => typeof x === "string" && x.length > 10);

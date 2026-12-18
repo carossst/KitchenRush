@@ -26,6 +26,20 @@ Le premier rebond du renvoi reste marqué pendant le bilan de chaque balle. Un r
 
 Le drill Balle courte permet de basculer entre Toucher et Drive. La visée reste identique. Le Toucher envoie plus haut et plus lentement, le Drive plus tendu. Essayer les deux vers une même zone et comparer le temps de vol. La commande de trajectoire est pour l’instant limitée à cet exercice afin de l’évaluer au pouce.
 
+## Courbe des jetons (version 77)
+
+Choisie par Caro le 2026-12-18 (« courbe B »). Avant, les missions (3 x 15), le Duel du jour (25), le partage (10) et la série (jusqu'à 35) rapportaient 80 à 115 jetons par jour, plus qu'une victoire au niveau 1 (35) : tous les joueurs étaient achetés en une semaine environ.
+
+| Joueur | Prix | Matchs joués avant (v76) | Matchs joués maintenant |
+| --- | --- | --- | --- |
+| 2e | 150 | 6 | 6 |
+| 3e | 250 | 10 | 12 |
+| 4e | 400 | 14 | 18 |
+| 5e | 600 | 22 | 28 |
+| 6e | 900 | 28 | 42 |
+
+Les matchs comptent une défaite par victoire et 2 étoiles en moyenne, sans les bonus du jour. Une victoire paie 30 + 8 par niveau + 25 par monde (+60 contre le boss) et les points marqués. Une mission paie 10 et le tout premier match n'en fait avancer aucune.
+
 ## Boutique
 
 | Effet du super | Prix en jetons Dink |
