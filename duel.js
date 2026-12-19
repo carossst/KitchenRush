@@ -220,7 +220,7 @@
     else if (m === 6) label = t.friendShutout;
     else if (m > 0) label = t.friendTarget.replace("{target}", "7–" + (6 - m));
     else if (m === -2) label = t.friendMustWin;
-    else label = t.friendPoints.replace("{points}", 8 + m);
+    else label = t.friendPoints.replace("{points}", (8 + m) + "–7");
     if (result) {
       var diff = result[0] - result[1] - friend.margin;
       label = diff > 0 ? t.friendWin : diff < 0 ? t.friendLoss : t.friendTie;
@@ -1018,7 +1018,8 @@
     if (!key && this._moveTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "moveTip";
     if (!key && this._aimTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "aimTip";
     if (!key && this._comboTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "comboTip";
-    if (this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1 && this._placementGame() && !this._guidedReturn && !this._superShot) {
+    // The first match keeps its own step-by-step coach; Rae's placement tips start from the second match.
+    if (this.save.coached && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1 && this._placementGame() && !this._guidedReturn && !this._superShot) {
       if (this.human.armedBall === b.id) key = "aimLocked";
       else if (b.rush) key = "rushGap";
       else if (b.attack) key = "defendWide";
@@ -2701,7 +2702,7 @@
 
   Duel.prototype._aiShot = function (a) {
     var k = a.skill, dir = a.team === 0 ? 1 : -1, foes = this._teamActors(1 - a.team);
-    if (a.team === 1 && this._placementGame() && this.ball && this.ball.sameLane >= 2) {
+    if (a.team === 1 && this._placementGame() && this.ball && this.ball.sameLane >= 3) {
       return { tx: (this.human.x > 0 ? -1 : 1) * window.KR_CONFIG.duelOpening.counterX, ty: -10 - rand() * 9, speed: 35, counter: true };
     }
     if (a.team === 1 && this._placementGame() && this.ball && this.ball.hits > 1 && a.attack && Math.abs(a.x - this.ball.x) < 1.5) {
