@@ -215,7 +215,12 @@
   function friendLabel(t, friend, result) {
     if (!friend) return "";
     if (friend.expired) return result ? "" : t.friendExpired;
-    var label = friend.margin === 7 ? t.friendPerfect : t.friendTarget;
+    var m = friend.margin, label;
+    if (m === 7) label = t.friendPerfect;
+    else if (m === 6) label = t.friendShutout;
+    else if (m > 0) label = t.friendTarget.replace("{target}", "7–" + (6 - m));
+    else if (m === -2) label = t.friendMustWin;
+    else label = t.friendPoints.replace("{points}", 8 + m);
     if (result) {
       var diff = result[0] - result[1] - friend.margin;
       label = diff > 0 ? t.friendWin : diff < 0 ? t.friendLoss : t.friendTie;
@@ -642,7 +647,7 @@
       this._twistHtml(this._twist()) + this._habitHtml() +
       (tabs.length > 1 ? '<div class="kr-duel-tabs" role="tablist">' + tabs.map(tabBtn).join("") + '</div>' : '') +
       panel("play", this._goalHtml(result) + this._streakHtml() +
-        this._modeHtml() + this._officialHtml() + this._difficultyHtml() + this._assistHtml() + this._nextUnlockHtml() +
+        this._dailyHtml() + this._modeHtml() + this._officialHtml() + this._difficultyHtml() + this._assistHtml() + this._nextUnlockHtml() +
         (this.save.picked ? '<button class="kr-btn kr-btn--secondary" data-duel="resume">' +
           esc((t.resumeMatch || "Resume: {player} · {court}").replace("{player}", this._pname(this._player()))
             .replace("{court}", (t.venues || {})[this._venueId()] || this._venueId())) + '</button>' : '') +
@@ -1013,6 +1018,14 @@
     if (!key && this._moveTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "moveTip";
     if (!key && this._aimTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "aimTip";
     if (!key && this._comboTipOn() && this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1) key = "comboTip";
+    if (this.phase === "rally" && b && b.live && !b.dead && b.lastHitTeam === 1 && this._placementGame() && !this._guidedReturn && !this._superShot) {
+      if (this.human.armedBall === b.id) key = "aimLocked";
+      else if (b.rush) key = "rushGap";
+      else if (b.attack) key = "defendWide";
+      else if (b.counter) key = "changeSide";
+      else if (b.openSide) key = "playGap";
+      else if (b.hits >= 1 && (b.lane != null || b.isServe)) key = "playWide";
+    }
     if (this.phase === "rally" && this.now < this._shotFeedbackUntil && this._shotFeedback) key = this._shotFeedback;
     if (this.phase === "point" && this._ruleText) key = "rule";
     if (this.phase === "serve" && this._unlockText && this.score[0] + this.score[1] === 0 && !key) key = "unlock";
@@ -1676,7 +1689,7 @@
     if (d && d.key === di.key) {
       var line = (t.dailyDone || "Daily Duel today: {you}\u2013{them} vs {name}").replace("{you}", d.you).replace("{them}", d.them).replace("{name}", LADDER[d.idx % LADDER.length].name);
       return '<p class="kr-muted kr-duel-daily-line">' + esc(line) + '</p>' +
-        '<button class="kr-btn kr-btn--secondary kr-duel-share" data-duel="share">' + esc(t.share || "Share") + '</button>' +
+        '<button class="kr-btn kr-btn--secondary kr-duel-share" data-duel="share">' + esc(t.shareDaily) + '</button>' +
         '<button class="kr-btn kr-btn--ghost" data-duel="card">' + esc(t.saveImage || "Save image") + '</button>';
     }
     return '<button class="kr-btn kr-btn--secondary kr-duel-daily" data-duel="daily">' + esc((t.dailyBtn || "Daily Duel \u00b7 vs {name}").replace("{name}", LADDER[di.idx].name)) + '</button>';
@@ -1689,7 +1702,8 @@
     var di = dailyInfo(), d = this.save.daily;
     if (this._lastDailyResult && this.panelEl.querySelector(".kr-duel-splash-card")) d = this._lastDailyResult;
     if (!d || d.key !== di.key) return null;
-    return { lang: this.lang, you: d.you, them: d.them, name: LADDER[d.idx % LADDER.length].name, date: d.key, urlText: location.host + location.pathname.replace(/index\.html$/, "") };
+    var address = new URL(window.KR_CONFIG.identity.appUrl);
+    return { lang: this.lang, you: d.you, them: d.them, name: LADDER[d.idx % LADDER.length].name, date: d.key, urlText: address.host + address.pathname };
   };
 
   Duel.prototype._shareReward = function () {
@@ -1698,7 +1712,7 @@
     if (sv.shareDay === day) return;
     sv.shareDay = day; sv.coins = clamp((Number(sv.coins) || 0) + SHARE_BONUS, 0, 999999); writeSave(sv);
     var btn = this.panelEl.querySelector('[data-duel="share"]'), self = this;
-    if (btn) { btn.textContent = (t.shareBonus || "+{n} Dink Tokens for sharing!").replace("{n}", SHARE_BONUS); setTimeout(function () { if (btn && self.root) btn.textContent = btn.closest(".kr-duel-splash-card") ? (t.shareDaily || "Share the challenge") : (t.share || "Share"); }, 2200); }
+    if (btn) { btn.textContent = (t.shareBonus || "+{n} Dink Tokens for sharing!").replace("{n}", SHARE_BONUS); setTimeout(function () { if (btn && self.root) btn.textContent = t.shareDaily; }, 2200); }
   };
 
   Duel.prototype._share = function () {
@@ -1707,7 +1721,7 @@
     var link = dailyLink(o);
     var text = (t.shareText || "Dink Duel, Daily Duel {date}: {you}–{them} vs {name}").replace("{date}", o.date).replace("{you}", o.you).replace("{them}", o.them).replace("{name}", o.name) + "\n" + link;
     var btn = this.panelEl.querySelector('[data-duel="share"]');
-    function done(ok) { if (btn) { btn.textContent = ok ? (t.copied || "Copied!") : (t.copyFailed || "Copy failed"); setTimeout(function () { if (btn && self.root) btn.textContent = t.share || "Share"; }, 1600); } }
+    function done(ok) { if (btn) { btn.textContent = ok ? (t.copied || "Copied!") : (t.copyFailed || "Copy failed"); setTimeout(function () { if (btn && self.root) btn.textContent = t.shareDaily; }, 1600); } }
     function textFlow() {
       try {
         if (navigator.share) { navigator.share({ text: text }).then(function () { self._shareReward(); }, function () { }); return; }
@@ -2104,11 +2118,20 @@
     } else if (!this.swipe) {
       this.swipe = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y, pts: [{ x: p.x, y: p.y }] };
     }
+    // A tap on the opponent's court can aim directly. Keep the stick and the swipe for drags.
+    var touch = p.x < this.W / 2 ? this.joy : this.swipe, b = this.ball;
+    if (!touch || touch.id !== e.pointerId || this.phase !== "rally" || !b || b.dead || !b.live || b.lastHitTeam !== 1) return;
+    var court = this._courtAt(p.x, p.y);
+    if (!court || court.y < 0 || court.y > CL || Math.abs(court.x) > CW) return;
+    var gap = b.openSide && !b.popup && !this._superShot && court.x * b.openSide >= window.KR_CONFIG.duelOpening.aim && court.y >= 9 && court.y <= 17;
+    if (this._placementGame() || gap) touch.targetBall = b.id;
   };
   Duel.prototype._pMove = function (e) {
     var p = this._pos(e);
     // The aim marker follows the mouse: it sits where a click would send the ball.
     if (e.pointerType === "mouse") { this._mouseAim = this._mouseAimAt(p); this._aimInput = "mouse"; }
+    var touch = this.joy && this.joy.id === e.pointerId ? this.joy : this.swipe;
+    if (touch && touch.id === e.pointerId && Math.hypot(p.x - touch.ox, p.y - touch.oy) >= 6) touch.targetBall = null;
     if (this.joy && this.joy.id === e.pointerId) { this.joy.x = p.x; this.joy.y = p.y; }
     if (this.swipe && this.swipe.id === e.pointerId) {
       var s = this.swipe, last = s.pts[s.pts.length - 1];
@@ -2117,6 +2140,18 @@
     }
   };
   Duel.prototype._pUp = function (e, cancelled) {
+    var touch = this.joy && this.joy.id === e.pointerId ? this.joy : this.swipe;
+    if (!cancelled && touch && touch.id === e.pointerId && touch.targetBall != null) {
+      var end = this._pos(e), b = this.ball;
+      if (Math.hypot(end.x - touch.ox, end.y - touch.oy) < 6) {
+        if (touch === this.joy) this.joy = null; else this.swipe = null;
+        if (b && b.id === touch.targetBall && b.live && !b.dead && this.phase === "rally" && !this._superTap()) {
+          var aim = this._mouseAimAt({ x: touch.ox, y: touch.oy });
+          this._swing(aim.x, aim.y);
+        }
+        return;
+      }
+    }
     if (this.joy && this.joy.id === e.pointerId) this.joy = null;
     if (this.swipe && this.swipe.id === e.pointerId) {
       if (!cancelled) {
@@ -2155,6 +2190,8 @@
     return (k > 0 ? 1 : -1) * clamp((Math.abs(k) - 0.12) / 0.2, 0.35, 1);
   };
   Duel.prototype._liveAim = function () {
+    var h = this.human, b = this.ball;
+    if (h && b && h.armedBall != null && h.armedBall === b.id && b.live && !b.dead && b.lastHitTeam === 1) return { x: h.aimX, y: h.aimY };
     if (this.swipe) return this._swipeAim();
     if (this._aimInput === "mouse" && this._mouseAim) return this._mouseAim;
     return this._keyAim();
@@ -2287,6 +2324,9 @@
     return shot;
   };
 
+  // Rae teaches placement. A steady shot follows the marker and a repeat gives her time to attack.
+  Duel.prototype._placementGame = function () { return this.mode === "singles" && this._assistHere(); };
+
   Duel.prototype._launch = function (a, shot, sigma, badness) {
     var b = this.ball, dir = a.team === 0 ? 1 : -1;
     var pw = a.human && this._pw("power"), pp = a.human && this._player().smash;
@@ -2300,6 +2340,18 @@
     b.openSide = a.team === 1 && b.hits >= 1 && !this.daily && !this.drill && this.mode === "singles" &&
       !shot.loft && !a.skill?.boss && Math.abs(a.x) >= opening.offset ? (a.x > 0 ? -1 : 1) : 0;
     b.crossCourt = !!shot.crossCourt;
+    b.counter = !!shot.counter;
+    b.rush = b.counter && rand() < opening.rushChance;
+    b.attack = !!shot.attack;
+    if (this._placementGame()) {
+      // No random errors on the introductory court. You still have to get to the ball and get it over the net.
+      sigma = 0;
+      if (a.human && b.hits >= 1) {
+        var lane = Math.abs(shot.tx) < opening.aim ? 0 : Math.sign(shot.tx);
+        b.sameLane = b.lane === lane ? (b.sameLane || 0) + 1 : 1;
+        b.lane = lane;
+      }
+    }
     b.combo = !!shot.combo;   // the opponent reads a finisher late (see _ai)
     // Where each opponent stood when this ball was hit: how far it then had to run, and in how long, is how much
     // pressure your shot put on it (see _aiPressure).
@@ -2322,7 +2374,13 @@
     // A computer player clips the tape less as it gets better (its `err` falls along the ladder), so the
     // strong opponents stop handing over points by netting every stretched ball.
     var tape = a.human || !a.skill ? 1 : clamp(a.skill.err / 2, 0.5, 1);
-    var need = NET_H + 0.9 - badness * rand() * 1.7 * tape;
+    // On the first court only a genuinely stretched reply risks the net. Running alone is not a miss.
+    var risk;
+    if (this._placementGame()) {
+      var stretch = a._press && a._press.stretch != null ? a._press.stretch : badness;
+      risk = a.human || b.hits < 2 ? 0 : clamp((stretch - STRETCH_BAD) / (1 - STRETCH_BAD), 0, 1);
+    } else risk = badness * rand();
+    var need = NET_H + 0.9 - risk * (this._placementGame() ? 1 : 1.7) * tape;
     // Only meaningful when the shot actually crosses the net. A ball struck just past the net toward
     // the far side never "clears" it, which used to inflate T without bound (z ~ 1000, point never ends).
     if (b.y * ty < 0 && Math.abs(dy) > 0.01) {
@@ -2350,6 +2408,8 @@
     if (a.human && spin && this._m) this._m.spins = (this._m.spins || 0) + 1;
     b.rate = (1 + clamp(Math.max(0, b.hits - 1) * 0.035, 0, 0.3)) * (this._twist() === "fast" ? 1.12 : 1);
     if (b.crossCourt) b.rate *= opening.pace;
+    if (shot.attack) b.rate *= opening.counterPace;
+    if (b.counter) b.rate *= b.rush ? 1 : b.sameLane > 2 ? opening.counterPace * (0.82 + rand() * 0.22) : opening.pace;
     if (this._m) this._m.maxRally = Math.max(this._m.maxRally, b.hits);
     if (this._m) this._mission("rally", b.hits, true);
     if (a.human && b.hits > 1 && !this.drill && !this.daily && !this.save.coached) {
@@ -2478,9 +2538,16 @@
     if (volley && b.hits < 3) { this._point(1 - a.team, "twoBounce", a); return true; }
     if (volley && Math.abs(a.y) < KIT && !(a.human && this._pw("pass"))) { this._point(1 - a.team, "kitchen", a); return true; }
     var badness = clamp((d - 1.4) / (reach - 1.4), 0, 1);
+    // A green ring should never report "stretched" at its own leading edge in the placement lesson.
+    if (a.human && a.greenSwing && d <= this._hitReach(a) && this._placementGame()) badness = Math.min(badness, 0.5);
     // A tap kept from long before the ball came (see ARM_TIMED) still hits, but never as a perfect hit.
+    var untimed = a.human && a.armEarly;
     if (a.human && a.armEarly) { badness = Math.max(badness, PERFECT_BAD); a.armEarly = false; }
-    if (!a.human && a.team === 1) badness = Math.max(badness, this._aiPressure(a));
+    if (!a.human && a.team === 1) {
+      var pressure = this._aiPressure(a);
+      a._press.stretch = badness;
+      badness = Math.max(badness, pressure);
+    }
     // Once the super is started (double tap), the next decent hit is the signature shot.
     var kind = a.human ? this._specialKind() : "", fired = "";
     if (kind && this._superShot && badness < 0.6) { shot = this._specialShot(kind); this._superShot = false; fired = kind; }
@@ -2513,7 +2580,7 @@
       } else shot = Object.assign({}, shot, { noSmash: true });   // a tap to the middle stays a safe return
     }
     // A well aimed switch gets there sooner, without changing the target or awarding a free point.
-    if (a.human && b.openSide && shot.tx * b.openSide >= window.KR_CONFIG.duelOpening.aim &&
+    if (a.human && !untimed && b.openSide && shot.tx * b.openSide >= window.KR_CONFIG.duelOpening.aim &&
         badness < STRETCH_BAD && !b.popup && !shot.special && !shot.combo && !shot.loft && shot.kind !== "drop") {
       shot = Object.assign({}, shot, { crossCourt: true });
     }
@@ -2634,6 +2701,12 @@
 
   Duel.prototype._aiShot = function (a) {
     var k = a.skill, dir = a.team === 0 ? 1 : -1, foes = this._teamActors(1 - a.team);
+    if (a.team === 1 && this._placementGame() && this.ball && this.ball.sameLane >= 2) {
+      return { tx: (this.human.x > 0 ? -1 : 1) * window.KR_CONFIG.duelOpening.counterX, ty: -10 - rand() * 9, speed: 35, counter: true };
+    }
+    if (a.team === 1 && this._placementGame() && this.ball && this.ball.hits > 1 && a.attack && Math.abs(a.x - this.ball.x) < 1.5) {
+      return { tx: (this.human.x > 0 ? -1 : 1) * window.KR_CONFIG.duelOpening.counterX, ty: -16, speed: 40, attack: true };
+    }
     var atNet = foes.some(function (f) { return Math.abs(f.y) < KIT + 2; });
     // The boss's signature shot, announced by the "!" over its head: a deep lob to the side away from you.
     // (This is called every frame while the ball is playable, so the flag is cleared in _launch, on the real hit.)
@@ -2679,10 +2752,12 @@
         var outBy = Math.max(Math.abs(bo.x) - CW, Math.abs(bo.y) - CL);
         a.mine = mineSide && bo.x >= a.zone[0] && bo.x < a.zone[1];
         a.leave = !mineSide || outBy > k.judge * (0.4 + rand() * 0.8);
+        // Plan once per ball. A wide ball can still force Rae to abandon the attack.
+        a.attack = this._placementGame() && rand() < window.KR_CONFIG.duelOpening.attackChance && b.hits > 1 && !(b.sameLane >= 2);
         a.goalX = pr.after.x;
         a.goalY = clamp(pr.after.y + dir * 1.2, a.team === 0 ? -CL - 5 : 1, a.team === 0 ? -1 : CL + 5);
         // A curved ball and a special shot are read a little late.
-        a.reactAt = this.now + k.react * (0.8 + rand() * 0.5) + Math.abs(b.spin || 0) * 0.12 + (b.special ? (k.boss ? 0.12 : 0.28) : 0) + (b.combo && !k.boss ? COMBO_LATE : 0) + (b.popKill && !k.boss ? HIGH_LATE : 0);
+        a.reactAt = this.now + (a.rushed && b.hits > 1 ? window.KR_CONFIG.duelOpening.recoveryTime : 0) + k.react * (0.8 + rand() * 0.5) + Math.abs(b.spin || 0) * 0.12 + (b.special ? (k.boss ? 0.12 : 0.28) : 0) + (b.combo && !k.boss ? COMBO_LATE : 0) + (b.popKill && !k.boss ? HIGH_LATE : 0);
       }
       a.sig = false; a.lobPlan = false;
       if (k.style === "lob" && !this.drill && a.mine && !a.leave && b.hits >= 2 &&
@@ -2701,6 +2776,10 @@
     if (incoming && a.mine && !a.leave) { if (this.now >= a.reactAt) { gx = a.goalX; gy = a.goalY; } else { gx = a.x; gy = a.y; } }
     else if (b && b.live) {
       gx = a.homeX + clamp(b.x - a.homeX, -3, 3) * 0.35;
+      // Recover partway after running wide. The gap stays where the player saw it.
+      if (a.team === 1 && b.hits > 2 && b.openSide && b.from && this._placementGame()) gx = b.from.x * window.KR_CONFIG.duelOpening.recover;
+      if (a.team === 1 && b.counter && b.rush) { gy = KIT + 1; gx = Math.sign(b.vx) * 8; }
+      a.rushed = !!b.rush;
       // A Kitchen-line opponent moves up once the return is played (the two-bounce rule is done) and waits there.
       if (k.style === "rush" && b.hits >= 2 && this.phase === "rally") gy = (a.team === 1 ? 1 : -1) * STYLE_RUSH_Y;
     }
@@ -2732,6 +2811,10 @@
   // The short reason shown on every point, then the rule behind it the first time it happens.
   Duel.prototype._pointText = function (team, reason, by) {
     var t = this.t, who = this._pointWho(team, reason, by), lines = (t.pointWhy || {})[reason] || {}, b = this.ball;
+    if (team === 0 && reason === "winner" && b && b.lastHitter && b.lastHitter.human && !b.isServe) {
+      if (b.crossCourt) return t.gapWinner;
+      if (b.placed && !b.special && !b.kind && !b.combo) return t.wideWinner;
+    }
     // A point the opponent gave away under pressure from your ball says which shot did it, so it gets the credit.
     if (team === 0 && (reason === "out" || reason === "net") && b && b.forced && b.lastHitTeam === 1) {
       var forced = (t.pointWhyForced || {})[b.forced];
@@ -2759,6 +2842,8 @@
     if (mate && Math.hypot(b.x - mate.x, b.y - mate.y) < Math.hypot(b.x - h.x, b.y - h.y)) return "";
     var n = this._tapNote && this._tapNote.id === b.id ? this._tapNote : null, ring = this._greenBall === b.id;
     if (n && n.double && m.double) return m.double;
+    if (b.attack && (!ring || n)) return this.t.attackWinner;
+    if (b.counter && (!ring || n)) return this.t.counterWinner;
     if (!ring && m.far) return m.far;
     if (!n && m.noTap) return m.noTap;
     return "";
@@ -2806,7 +2891,11 @@
     this._ruleText = ""; this._pointHold = 1.35;
     if (rule && !seen[reason] && !this.daily) { seen[reason] = true; writeSave(this.save); this._ruleText = rule; this._pointHold = 3.2; }
     else if (!scored && !seen.sideOut && !this.daily && t.sideOutRule) { seen.sideOut = true; writeSave(this.save); this._ruleText = t.sideOutRule; this._pointHold = 3.2; }
-    this._banner((why ? why + "\n" : "") + (scored ? (mine ? (t.yourPoint || "Your point") : (t.theirPoint || "Their point")) : (t.sideOut || "Side out")), this._pointHold * 1000 - 50, mine ? "good" : "bad");
+    var result = scored ? (mine ? t.yourPoint : t.theirPoint) : t.sideOut;
+    if (this._teamActors(team).length === 1) {
+      result = scored ? (mine ? t.youScore : t.theyScore) : (mine ? t.youServeNext : t.theyServeNext);
+    }
+    this._banner((why ? why + "\n" : "") + result, this._pointHold * 1000 - 50, mine ? "good" : "bad");
     if (!mine && this._opp().boss && !this._rage && this.score[1] >= Math.round(fmt.to * 0.55)) { this._rage = true; this.shakeUntil = this.now + 0.4; this._banner(t.bossRage || "RAGE!", 1500, "bad"); }
     this._sound(mine ? "milestone" : "fault");
     if (!mine) this._buzz("fault");
@@ -3447,6 +3536,12 @@
         g.strokeText("!", p.x, p.y - 100 * sc); g.fillText("!", p.x, p.y - 100 * sc); g.restore();
       }
     }
+    if (a.attack && b && b.live && !b.dead && a.planId === b.id && b.lastHitTeam === 0 && a.mine && !a.leave) {
+      var warn = Math.round(clamp(18 * sc, 12, 26));
+      g.save(); g.font = "900 " + warn + "px system-ui, sans-serif"; g.textAlign = "center";
+      g.lineWidth = 3; g.strokeStyle = window.KR_CONFIG.canvas.colors.courtBg; g.fillStyle = window.KR_CONFIG.canvas.colors.ballDefault;
+      g.strokeText(this.t.attackTell, p.x, p.y - 100 * sc); g.fillText(this.t.attackTell, p.x, p.y - 100 * sc); g.restore();
+    }
     // A lob opponent's tell: LOB over its head from the moment it plans the lob until it hits it.
     if (a.lobPlan && b && b.live && !b.dead) {
       var lfs = clamp(20 * sc, 14, 32);
@@ -3710,9 +3805,9 @@
       if (i) g.lineTo(pt.x, pt.y); else g.moveTo(pt.x, pt.y);
     }
     g.closePath();
-    g.fillStyle = colors.playerColor; g.globalAlpha = aimed ? 0.42 : 0.19; g.fill();
-    g.globalAlpha = 1; g.strokeStyle = colors.playerColor; g.lineWidth = aimed ? 2.5 : 1.5;
-    if (!aimed) g.setLineDash([4, 4]);
+    g.fillStyle = colors.bounceRing; g.globalAlpha = aimed ? 0.62 : 0.38; g.fill();
+    g.globalAlpha = 1; g.strokeStyle = aimed ? colors.ballDefault : colors.netColor; g.lineWidth = aimed ? 3 : 2;
+    if (!aimed) g.setLineDash([5, 4]);
     g.stroke(); g.setLineDash([]);
     if (!aimed) {
       var size = Math.round(clamp(p.s, 10, 15));

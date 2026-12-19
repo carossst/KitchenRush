@@ -92,6 +92,12 @@
       reqNum(opening.offset, "KR_CONFIG.duelOpening.offset", { min: 1, max: 9 });
       reqNum(opening.aim, "KR_CONFIG.duelOpening.aim", { min: 1, max: 8 });
       reqNum(opening.pace, "KR_CONFIG.duelOpening.pace", { min: 1, max: 1.5 });
+      reqNum(opening.recover, "KR_CONFIG.duelOpening.recover", { min: 0, max: 1 });
+      reqNum(opening.counterX, "KR_CONFIG.duelOpening.counterX", { min: 5, max: 9.8 });
+      reqNum(opening.attackChance, "KR_CONFIG.duelOpening.attackChance", { min: 0, max: 1 });
+      reqNum(opening.rushChance, "KR_CONFIG.duelOpening.rushChance", { min: 0, max: 1 });
+      reqNum(opening.recoveryTime, "KR_CONFIG.duelOpening.recoveryTime", { min: 0, max: 1 });
+      reqNum(opening.counterPace, "KR_CONFIG.duelOpening.counterPace", { min: 1, max: 2 });
       reqStr(cfg.storageSchemaVersion, "KR_CONFIG.storageSchemaVersion");
 
       reqObj(cfg.storage, "KR_CONFIG.storage");

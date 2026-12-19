@@ -524,6 +524,121 @@ const results = await page.evaluate(() => {
     d.drill.hits = 5; d.drill.attempts = 5; d._finishDrill();
     return eq([ready, active, reset, before === snapshot(), d.drill], [true, true, true, true, null]);
   });
+  t("friend link carries a valid daily target, never profile data or a previous day's result", () => {
+    const key = T.dailyInfo().key;
+    const url = new URL(T.dailyLink({ lang: "fr", date: key, you: 7, them: 3, name: "private" }));
+    const friend = T.readFriend(url.search, key);
+    const result = score => T.friendLabel(d.t, friend, score);
+    return eq([url.searchParams.get("src"), url.href.includes("private"), friend.margin,
+      result().includes("7–2"), result([7, 2]), result([7, 3]), result([7, 4]),
+      T.readFriend(url.search, "2040-12-31").expired,
+      ["7-6", "8-2", "0-0", "100-98", "7-2&score=7-3", "<b>"].every(s => !T.readFriend("?duel=daily&day="+key+"&score="+s, key)),
+      T.readFriend("?duel=daily&day="+key+"&score=10-8",key).margin],
+      ["daily-share",false,4,true,...[d.t.friendWin,d.t.friendTie,d.t.friendLoss].map(s=>s.replace("{score}","7–3")),true,true,2]);
+  });
+  t("the match menu offers today's duel and the first result remains shareable", () => {
+    const saved = d.save.daily;
+    try {
+      d.save.daily = null; d.daily = null; d._showMenu();
+      const button = !!d.panelEl.querySelector('[data-duel="daily"]');
+      d.save.daily = { key: T.dailyInfo().key, idx: T.dailyInfo().idx, you: 7, them: 0 }; d._showMenu();
+      return button && !!d.panelEl.querySelector('[data-duel="share"]');
+    } finally { d.save.daily = saved; }
+  });
+  t("a wide singles return leaves a gap, only a well aimed switch gets faster, no automatic point", () => {
+    const keep = [d.stage, d.mode, d.level, d.daily, d.drill];
+    try {
+      d.stage = 0; d.level = null; d.mode = "singles"; d.drill = null; d.daily = null;
+      const hit = x => {
+        fresh();
+        const ai = d.actors[1]; ai.x = -5;
+        d.ball = ball({ x: -5, y: 13, z: 3, hits: 2 });
+        d._launch(ai, { tx: 1, ty: -15, speed: 30 }, 0, 0);
+        const b = d.ball, side = b.openSide;
+        Object.assign(b, { x: 0, y: -14, z: 2, bounces: 1 });
+        const h = hitter(0,-14); h.aimX = x;
+        d._tryHit(h,d._shotFor(x,0),0);
+        return [side, b.crossCourt, b.rate, d.score.join("-")];
+      };
+      const right = hit(0.8), middle = hit(0), left = hit(-0.8);
+      return eq([right[0], right[1], middle[1], left[1], right[2] > middle[2], right[3]], [1,true,false,false,true,"0-0"]);
+    } finally { [d.stage,d.mode,d.level,d.daily,d.drill] = keep; }
+  });
+  t("a tap on either wing aims there and keeps the target until contact; drags, cancels and stale taps do not fire", () => {
+    const saved = [d.mode, d.level, d.stage, d.daily, d.drill, d._aimInput, d._mouseAim];
+    try {
+      d.mode = "singles"; d.stage = 0; d.level = d.daily = d.drill = null;
+      const run = (side, action) => {
+        fresh(); d._aimInput = "key"; const h = hitter(0, -15);
+        d.ball = ball({ y: 13, lastHitTeam: 1, hits: 3, openSide: side });
+        const rect = d.canvas.getBoundingClientRect(), mark = d._project(side * 6, 13, 0);
+        const finger = (dx = 0) => ({ pointerType:"touch", pointerId:6, clientX:rect.left + mark.x + dx, clientY:rect.top + mark.y, preventDefault() {} });
+        d._pDown(finger());
+        if (action === "drag") d._pMove(finger(24));
+        if (action === "stale") d.ball.id++;
+        d._pUp(finger(), action === "cancel");
+        if (action !== "tap") return h.armedBall == null && !h.swingUntil && !d.joy && !d.swipe;
+        d._mouseAim = { x:0, y:0 }; d._aimInput = "mouse";
+        const aim = d._liveAim();
+        const kept = h.armedBall === d.ball.id && aim.x === h.aimX && aim.x * side > 0.6;
+        d.ball.id++;
+        return kept && d._liveAim().x === 0;
+      };
+      return eq([run(-1, "tap"), run(1, "tap"), run(-1, "drag"), run(1, "cancel"), run(-1, "stale")], [true,true,true,true,true]);
+    } finally { [d.mode, d.level, d.stage, d.daily, d.drill, d._aimInput, d._mouseAim] = saved; }
+  });
+  t("Rae reads repeated targets in first-level singles only; a new side breaks the pattern and every ball remains playable", () => {
+    const keep = [d.mode, d.level, d.stage, d.daily, d.drill];
+    try {
+      d.mode = "singles"; d.stage = 0; d.level = d.daily = d.drill = null; fresh();
+      const h = hitter(0,-14), ai = d.actors[1];
+      d.ball = ball({ y: -13, z: 2, lastHitTeam: 1, bounces: 1 });
+      const shot = x => {
+        Object.assign(d.ball,{ x:0, y:-13, z:2, bounces:1, lastHitTeam:1 });
+        d._launch(h,d._shotFor(x,0),4,0.8);
+        const b = d.ball;
+        return [b.sameLane, !!d._aiShot(ai).counter, Math.abs(b.vx / b.vy * 26 - x * 8.3) < 0.01];
+      };
+      const hits = [shot(0), shot(0), shot(0.7)];
+      d.ball.sameLane = 3;
+      d.daily = { idx:0 }; const daily = !!d._aiShot(ai).counter; d.daily = null;
+      d.mode = "doubles"; const doubles = !!d._aiShot(ai).counter;
+      d.mode = "singles"; d.stage = 1; const next = !!d._aiShot(ai).counter;
+      d.stage = 0; d._beginServe();
+      return eq([hits, daily, doubles, next, d.ball.sameLane == null, d.score], [[[1,false,true],[2,true,true],[1,false,true]],false,false,false,true,[0,0]]);
+    } finally { [d.mode, d.level, d.stage, d.daily, d.drill] = keep; }
+  });
+  t("Rae can only attack from a balanced position and has to recover after following a counter", () => {
+    const saved = [d.mode, d.level, d.stage, d.daily, d.drill];
+    try {
+      d.mode = "singles"; d.stage = 0; d.level = d.daily = d.drill = null; fresh();
+      const ai = d.actors[1]; ai.x = 0; ai.y = 16; ai.attack = true;
+      d.ball = ball({ x:0, y:16, hits:3, lastHitTeam:0 });
+      const close = !!d._aiShot(ai).attack;
+      d.ball.x = 3; const stretched = !!d._aiShot(ai).attack;
+      d.ball = ball({ x:0, y:16, vx:-8, vy:-20, hits:4, lastHitTeam:1, counter:true, rush:true });
+      d._ai(ai, 1/60);
+      const follows = ai.x < 0 && ai.y < 16 && ai.rushed;
+      d._launch(hitter(0,-13), d._shotFor(0,0), 0, 0);
+      return eq([close, stretched, follows, d.ball.rush, d.ball.attack, d.ball.counter], [true,false,true,false,false,false]);
+    } finally { [d.mode, d.level, d.stage, d.daily, d.drill] = saved; }
+  });
+  t("a green contact on the first court is controlled and the banner distinguishes taking serve from scoring", () => {
+    const keep = [d.mode, d.level, d.stage, d.daily, d.drill, d.save.rulesSeen];
+    try {
+      d.mode = "singles"; d.stage = 0; d.level = d.daily = d.drill = null; fresh(); forgiving();
+      const h = hitter(0,-14); d.serverTeam = 1;
+      d.ball = ball({ x: d._hitReach(h)-0.01, y: -14, z: 2, lastHitTeam:1, bounces:1, hits:4, openSide:-1 });
+      d._swing(-0.65,0); d._update(1/240);
+      const controlled = d.ball.crossCourt && !d.ball.youStretched && won() === null;
+      d._point(0,"winner"); const taken = d.bannerEl.textContent === d.t.gapWinner + "\n" + d.t.youServeNext && d.score.join() === "0,0";
+      d.phase = "rally"; d._point(0,"winner");
+      const scored = d.bannerEl.textContent.endsWith(d.t.youScore) && d.score.join() === "1,0";
+      d.phase = "rally"; d.ball = ball({ lastHitTeam:1, counter:true }); d._point(1,"winner");
+      const read = d.bannerEl.textContent === d.t.counterWinner + "\n" + d.t.theyServeNext;
+      return eq([controlled,taken,scored,read],[true,true,true,true]);
+    } finally { [d.mode, d.level, d.stage, d.daily, d.drill, d.save.rulesSeen] = keep; }
+  });
   t("Daily shares from the result with a neutral portrait and independent focus", () => {
     fresh();
     d.mode = "doubles";
