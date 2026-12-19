@@ -599,13 +599,13 @@ const results = await page.evaluate(() => {
         const b = d.ball;
         return [b.sameLane, !!d._aiShot(ai).counter, Math.abs(b.vx / b.vy * 26 - x * 8.3) < 0.01];
       };
-      const hits = [shot(0), shot(0), shot(0.7)];
+      const hits = [shot(0), shot(0), shot(0), shot(0.7)];
       d.ball.sameLane = 3;
       d.daily = { idx:0 }; const daily = !!d._aiShot(ai).counter; d.daily = null;
       d.mode = "doubles"; const doubles = !!d._aiShot(ai).counter;
       d.mode = "singles"; d.stage = 1; const next = !!d._aiShot(ai).counter;
       d.stage = 0; d._beginServe();
-      return eq([hits, daily, doubles, next, d.ball.sameLane == null, d.score], [[[1,false,true],[2,true,true],[1,false,true]],false,false,false,true,[0,0]]);
+      return eq([hits, daily, doubles, next, d.ball.sameLane == null, d.score], [[[1,false,true],[2,false,true],[3,true,true],[1,false,true]],false,false,false,true,[0,0]]);
     } finally { [d.mode, d.level, d.stage, d.daily, d.drill] = keep; }
   });
   t("Rae can only attack from a balanced position and has to recover after following a counter", () => {
