@@ -302,20 +302,21 @@
     var fg = fc.getContext("2d"); fg.strokeStyle = "rgba(230,240,255,0.85)"; fg.lineWidth = 3;
     fg.beginPath(); fg.moveTo(0, 0); fg.lineTo(64, 64); fg.moveTo(64, 0); fg.lineTo(0, 64); fg.stroke();
     var ft = new T.CanvasTexture(fc); ft.wrapS = ft.wrapT = T.RepeatWrapping; ft.repeat.set(L * 3, 3);
-    var fenceMat = new T.MeshBasicMaterial({ map: ft, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false });
-    var postMat = this._mat("#2b2f45");
     var self = this;
-    this.fences = [];
-    [-1, 1].forEach(function (sx) {
+    // One fence per long side. The one between the camera and the fighters fades out, so it never hides them.
+    this.fences = [-1, 1].map(function (sx) {
+      var fenceMat = new T.MeshBasicMaterial({ map: ft, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false });
+      var postMat = new T.MeshToonMaterial({ color: new T.Color("#2b2f45"), gradientMap: self.grad, transparent: true });
+      var g = new T.Group(); scene.add(g);
       var f = new T.Mesh(new T.PlaneGeometry(L, 1.1), fenceMat);
-      f.rotation.y = Math.PI / 2; f.position.set(sx * (C.HX - 0.1), 0.55, 0); scene.add(f);
-      self.fences.push(f);
+      f.rotation.y = Math.PI / 2; f.position.set(sx * (C.HX - 0.1), 0.55, 0); g.add(f);
       for (var z = -C.HZ; z <= C.HZ + 0.01; z += 2.6) {
         var p = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 1.2, 8), postMat);
-        p.position.set(sx * (C.HX - 0.1), 0.6, z); scene.add(p);
+        p.position.set(sx * (C.HX - 0.1), 0.6, z); g.add(p);
       }
       var rail = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, L, 8), postMat);
-      rail.rotation.x = Math.PI / 2; rail.position.set(sx * (C.HX - 0.1), 1.18, 0); scene.add(rail);
+      rail.rotation.x = Math.PI / 2; rail.position.set(sx * (C.HX - 0.1), 1.18, 0); g.add(rail);
+      return { sx: sx, group: g, mesh: fenceMat, post: postMat, a: 1 };
     });
     // Danger glow at each open end (lit when a fighter stands close to it).
     this.edgeGlow = [-1, 1].map(function (sz) {
@@ -335,10 +336,10 @@
         fans.push({ x: cx + lx * c + lz * sn, y: ly, z: cz - lx * sn + lz * c, col: crowdCols[(i2 * 7 + r * 3) % crowdCols.length], ph: Math.random() * 6 });
       }
     }
-    stand(0, C.HZ + 4.6, W + 6, 0);
-    stand(0, -C.HZ - 4.6, W + 6, Math.PI);
-    stand(C.HX + 3.2, 0, L, -Math.PI / 2);
-    stand(-C.HX - 3.2, 0, L, Math.PI / 2);
+    stand(0, C.HZ + 13, W + 26, 0);
+    stand(0, -C.HZ - 13, W + 26, Math.PI);
+    stand(C.HX + 13, 0, L + 14, -Math.PI / 2);
+    stand(-C.HX - 13, 0, L + 14, Math.PI / 2);
     var fanGeo = new T.CapsuleGeometry(0.17, 0.3, 3, 8);
     var crowd = new T.InstancedMesh(fanGeo, this._mat("#ffffff"), fans.length);
     var dummy = new T.Object3D();
@@ -501,7 +502,7 @@
     }
     writeSave(sv);
     this.phase = "result";
-    this.padEl.hidden = true;
+    this.padEl.hidden = true; this.coachEl.hidden = true; clearTimeout(this._tipT);
     this.btn = {}; this.joy = null; this._joyDraw();
     this._showResult();
     if (window.KR_Analytics) try { window.KR_Analytics.track(won ? "fight-win" : "fight-loss"); } catch (_) { }
@@ -741,7 +742,8 @@
     this.camera.aspect = W / H;
     // In portrait the touch buttons take the bottom: aim the view a little lower so the fighters sit above them.
     this.portrait = H > W * 1.1;
-    this.camera.fov = this.portrait ? 50 : 40;
+    this.short = !this.portrait && H < 520;   // a phone held sideways: the health bars and the buttons take more room
+    this.camera.fov = this.portrait ? 50 : this.short ? 46 : 40;
     this.camera.updateProjectionMatrix();
   };
 
@@ -754,12 +756,12 @@
       var dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1, ax = dx / d, az = dz / d;
       var nx = -az, nz = ax;
       var tanH = Math.tan(cam.fov * Math.PI / 360) * cam.aspect;
-      var dist = clamp((d / 2 + 1.2) / tanH, this.portrait ? 6.5 : 4.2, 16);
+      var dist = clamp((d / 2 + 1.7) / tanH, this.portrait ? 6.5 : this.short ? 6.2 : 5.6, 16);
       if (!this.camN) this.camN = { x: nx, z: nz };
       var k = 1 - Math.exp(-dt * 5);
       this.camN.x = lerp(this.camN.x, nx, k); this.camN.z = lerp(this.camN.z, nz, k);
       var nl = Math.hypot(this.camN.x, this.camN.z) || 1;
-      var ty = this.portrait ? 0.55 : 0.95, cy = 1.7 + dist * (this.portrait ? 0.2 : 0.14);
+      var ty = this.portrait ? 0.55 : this.short ? 0.75 : 0.9, cy = 1.7 + dist * (this.portrait ? 0.2 : this.short ? 0.17 : 0.14);
       var want = { x: mx + this.camN.x / nl * dist, y: cy, z: mz + this.camN.z / nl * dist };
       if (!this.camPos) this.camPos = want;
       var kp = 1 - Math.exp(-dt * 6);
@@ -768,6 +770,13 @@
       var sh = this.reduced ? 0 : this.shake;
       cam.position.set(this.camPos.x + (Math.random() - 0.5) * sh, this.camPos.y + (Math.random() - 0.5) * sh, this.camPos.z);
       cam.lookAt(this.camLook.x, this.camLook.y, this.camLook.z);
+      var self2 = this;
+      this.fences.forEach(function (fc) {
+        var behind = fc.sx * cam.position.x > C.HX - 0.1, want2 = behind ? 0.08 : 1;
+        fc.a = lerp(fc.a, want2, 1 - Math.exp(-dt * 8));
+        fc.mesh.opacity = 0.55 * fc.a; fc.post.opacity = fc.a; fc.group.visible = fc.a > 0.03;
+        void self2;
+      });
       this.shake = Math.max(0, this.shake - dt * 0.9);
       // Danger glow on an open end when someone stands close to it.
       var near = [0, 0];
@@ -908,8 +917,8 @@
     md.paddle.rotation.x = cur.padX;
     // Lying down (knocked down, knocked out): the body tips onto its back.
     md.root.rotation.x = -cur.lie * Math.PI / 2;
-    md.root.position.y = -cur.lie * 0.65;
-    md.root.position.z = -cur.lie * 0.9;
+    md.root.position.y = cur.lie * 0.16;
+    md.root.position.z = cur.lie * 0.35;
     md.holder.position.set(f.x, f.y, f.z);
     md.holder.rotation.y = f.face;
     md.shadow.position.set(f.x, 0.015, f.z);
