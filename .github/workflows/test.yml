@@ -42,3 +42,13 @@ jobs:
         run: npm run test:a11y
       - name: Bot-played matches (stall detector)
         run: DUEL_SCENARIOS="singles:bot,left:bot,right:idle" npm run test:smoke
+      - name: 3D fight (phone, computer, sideways; screenshots)
+        run: npm run test:fight
+      - name: Fight screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fight-screenshots
+          path: test-results/fight/
+          if-no-files-found: ignore
+          retention-days: 14

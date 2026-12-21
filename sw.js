@@ -48,6 +48,8 @@ const ASSET_GROUPS = {
     "./characters.js",
     "./share-card.js",
     "./duel.js",
+    "./fight-engine.js",
+    "./fight.js",
     "./ui-overlays.js",
     "./ui-modals.js",
     "./ui-sharing.js",

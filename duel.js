@@ -430,7 +430,8 @@
     this._mount();
     this._updateSoundBtn();
     this._checkStreak();
-    if (this.opts.entry === "daily") this._panelAction("daily");
+    if (this.opts.entry === "fight") { this._showMenu(); this._startFight(); }
+    else if (this.opts.entry === "daily") this._panelAction("daily");
     else if (this.opts.entry === "deep") this._startDrill("deep");
     else this._beginMatchSetup();
   }
@@ -519,6 +520,7 @@
 
   Duel.prototype.destroy = function () {
     RNG = Math.random;
+    if (this._fight) { var fi = this._fight; this._fight = null; fi.destroy(); }
     this._clearScreenTimers();
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) { }
     cancelAnimationFrame(this.raf);
@@ -647,7 +649,7 @@
       this._twistHtml(this._twist()) + this._habitHtml() +
       (tabs.length > 1 ? '<div class="kr-duel-tabs" role="tablist">' + tabs.map(tabBtn).join("") + '</div>' : '') +
       panel("play", this._goalHtml(result) + this._streakHtml() +
-        this._dailyHtml() + this._modeHtml() + this._officialHtml() + this._difficultyHtml() + this._assistHtml() + this._nextUnlockHtml() +
+        this._dailyHtml() + this._modeHtml() + this._officialHtml() + this._difficultyHtml() + this._assistHtml() + this._nextUnlockHtml() + this._fightHtml() +
         (this.save.picked ? '<button class="kr-btn kr-btn--secondary" data-duel="resume">' +
           esc((t.resumeMatch || "Resume: {player} · {court}").replace("{player}", this._pname(this._player()))
             .replace("{court}", (t.venues || {})[this._venueId()] || this._venueId())) + '</button>' : '') +
@@ -678,6 +680,48 @@
     });
     target = target || go;
     if (target) try { target.focus({ preventScroll: true }); } catch (_) { }
+  };
+
+  // ───────────────────────── Fight mode (fight.js) ─────────────────────────
+  // The 3D fight is a bonus mode (Caro, 2026-12-21: "mode bonus, pas effacer le simple"): one button under the match
+  // settings, the Duel itself unchanged. It takes over the screen; the Duel waits behind it and comes back on its menu.
+  Duel.prototype._fightHtml = function () {
+    if (!window.KR_FIGHT || this.daily) return "";
+    var t = this.t;
+    return '<div class="kr-duel-fight"><button class="kr-btn kr-btn--secondary kr-duel-fight-btn" data-duel="fight">' + esc(t.fightBtn || "New: 3D Fight") + '</button>' +
+      '<p class="kr-muted kr-duel-fight-hint">' + esc(t.fightHint || "") + '</p></div>';
+  };
+  Duel.prototype._fightSetup = function () {
+    var self = this, lang = this.lang, t = this.t, p = this._player();
+    var oppSup = (window.KR_FIGHT_ENGINE && window.KR_FIGHT_ENGINE.OPP_SUPER) || [];
+    var look = Object.assign({}, LOOKS[this.look] || LOOKS[0], this._plook(p) || {});
+    return {
+      lang: lang, t: t.fight || {}, difficulty: this.save.difficulty,
+      player: { name: this._pname(p), pal: Object.assign({}, HUMAN_PAL, playerPal(p, lang), this._masteryPal(p)), look: look, sup: p.sup || "power", supName: p.sup ? this._powerName(p.sup) : "" },
+      opponents: LADDER.map(function (o, i) {
+        return { name: o.name, tag: (t.tags && t.tags[i]) || o.tag || "", pal: o.pal, boss: !!o.boss,
+          look: LOOKS[o.look % LOOKS.length], supName: oppSup[i] ? self._powerName(oppSup[i]) : "" };
+      }),
+      venue: VENUES[this._venueId()] || VENUES.park
+    };
+  };
+  Duel.prototype._startFight = function () {
+    if (!window.KR_FIGHT || this._fight || !this.root) return;
+    var self = this, o = this._fightSetup();
+    this._clearScreenTimers();
+    this.root.style.display = "none";
+    this._track("fight-open");
+    o.sound = function (n) { self._sound(n); };
+    o.haptic = function (n) { self._buzz(n); };
+    o.onExit = function () {
+      self._fight = null;
+      if (!self.root) return;
+      self.root.style.display = "";
+      self.lastTs = 0;
+      self.tab = "play";
+      self._showMenu(self._lastResult, "fight");
+    };
+    this._fight = window.KR_FIGHT.start(o);
   };
 
   // ───────────────────────── Levels ─────────────────────────
@@ -1769,6 +1813,7 @@
   };
 
   Duel.prototype._panelAction = function (a) {
+    if (a === "fight") { this._startFight(); return; }
     if (a === "unpause") { this._unpause(); return; }
     if (a === "quit-match") { this.destroy(); return; }
     if (a === "exit") { this.destroy(); return; }
@@ -2069,7 +2114,7 @@
 
   // ───────────────────────── Input ─────────────────────────
   Duel.prototype._key = function (e, down) {
-    if (!this.root) return;
+    if (!this.root || this._fight) return;
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     var map = { ArrowLeft: "l", a: "l", ArrowRight: "r", d: "r", ArrowUp: "u", w: "u", ArrowDown: "d", s: "d" };
     if (k === "Escape" && down) {
@@ -4110,7 +4155,7 @@
   };
 
   Duel.prototype._frame = function (ts) {
-    if (!this.root) return;
+    if (!this.root || this._fight) return;
     // Behind a menu the court is only a blurred backdrop: redraw it about 8 times a second instead of 60 to save battery.
     if (this.phase === "menu" && this.lastTs && ts - this.lastTs < 120 && this.panelEl.classList.contains("kr-duel-panel--on")) return;
     var dt = this.lastTs ? clamp((ts - this.lastTs) / 1000, 0, 0.05) : 0.016;
@@ -4185,7 +4230,7 @@
     },
     entry: function () {
       var entry = new URLSearchParams(location.search).get("duel");
-      return entry === "daily" || entry === "deep" ? entry : "";
+      return entry === "daily" || entry === "deep" || entry === "fight" ? entry : "";
     },
     friendLabel: function (wording, lang) {
       return friendLabel(lang === "fr" ? wording.duelFr : wording.duel, readFriend(location.search, dailyInfo().key));
