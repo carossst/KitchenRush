@@ -450,8 +450,8 @@
       lobWord: "LOB",
       lobTell: "LOB over the opponent: a high ball is coming deep. Step back!",
       // Fight mode (fight.js, v82): the cast fights at the paddle in a 3D arena.
-      fightBtn: "New: 3D Fight",
-      fightHint: "A fighting game at the paddle, against the same opponents.",
+      fightBtn: "Bonus: 3D Fight",
+      fightHint: "A bonus mode: a fighting game at the paddle, against the same opponents. Your Duel does not change.",
       fight: {
         title: "3D Fight",
         canvasAria: "3D fight arena",
@@ -875,8 +875,8 @@
       lobWord: "LOB",
       lobTell: "LOB au-dessus de l\u2019adversaire : une balle haute arrive au fond. Reculez !",
       tags: ["L\u00e0 pour le plaisir", "Mains douces, balles courtes", "Adore la balle haute", "Frappe tout tr\u00e8s fort", "Trouve tous les coins", "Ma\u00eetre de la ligne", "Boss final : ne rate jamais un amorti"],
-      fightBtn: "Nouveau : combat 3D",
-      fightHint: "Un jeu de combat \u00e0 la raquette, contre les m\u00eames adversaires.",
+      fightBtn: "Bonus : combat 3D",
+      fightHint: "Un mode bonus : un jeu de combat \u00e0 la raquette, contre les m\u00eames adversaires. Votre Duel ne change pas.",
       fight: {
         title: "Combat 3D",
         canvasAria: "Ar\u00e8ne du combat 3D",

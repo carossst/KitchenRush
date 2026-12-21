@@ -2,7 +2,7 @@
 
 ## Le principe
 
-Un nouveau mode, à côté du Duel : les mêmes personnages s’affrontent directement à la raquette, dans une arène en 3D, comme dans un jeu de combat en 3D. Il s’ouvre depuis l’onglet Jouer du menu du Duel (bouton « Nouveau : combat 3D ») ou par un lien `?duel=fight`. Le Duel classique ne change pas.
+Un mode bonus, à côté du Duel (choix de Caro le 21 décembre : « mode bonus, pas effacer le simple ») : les mêmes personnages s’affrontent directement à la raquette, dans une arène en 3D, comme dans un jeu de combat en 3D. Il s’ouvre depuis l’onglet Jouer du menu du Duel (bouton « Bonus : combat 3D », sous les réglages du match) ou par un lien `?duel=fight`. Le Duel (Simple, Double, Duel du jour, exercices) ne change pas.
 
 Le style reste cartoon, parce que les adversaires s’inspirent de vrais joueurs qui ont accepté une ressemblance légère : un coup fait jaillir des étincelles et des balles de pickleball, un K.O. fait tourner des étoiles au-dessus de la tête. Jamais de sang.
 

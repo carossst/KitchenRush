@@ -90,7 +90,11 @@ async function playMatch(p, label, opts = {}) {
   if (await page.$('[data-duel="setup-cancel"]')) await page.click('[data-duel="setup-cancel"]');
   await page.waitForSelector('[data-duel="fight"]', { timeout: 5000 });
   const label = await page.textContent('[data-duel="fight"]');
-  if (!/combat 3D/i.test(label)) fail("phone-fr: the Duel menu button says " + label);
+  if (!/bonus/i.test(label) || !/combat 3D/i.test(label)) fail("phone-fr: the Duel menu button says " + label);
+  // A bonus: Singles and Doubles are still there, and the fight button comes after them.
+  const order = await page.evaluate(() => { const a = document.querySelector('[data-duel="singles"]'), b = document.querySelector('[data-duel="fight"]'); return !!a && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); });
+  if (!order) fail("phone-fr: the fight button must come after the Singles and Doubles choice");
+  await page.locator('[data-duel="fight"]').scrollIntoViewIfNeeded();
   await p.shot("0-duel-menu");
   await page.click('[data-duel="fight"]');
   await page.waitForSelector(".kr-fight", { timeout: 5000 });

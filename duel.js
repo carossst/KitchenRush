@@ -648,8 +648,8 @@
         opp.trait && t.traits ? '<p class="kr-muted kr-duel-trait">' + esc((t.traitLabel || "Style: {x}").replace("{x}", t.traits[opp.trait] || "")) + '</p>' : "") +
       this._twistHtml(this._twist()) + this._habitHtml() +
       (tabs.length > 1 ? '<div class="kr-duel-tabs" role="tablist">' + tabs.map(tabBtn).join("") + '</div>' : '') +
-      panel("play", this._goalHtml(result) + this._fightHtml() + this._streakHtml() +
-        this._dailyHtml() + this._modeHtml() + this._officialHtml() + this._difficultyHtml() + this._assistHtml() + this._nextUnlockHtml() +
+      panel("play", this._goalHtml(result) + this._streakHtml() +
+        this._dailyHtml() + this._modeHtml() + this._officialHtml() + this._difficultyHtml() + this._assistHtml() + this._nextUnlockHtml() + this._fightHtml() +
         (this.save.picked ? '<button class="kr-btn kr-btn--secondary" data-duel="resume">' +
           esc((t.resumeMatch || "Resume: {player} · {court}").replace("{player}", this._pname(this._player()))
             .replace("{court}", (t.venues || {})[this._venueId()] || this._venueId())) + '</button>' : '') +
@@ -683,7 +683,8 @@
   };
 
   // ───────────────────────── Fight mode (fight.js) ─────────────────────────
-  // The 3D fight takes over the screen; the Duel waits behind it, hidden, and comes back on its menu.
+  // The 3D fight is a bonus mode (Caro, 2026-12-21: "mode bonus, pas effacer le simple"): one button under the match
+  // settings, the Duel itself unchanged. It takes over the screen; the Duel waits behind it and comes back on its menu.
   Duel.prototype._fightHtml = function () {
     if (!window.KR_FIGHT || this.daily) return "";
     var t = this.t;
