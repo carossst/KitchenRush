@@ -16,7 +16,8 @@ const fail = (m) => { failed++; console.error("FAIL", m); };
 const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
 
 async function open(name, viewport, touch, lang) {
-  const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1 });
+  // Scale 1: software WebGL in CI draws a few frames a second at most, and the game slows down with it.
+  const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
@@ -24,7 +25,12 @@ async function open(name, viewport, touch, lang) {
   await page.goto(BASE + "/index.html?lang=" + lang);
   await page.waitForTimeout(600);
   await page.evaluate(() => { const o = KR_UI.prototype._startDuel; KR_UI.prototype._startDuel = function () { window.__ui = this; return o.call(this); }; });
-  return { page, errors, shot: (n) => page.screenshot({ path: OUT + name + "-" + n + ".png" }) };
+  const shot = async (n) => {
+    await page.screenshot({ path: OUT + name + "-" + n + ".png" });
+    // FIGHT_SHOTS_LOG=1 also prints a small JPEG in the log, for a reviewer who cannot download the artifact.
+    if (process.env.FIGHT_SHOTS_LOG) console.log("SHOT " + name + "-" + n + " " + (await page.screenshot({ type: "jpeg", quality: 55 })).toString("base64"));
+  };
+  return { page, errors, shot };
 }
 const fightOf = (page) => page.evaluate(() => !!(window.__ui && window.__ui._duel && window.__ui._duel._fight));
 
@@ -44,23 +50,31 @@ async function playMatch(p, label, opts = {}) {
   await page.keyboard.press("o");
   await page.waitForTimeout(380);
   await p.shot(label + "-3-super");
-  // Then a scripted player through the fight's own controls until the match ends.
-  const t0 = Date.now(); let last = "", lastAt = Date.now(), knocked = false;
+  const fps = await page.evaluate(() => new Promise((res) => { let n = 0; const t0 = performance.now(); (function f() { n++; if (performance.now() - t0 < 1000) requestAnimationFrame(f); else res(n); })(); }));
+  console.log(label, "frames a second here:", fps);
+  // Then a scripted player through the fight's own controls and event handlers until the match ends. The game
+  // clock is stepped here (the drawing still runs), because software WebGL in CI is too slow to play in real time.
+  const t0 = Date.now(); let last = "", lastAt = 0, knocked = false;
   while (Date.now() - t0 < 200000) {
-    await page.waitForTimeout(50);
+    await page.waitForTimeout(30);
     const r = await page.evaluate(() => {
       const f = window.__ui._duel._fight; if (!f || !f.match) return { gone: 1 };
-      if (f.phase === "result") return { done: 1, winner: f.match.winner, rounds: f.match.f.map((x) => x.rounds) };
-      const m = f.match, d = m.dist();
-      f.keys = { arrowright: d > 1.4 };
-      if (m.phase === "fight" && d < 2 && Math.random() < 0.35) f._press(["dink", "dink", "drive", "smash", "step"][Math.floor(Math.random() * 5)]);
-      return { k: m.phase + m.round + "|" + m.f.map((x) => Math.round(x.hp)).join("-") + "|" + m.clock.toFixed(0), down: m.f[1].state === "down" };
+      for (let i = 0; i < 24 && f.phase === "match"; i++) {
+        const m = f.match, d = m.dist();
+        f.keys = { arrowright: d > 1.4 }; f._readStick();
+        if (m.phase === "fight" && d < 2 && Math.random() < 0.05) f._press(["dink", "dink", "drive", "smash", "step"][Math.floor(Math.random() * 5)]);
+        f.ai.tick(1 / 120);
+        m.step(1 / 120).forEach((e) => f._onEvent(e));
+      }
+      const m = f.match;
+      if (f.phase === "result") return { done: 1, winner: m.winner, rounds: m.f.map((x) => x.rounds) };
+      return { k: m.phase + m.round + "|" + m.f.map((x) => Math.round(x.hp)).join("-") + "|" + m.clock.toFixed(0), t: m.time, down: m.f[1].state === "down" };
     });
     if (r.gone) { fail(label + ": the fight closed by itself"); return; }
     if (r.done) { console.log("ok", label, "winner", r.winner === 0 ? "player" : "computer", "rounds", r.rounds.join("-")); break; }
     if (r.down && !knocked) { knocked = true; await p.shot(label + "-4-down"); }
-    if (r.k !== last) { last = r.k; lastAt = Date.now(); }
-    else if (Date.now() - lastAt > 8000) { fail(label + ": stalled at " + last); return; }
+    if (r.k !== last) { last = r.k; lastAt = r.t; }
+    else if (r.t - lastAt > 10) { fail(label + ": nothing changed in 10 s of game time at " + last); return; }
   }
   if (!(await page.$('[data-fight="go"]'))) { fail(label + ": no result screen"); return; }
   await p.shot(label + "-5-result");
