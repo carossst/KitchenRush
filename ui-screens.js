@@ -145,7 +145,7 @@
       var challenge = duelEntry === "daily" && duel.friendLabel ? duel.friendLabel(w, window.KR_LANG) : "";
       var simpleLanding = duel && (duelEntry || (isFirstLanding && !(duel.hasPlayed && duel.hasPlayed())));
       var fr = window.KR_LANG === "fr";
-      var duelLabel = duelEntry === "deep" ? (fr ? "Jouer le défi de cinq balles" : "Play the five-ball challenge") :
+      var duelLabel = duelEntry === "fight" ? (fr ? "Jouer le combat 3D" : "Play the 3D Fight") : duelEntry === "deep" ? (fr ? "Jouer le défi de cinq balles" : "Play the five-ball challenge") :
         duelEntry === "daily" ? (fr ? "Jouer le Duel du jour" : "Play the Daily Duel") : simpleLanding ? (lw.ctaDuel || (fr ? "Jouer un match" : "Play a match")) : (runCompletes > 0 ? (lw.ctaPlayAfterFirstRun || (fr ? "Rejouer" : "Play again")) : lw.ctaDuel);
 
       var ctaLabel = (runCompletes > 0)

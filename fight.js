@@ -1,0 +1,931 @@
+// fight.js - Fight mode (v82): the Duel's characters fight in a 3D arena, at the paddle, like a 3D fighting game.
+// Rules and the computer opponent live in fight-engine.js; this file draws them with three.js (vendor/three.module.min.js,
+// loaded only when a fight starts) and handles the screens, the keys and the touch buttons.
+// Cartoon on purpose (the opponents are inspired by real players who agreed to a light likeness): hits throw sparks
+// and pickleballs, a knockout shows spinning stars. Never blood.
+// Entry point: KR_FIGHT.start({ lang, t, player, opponents, difficulty, venue, sound(name), haptic(type), onExit(result) }).
+(() => {
+  "use strict";
+
+  var STORE = "kr:fight";
+  var T = null, threeLoading = null;
+  function loadThree() {
+    if (T) return Promise.resolve(T);
+    if (!threeLoading) threeLoading = import("./vendor/three.module.min.js").then(function (m) { T = m; return m; });
+    return threeLoading;
+  }
+  function E() { return window.KR_FIGHT_ENGINE; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function reducedMotion() { try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (_) { return false; } }
+
+  function loadSave() {
+    var d = {};
+    try { d = JSON.parse(localStorage.getItem(STORE) || "{}"); } catch (_) { d = {}; }
+    if (!d || typeof d !== "object" || Array.isArray(d)) d = {};
+    var tips = {};
+    if (d.tips && typeof d.tips === "object") Object.keys(d.tips).forEach(function (k) { if (d.tips[k] === true && /^[a-z]{2,12}$/.test(k)) tips[k] = true; });
+    return { stage: clamp(Math.floor(Number(d.stage) || 0), 0, 98), wins: clamp(Math.floor(Number(d.wins) || 0), 0, 99999),
+      losses: clamp(Math.floor(Number(d.losses) || 0), 0, 99999), tips: tips };
+  }
+  function writeSave(d) { try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (_) { } }
+
+  // Colours of a super (same as the Duel's power colours).
+  var SUPER_RGB = { reach: "63,208,255", touch: "180,140,255", power: "255,122,46", precision: "255,214,10", sprint: "60,230,140", pass: "255,93,162" };
+
+  // ───────────────────────── Fight ─────────────────────────
+  function Fight(opts) {
+    this.o = opts || {};
+    this.t = this.o.t || {};
+    this.save = loadSave();
+    this.touch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+    this.keys = {};
+    this.btn = {};
+    this.joy = null;
+    this.paused = false;
+    this.slowT = 0;
+    this.pops = [];
+    this.fx = [];
+    this.reduced = reducedMotion();
+    this._mount();
+    this._showMenu();
+  }
+
+  Fight.prototype._mount = function () {
+    var t = this.t, self = this;
+    var root = document.createElement("div");
+    root.className = "kr-fight";
+    root.innerHTML =
+      '<canvas class="kr-fight-canvas" role="img" aria-label="' + esc(t.canvasAria || "3D fight arena") + '"></canvas>' +
+      '<div class="kr-fight-hud" hidden>' +
+        '<button class="kr-btn-icon kr-fight-exit" aria-label="' + esc(t.pause || "Pause") + '">\u2715</button>' +
+        '<div class="kr-fight-bars">' + this._sideHtml(0) + '<div class="kr-fight-clock" aria-hidden="true">60</div>' + this._sideHtml(1) + '</div>' +
+      '</div>' +
+      '<div class="kr-fight-pops" aria-hidden="true"></div>' +
+      '<div class="kr-fight-banner" role="status" aria-live="polite"></div>' +
+      '<div class="kr-fight-coach" role="status" aria-live="polite" hidden></div>' +
+      '<div class="kr-fight-pad" hidden>' +
+        '<div class="kr-fight-joy" aria-hidden="true"><i></i></div>' +
+        '<div class="kr-fight-btns">' +
+          this._btnHtml("step", t.btnStep || "Step") + this._btnHtml("super", t.btnSuper || "Super") +
+          this._btnHtml("drive", t.btnDrive || "Drive") + this._btnHtml("smash", t.btnSmash || "Smash") +
+          this._btnHtml("guard", t.btnGuard || "Guard") + this._btnHtml("dink", t.btnDink || "Dink") +
+        '</div>' +
+      '</div>' +
+      '<div class="kr-fight-panel"></div>';
+    document.body.appendChild(root);
+    this.root = root;
+    this.canvas = root.querySelector("canvas");
+    this.hud = root.querySelector(".kr-fight-hud");
+    this.clockEl = root.querySelector(".kr-fight-clock");
+    this.bannerEl = root.querySelector(".kr-fight-banner");
+    this.coachEl = root.querySelector(".kr-fight-coach");
+    this.padEl = root.querySelector(".kr-fight-pad");
+    this.joyEl = root.querySelector(".kr-fight-joy");
+    this.panelEl = root.querySelector(".kr-fight-panel");
+    this.popsEl = root.querySelector(".kr-fight-pops");
+    this.sides = [0, 1].map(function (i) {
+      var el = root.querySelector(".kr-fight-side--" + i);
+      return { el: el, hp: el.querySelector(".kr-fight-hp i"), lag: el.querySelector(".kr-fight-hp b"), meter: el.querySelector(".kr-fight-meter i"),
+        meterBox: el.querySelector(".kr-fight-meter"), pips: el.querySelector(".kr-fight-pips"), name: el.querySelector(".kr-fight-name"), lagV: 1 };
+    });
+    this.superBtn = root.querySelector('[data-fbtn="super"]');
+
+    root.querySelector(".kr-fight-exit").addEventListener("click", function () { if (self.match && self.match.phase !== "over") self._pause(); else self._exit(); });
+    this.panelEl.addEventListener("click", function (e) { var b = e.target.closest("[data-fight]"); if (b) self._action(b.getAttribute("data-fight")); });
+    // Touch buttons: each finger keeps its role until it lifts.
+    Array.prototype.forEach.call(root.querySelectorAll("[data-fbtn]"), function (b) {
+      var id = b.getAttribute("data-fbtn");
+      b.addEventListener("pointerdown", function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) { } self._btnDown(id); b.classList.add("kr-fight-btn--on"); });
+      var up = function () { self._btnUp(id); b.classList.remove("kr-fight-btn--on"); };
+      b.addEventListener("pointerup", up); b.addEventListener("pointercancel", up); b.addEventListener("lostpointercapture", up);
+      b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    });
+    var pad = this.padEl;
+    pad.addEventListener("pointerdown", function (e) { if (e.target.closest("[data-fbtn]")) return; self._joyDown(e); });
+    pad.addEventListener("pointermove", function (e) { self._joyMove(e); });
+    pad.addEventListener("pointerup", function (e) { self._joyUp(e); });
+    pad.addEventListener("pointercancel", function (e) { self._joyUp(e); });
+    this._onKey = function (e) { self._key(e, true); };
+    this._onKeyUp = function (e) { self._key(e, false); };
+    this._onResize = function () { self._resize(); };
+    this._onVis = function () { if (document.hidden && self.match && self.match.phase !== "over") self._pause(); self.lastTs = 0; };
+    this._onBlur = function () { self.keys = {}; };
+    document.addEventListener("keydown", this._onKey);
+    document.addEventListener("keyup", this._onKeyUp);
+    window.addEventListener("resize", this._onResize);
+    window.addEventListener("blur", this._onBlur);
+    document.addEventListener("visibilitychange", this._onVis);
+  };
+  Fight.prototype._sideHtml = function (i) {
+    return '<div class="kr-fight-side kr-fight-side--' + i + '"><span class="kr-fight-name"></span>' +
+      '<div class="kr-fight-hp"><b></b><i></i></div><div class="kr-fight-meter"><i></i></div><span class="kr-fight-pips"></span></div>';
+  };
+  Fight.prototype._btnHtml = function (id, label) {
+    return '<button type="button" class="kr-fight-btn kr-fight-btn--' + id + '" data-fbtn="' + id + '">' + esc(label) + '</button>';
+  };
+
+  Fight.prototype._sound = function (n) { try { if (this.o.sound) this.o.sound(n); } catch (_) { } };
+  Fight.prototype._buzz = function (n) { try { if (this.o.haptic && !this.reduced) this.o.haptic(n); } catch (_) { } };
+
+  // Opponent for the current stage: the Duel ladder in order (6 + the boss), then a tougher world.
+  Fight.prototype._oppIdx = function () { return this.save.stage % 7; };
+  Fight.prototype._world = function () { return Math.floor(this.save.stage / 7) + 1; };
+  Fight.prototype._opp = function () { return (this.o.opponents || [])[this._oppIdx()] || { name: "?", pal: {} }; };
+
+  // ───────────────────────── Screens ─────────────────────────
+  Fight.prototype._panel = function (html, focus) {
+    this.panelEl.innerHTML = '<div class="kr-fight-card">' + html + '</div>';
+    this.panelEl.classList.add("kr-fight-panel--on");
+    var b = this.panelEl.querySelector(focus ? '[data-fight="' + focus + '"]' : ".kr-btn--primary");
+    if (b) try { b.focus({ preventScroll: true }); } catch (_) { }
+  };
+  Fight.prototype._hidePanel = function () { this.panelEl.classList.remove("kr-fight-panel--on"); this.panelEl.innerHTML = ""; };
+
+  Fight.prototype._howHtml = function () {
+    var t = this.t, mv = t.moves || {};
+    var rows = ["dink", "drive", "smash", "guard", "step", "super"].map(function (k) { return mv[k] ? "<li>" + esc(mv[k]) + "</li>" : ""; }).join("");
+    return '<p class="kr-fight-how-title"><strong>' + esc(t.howTitle || "Your moves") + '</strong></p><ul class="kr-fight-how">' + rows + '</ul>' +
+      '<p class="kr-muted kr-fight-small">' + esc(this.touch ? (t.touchLine || "") : (t.keysLine || "")) + '</p>' +
+      '<p class="kr-muted kr-fight-small">' + esc(t.ringLine || "") + '</p>';
+  };
+  Fight.prototype._kickerText = function () {
+    var t = this.t, opp = this._opp(), w = this._world();
+    return (w > 1 ? (t.world || "World {w}").replace("{w}", w) + " \u00b7 " : "") +
+      (opp.boss ? (t.bossKicker || "Final boss") : (t.kicker || "Fight {n} of 7").replace("{n}", this._oppIdx() + 1));
+  };
+  Fight.prototype._showMenu = function () {
+    var t = this.t, opp = this._opp(), p = this.o.player || {};
+    this.phase = "menu";
+    this.hud.hidden = true; this.padEl.hidden = true; this.coachEl.hidden = true; this.bannerEl.textContent = "";
+    this._panel(
+      '<p class="kr-duel-kicker">' + esc(t.title || "3D Fight") + " \u00b7 " + esc(this._kickerText()) + '</p>' +
+      '<h2 class="kr-duel-name">' + esc(p.name || "") + ' <span class="kr-fight-vs">' + esc(t.vs || "vs") + '</span> ' + esc(opp.name) + '</h2>' +
+      (opp.tag ? '<p class="kr-muted">' + esc(opp.tag) + '</p>' : '') +
+      '<p>' + esc(t.intro || "") + '</p>' +
+      (p.supName ? '<p class="kr-muted kr-fight-small">' + esc((t.yourSuper || "Your super: {name}").replace("{name}", p.supName)) + '</p>' : '') +
+      this._howHtml() +
+      '<button class="kr-btn kr-btn--primary" data-fight="go">' + esc(t.start || "Fight") + '</button>' +
+      '<button class="kr-btn kr-btn--ghost" data-fight="exit">' + esc(t.back || "Back to the Duel") + '</button>');
+    if (!this.scene) this._prepare();
+  };
+  Fight.prototype._showResult = function () {
+    var t = this.t, m = this.match, won = m.winner === 0, opp = this.oppInfo;
+    var a = m.f[0], b = m.f[1], s = a.stats;
+    var head = won ? (opp.boss ? (t.bossWin || "Champion! You beat {name}.").replace("{name}", opp.name) : (t.youWin || "You win!")) : (t.youLose || "Defeat");
+    var lines = '<p class="kr-duel-result kr-duel-result--' + (won ? "win" : "lose") + '">' + esc(head) + ' <span class="kr-duel-final">' +
+      esc((t.roundsScore || "Rounds {you}\u2013{them}").replace("{you}", a.rounds).replace("{them}", b.rounds)) + '</span></p>' +
+      '<p class="kr-muted">' + esc((t.statsLine || "{hits} hits, {blocks} guards, {evades} dodges").replace("{hits}", s.hits).replace("{blocks}", s.blocks).replace("{evades}", s.evades)) + '</p>';
+    if (won && this._worldUp) lines += '<p class="kr-muted">' + esc((t.worldUp || "World {w}").replace("{w}", this._world())) + '</p>';
+    if (!won && this._advice) lines += '<p class="kr-fight-advice">' + esc(this._advice) + '</p>';
+    this._panel(lines +
+      '<button class="kr-btn kr-btn--primary" data-fight="go">' + esc(won ? (t.next || "Next opponent") : (t.rematch || "Rematch")) + '</button>' +
+      '<button class="kr-btn kr-btn--ghost" data-fight="exit">' + esc(t.back || "Back to the Duel") + '</button>');
+  };
+  Fight.prototype._pause = function () {
+    if (this.paused || !this.match) return;
+    var t = this.t;
+    this.paused = true; this.keys = {}; this.btn = {}; this.joy = null; this._joyDraw();
+    this._panel('<p class="kr-duel-kicker">' + esc(t.paused || "Paused") + '</p>' + this._howHtml() +
+      '<button class="kr-btn kr-btn--primary" data-fight="resume">' + esc(t.resume || "Resume") + '</button>' +
+      '<button class="kr-btn kr-btn--ghost" data-fight="quit">' + esc(t.quit || "Quit the fight") + '</button>');
+  };
+  Fight.prototype._action = function (a) {
+    if (a === "go") { this._hidePanel(); this._startMatch(); }
+    else if (a === "resume") { this.paused = false; this.lastTs = 0; this._hidePanel(); }
+    else if (a === "quit") { this.paused = false; this.match = null; this._showMenu(); }
+    else if (a === "exit") this._exit();
+  };
+  Fight.prototype._exit = function () {
+    var res = { stage: this.save.stage, wins: this.save.wins };
+    this.destroy();
+    if (typeof this.o.onExit === "function") this.o.onExit(res);
+  };
+  Fight.prototype.destroy = function () {
+    cancelAnimationFrame(this.raf); this.raf = 0;
+    document.removeEventListener("keydown", this._onKey);
+    document.removeEventListener("keyup", this._onKeyUp);
+    window.removeEventListener("resize", this._onResize);
+    window.removeEventListener("blur", this._onBlur);
+    document.removeEventListener("visibilitychange", this._onVis);
+    try { if (this.renderer) { this.renderer.dispose(); if (this.renderer.forceContextLoss) this.renderer.forceContextLoss(); } } catch (_) { }
+    if (this.root && this.root.parentNode) this.root.parentNode.removeChild(this.root);
+    this.root = null;
+  };
+
+  // ───────────────────────── 3D scene ─────────────────────────
+  Fight.prototype._prepare = function () {
+    var self = this, t = this.t;
+    var go = this.panelEl.querySelector('[data-fight="go"]');
+    if (go) { go.disabled = true; go.textContent = t.loading || "Loading the arena\u2026"; }
+    loadThree().then(function () {
+      if (!self.root) return;
+      try { self._buildScene(); }
+      catch (err) { self._noGl(); return; }
+      var b = self.panelEl.querySelector('[data-fight="go"]');
+      if (b) { b.disabled = false; b.textContent = t.start || "Fight"; try { b.focus({ preventScroll: true }); } catch (_) { } }
+      self.lastTs = 0;
+      self.raf = requestAnimationFrame(function loop(ts) { if (!self.root) return; self._frame(ts); self.raf = requestAnimationFrame(loop); });
+    }).catch(function () { self._noGl(); });
+  };
+  Fight.prototype._noGl = function () {
+    var t = this.t;
+    this._panel('<p>' + esc(t.noGl || "This device cannot show the 3D arena.") + '</p><button class="kr-btn kr-btn--primary" data-fight="exit">' + esc(t.back || "Back to the Duel") + '</button>');
+  };
+
+  Fight.prototype._buildScene = function () {
+    var C = E().C, v = this.o.venue || {};
+    var renderer = new T.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: "high-performance" });
+    if (!renderer.getContext()) throw new Error("no webgl");
+    this.renderer = renderer;
+    renderer.setPixelRatio(clamp(window.devicePixelRatio || 1, 1, 1.75));
+    var scene = new T.Scene();
+    this.scene = scene;
+    var sky = v.sky || ["#2f8cff", "#aee4ff"];
+    scene.background = gradientTexture(sky[0], sky[1]);
+    scene.fog = new T.Fog(new T.Color(sky[1]), 22, 48);
+    this.camera = new T.PerspectiveCamera(42, 1, 0.1, 120);
+    scene.add(new T.HemisphereLight(0xffffff, new T.Color((v.ground || ["#2fa862"])[0]), 1.25));
+    var sun = new T.DirectionalLight(0xffffff, 1.7); sun.position.set(4, 10, 3); scene.add(sun);
+    this.grad = toonGradient();
+    this._arena(v, C);
+    this._resize();
+  };
+
+  function gradientTexture(top, bottom) {
+    var c = document.createElement("canvas"); c.width = 4; c.height = 256;
+    var g = c.getContext("2d"), lg = g.createLinearGradient(0, 0, 0, 256);
+    lg.addColorStop(0, top); lg.addColorStop(1, bottom); g.fillStyle = lg; g.fillRect(0, 0, 4, 256);
+    var tx = new T.CanvasTexture(c); tx.colorSpace = T.SRGBColorSpace; return tx;
+  }
+  function toonGradient() {
+    var tx = new T.DataTexture(new Uint8Array([110, 110, 110, 255, 185, 185, 185, 255, 255, 255, 255, 255]), 3, 1, T.RGBAFormat);
+    tx.minFilter = T.NearestFilter; tx.magFilter = T.NearestFilter; tx.generateMipmaps = false; tx.needsUpdate = true;
+    return tx;
+  }
+  Fight.prototype._mat = function (color, opts) {
+    return new T.MeshToonMaterial(Object.assign({ color: new T.Color(color), gradientMap: this.grad }, opts || {}));
+  };
+
+  // The stage: the court (6.1 x 13.4 m) with its kitchens and lines, on a raised stage. Fences on the long sides,
+  // open baselines with a drop to the ground and the crowd behind them.
+  Fight.prototype._arena = function (v, C) {
+    var scene = this.scene, cc = v.court || {}, W = C.HX * 2, L = C.HZ * 2;
+    var cv = document.createElement("canvas"), ppm = 48;
+    cv.width = Math.round(W * ppm); cv.height = Math.round(L * ppm);
+    var g = cv.getContext("2d"), X = function (m) { return (m + C.HX) * ppm; }, Z = function (m) { return (m + C.HZ) * ppm; };
+    g.fillStyle = cc.apron || "#1f7fd1"; g.fillRect(0, 0, cv.width, cv.height);
+    g.fillStyle = cc.court || "#2f6fed"; g.fillRect(X(-3.05), Z(-6.7), 6.1 * ppm, 13.4 * ppm);
+    g.fillStyle = cc.kitN || "#ff7a45"; g.fillRect(X(-3.05), Z(-2.13), 6.1 * ppm, 2.13 * ppm);
+    g.fillStyle = cc.kitF || "#ff8d5c"; g.fillRect(X(-3.05), Z(0), 6.1 * ppm, 2.13 * ppm);
+    g.strokeStyle = cc.line || "#ffffff"; g.lineWidth = 0.06 * ppm;
+    g.strokeRect(X(-3.05), Z(-6.7), 6.1 * ppm, 13.4 * ppm);
+    g.beginPath();
+    [-2.13, 0, 2.13].forEach(function (z) { g.moveTo(X(-3.05), Z(z)); g.lineTo(X(3.05), Z(z)); });
+    g.moveTo(X(0), Z(-6.7)); g.lineTo(X(0), Z(-2.13)); g.moveTo(X(0), Z(2.13)); g.lineTo(X(0), Z(6.7));
+    g.stroke();
+    // Danger strips along the two open ends.
+    g.fillStyle = "rgba(255,255,255,0.9)";
+    for (var i = 0; i < W * 2; i++) { g.fillRect(i * ppm / 2, 0, ppm / 4, 0.12 * ppm); g.fillRect(i * ppm / 2, cv.height - 0.12 * ppm, ppm / 4, 0.12 * ppm); }
+    var tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = 4;
+    var top = new T.MeshToonMaterial({ map: tex, gradientMap: this.grad });
+    var side = this._mat(shade(cc.apron || "#1f7fd1", -0.35));
+    var stage = new T.Mesh(new T.BoxGeometry(W, 1.2, L), [side, side, top, side, side, side]);
+    stage.position.y = -0.6; scene.add(stage);
+    // Ground and stands.
+    var groundC = (v.ground || ["#2fa862", "#3cba70"])[0];
+    var ground = new T.Mesh(new T.PlaneGeometry(80, 80), this._mat(groundC));
+    ground.rotation.x = -Math.PI / 2; ground.position.y = -1.6; scene.add(ground);
+    // Fences on the long sides: posts and a see-through mesh.
+    var fc = document.createElement("canvas"); fc.width = 64; fc.height = 64;
+    var fg = fc.getContext("2d"); fg.strokeStyle = "rgba(230,240,255,0.85)"; fg.lineWidth = 3;
+    fg.beginPath(); fg.moveTo(0, 0); fg.lineTo(64, 64); fg.moveTo(64, 0); fg.lineTo(0, 64); fg.stroke();
+    var ft = new T.CanvasTexture(fc); ft.wrapS = ft.wrapT = T.RepeatWrapping; ft.repeat.set(L * 3, 3);
+    var fenceMat = new T.MeshBasicMaterial({ map: ft, transparent: true, opacity: 0.55, side: T.DoubleSide, depthWrite: false });
+    var postMat = this._mat("#2b2f45");
+    var self = this;
+    this.fences = [];
+    [-1, 1].forEach(function (sx) {
+      var f = new T.Mesh(new T.PlaneGeometry(L, 1.1), fenceMat);
+      f.rotation.y = Math.PI / 2; f.position.set(sx * (C.HX - 0.1), 0.55, 0); scene.add(f);
+      self.fences.push(f);
+      for (var z = -C.HZ; z <= C.HZ + 0.01; z += 2.6) {
+        var p = new T.Mesh(new T.CylinderGeometry(0.05, 0.05, 1.2, 8), postMat);
+        p.position.set(sx * (C.HX - 0.1), 0.6, z); scene.add(p);
+      }
+      var rail = new T.Mesh(new T.CylinderGeometry(0.04, 0.04, L, 8), postMat);
+      rail.rotation.x = Math.PI / 2; rail.position.set(sx * (C.HX - 0.1), 1.18, 0); scene.add(rail);
+    });
+    // Danger glow at each open end (lit when a fighter stands close to it).
+    this.edgeGlow = [-1, 1].map(function (sz) {
+      var m = new T.Mesh(new T.PlaneGeometry(W, 0.6), new T.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0, depthWrite: false }));
+      m.rotation.x = -Math.PI / 2; m.position.set(0, 0.012, sz * (C.HZ - 0.3)); scene.add(m); return m;
+    });
+    // Crowd: rows of fans behind the open ends and along the sides, jumping on big hits.
+    var crowdCols = v.crowd || ["#ff5d8f", "#ffd60a", "#3fd0ff", "#ffffff", "#9bffb0"];
+    var standMat = this._mat((v.stand || ["#24407a"])[0]);
+    var fans = [];
+    function stand(cx, cz, w, rotY) {
+      var s = new T.Mesh(new T.BoxGeometry(w, 1.6, 3.2), standMat);
+      s.position.set(cx, -0.9, cz); s.rotation.y = rotY; scene.add(s);
+      for (var r = 0; r < 3; r++) for (var i2 = 0; i2 < Math.floor(w / 0.75); i2++) {
+        var lx = -w / 2 + 0.4 + i2 * 0.75 + (r % 2) * 0.3, lz = -1.1 + r * 1.0, ly = -0.1 + r * 0.45;
+        var c = Math.cos(rotY), sn = Math.sin(rotY);
+        fans.push({ x: cx + lx * c + lz * sn, y: ly, z: cz - lx * sn + lz * c, col: crowdCols[(i2 * 7 + r * 3) % crowdCols.length], ph: Math.random() * 6 });
+      }
+    }
+    stand(0, C.HZ + 4.6, W + 6, 0);
+    stand(0, -C.HZ - 4.6, W + 6, Math.PI);
+    stand(C.HX + 3.2, 0, L, -Math.PI / 2);
+    stand(-C.HX - 3.2, 0, L, Math.PI / 2);
+    var fanGeo = new T.CapsuleGeometry(0.17, 0.3, 3, 8);
+    var crowd = new T.InstancedMesh(fanGeo, this._mat("#ffffff"), fans.length);
+    var dummy = new T.Object3D();
+    fans.forEach(function (f, i3) { dummy.position.set(f.x, f.y, f.z); dummy.updateMatrix(); crowd.setMatrixAt(i3, dummy.matrix); crowd.setColorAt(i3, new T.Color(f.col)); });
+    scene.add(crowd);
+    this.crowd = { mesh: crowd, fans: fans, dummy: dummy, jump: 0 };
+    this.shadowTex = blobTexture();
+  };
+  function shade(hex, k) {
+    var c = new T.Color(hex);
+    return k < 0 ? c.multiplyScalar(1 + k) : c.lerp(new T.Color(1, 1, 1), k);
+  }
+  function blobTexture() {
+    var c = document.createElement("canvas"); c.width = c.height = 64;
+    var g = c.getContext("2d"), rg = g.createRadialGradient(32, 32, 4, 32, 32, 30);
+    rg.addColorStop(0, "rgba(0,0,0,0.45)"); rg.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+    return new T.CanvasTexture(c);
+  }
+
+  // ───────────────────────── Fighters (cartoon, built from simple shapes) ─────────────────────────
+  // spec: { pal: { jerseyA, jerseyB, shorts, paddle, paddleEdge, band, trim, build }, look: { hairStyle, hair, skin, beard, acc, capColor, hand } }
+  Fight.prototype._fighterModel = function (spec, boss) {
+    var self = this, pal = spec.pal || {}, look = spec.look || {};
+    var outline = new T.MeshBasicMaterial({ color: 0x14142a, side: T.BackSide });
+    var root = new T.Group();
+    function part(geo, color, parent, x, y, z, noOutline) {
+      var m = new T.Mesh(geo, typeof color === "string" ? self._mat(color) : color);
+      m.position.set(x || 0, y || 0, z || 0); parent.add(m);
+      if (!noOutline) { var o = new T.Mesh(geo, outline); o.scale.setScalar(1.08); m.add(o); }
+      return m;
+    }
+    function grp(parent, x, y, z) { var g = new T.Group(); g.position.set(x || 0, y || 0, z || 0); parent.add(g); return g; }
+    var skin = look.skin || "#f4c7a1", hairC = look.hair || "#4a2c17", jerseyA = pal.jerseyA || "#ff8a8a", jerseyB = pal.jerseyB || pal.trim || "#e0244f";
+    var shorts = pal.shorts || "#ffffff", padC = pal.paddle || "#3fd0ff", edge = pal.paddleEdge || shade(padC, -0.35).getStyle();
+    var hand = look.hand === "left" ? -1 : 1;
+    var hips = grp(root, 0, 0.92, 0);
+    part(new T.CylinderGeometry(0.17, 0.19, 0.24, 14), shorts, hips, 0, -0.03, 0);
+    var spine = grp(hips, 0, 0.08, 0);
+    part(new T.CylinderGeometry(0.2, 0.16, 0.5, 14), jerseyA, spine, 0, 0.26, 0);
+    part(new T.CylinderGeometry(0.203, 0.19, 0.08, 14), jerseyB, spine, 0, 0.18, 0, true);
+    part(new T.SphereGeometry(0.2, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), jerseyA, spine, 0, 0.5, 0).scale.set(1, 0.35, 0.8);
+    part(new T.CylinderGeometry(0.055, 0.06, 0.1, 10), skin, spine, 0, 0.56, 0, true);
+    var head = grp(spine, 0, 0.7, 0);
+    part(new T.SphereGeometry(0.135, 20, 16), skin, head, 0, 0, 0);
+    var eyeM = this._mat("#15131c");
+    part(new T.SphereGeometry(0.022, 8, 8), eyeM, head, 0.048, 0.015, 0.122, true);
+    part(new T.SphereGeometry(0.022, 8, 8), eyeM, head, -0.048, 0.015, 0.122, true);
+    var mouth = new T.Mesh(new T.TorusGeometry(0.035, 0.008, 6, 12, Math.PI), eyeM);
+    mouth.position.set(0, -0.045, 0.124); mouth.rotation.z = Math.PI; head.add(mouth);
+    this._hair(head, look, hairC, pal, part, grp);
+    // Arms: shoulder -> elbow -> hand. The strong hand holds the paddle.
+    function arm(sx) {
+      var sh = grp(spine, sx * 0.235, 0.46, 0);
+      part(new T.CylinderGeometry(0.065, 0.06, 0.12, 10), jerseyA, sh, 0, -0.04, 0);
+      part(new T.CylinderGeometry(0.05, 0.045, 0.28, 10), skin, sh, 0, -0.15, 0);
+      var el = grp(sh, 0, -0.29, 0);
+      part(new T.CylinderGeometry(0.044, 0.04, 0.26, 10), skin, el, 0, -0.13, 0);
+      var hd = grp(el, 0, -0.28, 0);
+      part(new T.SphereGeometry(0.05, 10, 8), skin, hd, 0, 0, 0);
+      return { sh: sh, el: el, hd: hd };
+    }
+    var R = arm(1), Lf = arm(-1);
+    var strong = hand > 0 ? R : Lf, weak = hand > 0 ? Lf : R;
+    var paddle = grp(strong.hd, 0, -0.02, 0.02);
+    part(new T.CylinderGeometry(0.02, 0.02, 0.14, 8), "#2b2f45", paddle, 0, -0.06, 0, true);
+    var face = part(new T.CylinderGeometry(0.105, 0.105, 0.018, 22), padC, paddle, 0, -0.24, 0);
+    face.rotation.x = Math.PI / 2; face.scale.set(0.95, 1, 1.28);
+    var rim = new T.Mesh(new T.TorusGeometry(0.106, 0.012, 6, 22), this._mat(edge));
+    rim.position.copy(face.position); rim.scale.set(0.95, 1.28, 1); paddle.add(rim);
+    // Legs: hip -> knee -> foot.
+    function leg(sx) {
+      var hp = grp(hips, sx * 0.095, -0.08, 0);
+      part(new T.CylinderGeometry(0.075, 0.065, 0.42, 10), skin, hp, 0, -0.21, 0);
+      var kn = grp(hp, 0, -0.42, 0);
+      part(new T.CylinderGeometry(0.06, 0.05, 0.38, 10), skin, kn, 0, -0.19, 0);
+      part(new T.CylinderGeometry(0.052, 0.052, 0.08, 10), "#ffffff", kn, 0, -0.35, 0, true);
+      part(new T.BoxGeometry(0.11, 0.08, 0.24), "#ffffff", kn, 0, -0.42, 0.04);
+      return { hp: hp, kn: kn };
+    }
+    var LL = leg(-1), RL = leg(1);
+    var build = pal.build || { w: 1, h: 1 }, bw = build.w || 1, bh = build.h || 1, sc = boss ? 1.12 : 1;
+    var body = new T.Group(); body.add(root); body.scale.set(bw * sc, bh * sc, bw * sc);
+    var holder = new T.Group(); holder.add(body);
+    var shadow = new T.Mesh(new T.PlaneGeometry(1.1 * bw * sc, 1.1 * bw * sc), new T.MeshBasicMaterial({ map: this.shadowTex, transparent: true, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.015;
+    this.scene.add(shadow); this.scene.add(holder);
+    // Aura (super ready, boss) and dizzy stars.
+    var aura = new T.Mesh(new T.TorusGeometry(0.55, 0.05, 8, 32), new T.MeshBasicMaterial({ color: 0xffd60a, transparent: true, opacity: 0, depthWrite: false }));
+    aura.rotation.x = Math.PI / 2; aura.position.y = 0.05; holder.add(aura);
+    var stars = new T.Group(); stars.position.y = 1.95 * bh * sc;
+    for (var i = 0; i < 4; i++) {
+      var s = new T.Mesh(new T.OctahedronGeometry(0.07), new T.MeshBasicMaterial({ color: 0xffe14d }));
+      s.position.set(Math.cos(i * Math.PI / 2) * 0.28, 0, Math.sin(i * Math.PI / 2) * 0.28); stars.add(s);
+    }
+    stars.visible = false; holder.add(stars);
+    return { holder: holder, body: body, root: root, hips: hips, spine: spine, head: head, strong: strong, weak: weak, legs: [LL, RL],
+      paddle: paddle, hand: hand, shadow: shadow, aura: aura, stars: stars, height: 1.85 * bh * sc, pose: null };
+  };
+  Fight.prototype._hair = function (head, look, hairC, pal, part, grp) {
+    var st = look.hairStyle || "short", acc = look.acc || "";
+    var cap = function (theta, s) { var m = part(new T.SphereGeometry(0.145, 18, 12, 0, Math.PI * 2, 0, theta), hairC, head, 0, 0.012, -0.012); if (s) m.scale.setScalar(s); return m; };
+    if (st === "short") cap(Math.PI * 0.42);
+    else if (st === "curly") { cap(Math.PI * 0.48); for (var i = 0; i < 9; i++) { var a = i / 9 * Math.PI * 2; part(new T.SphereGeometry(0.05, 8, 6), hairC, head, Math.cos(a) * 0.11, 0.08 + (i % 2) * 0.03, Math.sin(a) * 0.1 - 0.01, true); } }
+    else if (st === "bob") { var b = cap(Math.PI * 0.62, 1.07); b.position.z = -0.02; }
+    else if (st === "bun") { cap(Math.PI * 0.45); part(new T.SphereGeometry(0.068, 12, 10), hairC, head, 0, 0.12, -0.08); }
+    else if (st === "ponytail") {
+      cap(Math.PI * 0.47);
+      var tail = grp(head, 0, 0.04, -0.13);
+      var tl = part(new T.CapsuleGeometry(0.038, 0.16, 4, 8), hairC, tail, 0, -0.1, -0.03); tl.rotation.x = 0.35;
+      part(new T.SphereGeometry(0.03, 8, 6), pal.band || "#ffd60a", tail, 0, 0, 0, true);
+    } else if (st === "long") { cap(Math.PI * 0.5); part(new T.BoxGeometry(0.25, 0.3, 0.07), hairC, head, 0, -0.1, -0.1); }
+    else cap(Math.PI * 0.42);
+    if (look.beard) { var bd = part(new T.SphereGeometry(0.11, 14, 10, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45), hairC, head, 0, -0.005, 0.02); bd.scale.set(1, 1, 0.95); }
+    if (acc === "cap" || acc === "visor") {
+      var cc = look.capColor || "#ffffff";
+      if (acc === "cap") part(new T.SphereGeometry(0.15, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.4), cc, head, 0, 0.02, -0.005);
+      else part(new T.TorusGeometry(0.14, 0.02, 6, 20), cc, head, 0, 0.06, 0, true).rotation.x = Math.PI / 2;
+      var brim = part(new T.CylinderGeometry(0.11, 0.11, 0.016, 18, 1, false, -Math.PI / 2, Math.PI), cc, head, 0, 0.065, 0.1);
+      brim.scale.set(1, 1, 1.15);
+    } else if (pal.band) {
+      var band = part(new T.TorusGeometry(0.139, 0.02, 6, 22), pal.band, head, 0, 0.055, 0, true); band.rotation.x = Math.PI / 2 - 0.1;
+    }
+  };
+
+  // ───────────────────────── Match ─────────────────────────
+  Fight.prototype._startMatch = function () {
+    var En = E(), opp = this._opp(), p = this.o.player || {};
+    var first = this.save.wins + this.save.losses === 0;
+    var skill = En.aiSkill(this.save.stage, { difficulty: this.o.difficulty, first: first });
+    this.oppInfo = opp; this.skill = skill;
+    this.match = new En.Match({ you: { sup: p.sup || "power" }, them: { sup: skill.sup, hp: skill.boss ? En.C.BOSS_HP : En.C.HP, dmg: skill.dmg } });
+    this.ai = new En.AI(this.match, 1, skill);
+    this._worldUp = false; this._advice = "";
+    this.phase = "match"; this.paused = false; this.lastTs = 0; this.slowT = 0; this.shake = 0; this.flash = 0;
+    this.tipsThisMatch = {};
+    this.seenSmashTell = false; this.blockedBy = 0;
+    if (this.models) this.models.forEach(function (m) { this.scene.remove(m.holder); this.scene.remove(m.shadow); }, this);
+    this.models = [this._fighterModel(p, false), this._fighterModel(opp, !!opp.boss)];
+    if (opp.boss) { this.models[1].aura.material.color.set(0xff3b3b); }
+    this.balls = {};
+    this.hud.hidden = false; this.padEl.hidden = !this.touch;
+    this.root.classList.toggle("kr-fight--touch", this.touch);
+    this.sides[0].name.textContent = p.name || ""; this.sides[1].name.textContent = opp.name || "";
+    this.sides.forEach(function (s) { s.lagV = 1; });
+    this.camPos = null;
+    this._resize();
+    this._sound("milestone");
+  };
+
+  Fight.prototype._finishMatch = function () {
+    var m = this.match, won = m.winner === 0, sv = this.save;
+    if (won) {
+      sv.wins++;
+      var wasBoss = this._oppIdx() === 6;
+      sv.stage = Math.min(98, sv.stage + 1);
+      this._worldUp = wasBoss;
+    } else {
+      sv.losses++;
+      this._advice = this._adviceFor(m);
+    }
+    writeSave(sv);
+    this.phase = "result";
+    this.padEl.hidden = true;
+    this.btn = {}; this.joy = null; this._joyDraw();
+    this._showResult();
+    if (window.KR_Analytics) try { window.KR_Analytics.track(won ? "fight-win" : "fight-loss"); } catch (_) { }
+  };
+  // One line on what to change after a loss, from what happened in the match.
+  Fight.prototype._adviceFor = function (m) {
+    var t = this.t.advice || {}, a = m.f[0];
+    if (this._ringedOut) return t.edge || "";
+    if (a.stats.blocks < 2) return t.guard || "";
+    if (a.stats.evades < 1 && this._smashHits > 1) return t.step || "";
+    return t.mix || "";
+  };
+
+  // ───────────────────────── Input ─────────────────────────
+  var KEYMAP = { j: "dink", z: "dink", k: "drive", x: "drive", l: "smash", c: "smash", u: "step", shift: "step", o: "super", e: "super" };
+  Fight.prototype._key = function (e, down) {
+    if (!this.root) return;
+    var k = String(e.key || "").toLowerCase();
+    if (k === "escape" && down) { if (this.match && this.match.phase !== "over" && !this.paused) this._pause(); return; }
+    if (this.phase !== "match" || this.paused) return;
+    if (e.target && e.target.closest && e.target.closest("button") && (k === " " || k === "enter")) return;
+    var nav = ["arrowup", "arrowdown", "arrowleft", "arrowright", " "];
+    if (nav.indexOf(k) >= 0) e.preventDefault();
+    if (down && e.repeat) return;
+    this.keys[k] = down;
+    if (down && KEYMAP[k]) this._press(KEYMAP[k]);
+    // Double tap up or down: sidestep that way.
+    if (down && (k === "arrowup" || k === "w" || k === "arrowdown" || k === "s")) {
+      var dir = (k === "arrowup" || k === "w") ? "u" : "d", now = performance.now();
+      if (this._lastTap && this._lastTap.dir === dir && now - this._lastTap.t < 260) { this._press("step"); this._lastTap = null; }
+      else this._lastTap = { dir: dir, t: now };
+    }
+  };
+  Fight.prototype._press = function (what) {
+    if (!this.match || this.match.phase === "over") return;
+    if (what === "super" && this.match.f[0].meter < E().C.METER_MAX) return;
+    if (what === "step") this._readStick(true);
+    this.match.press(0, what);
+  };
+  Fight.prototype._btnDown = function (id) {
+    if (this.phase !== "match" || this.paused) return;
+    this.btn[id] = true;
+    if (id !== "guard") this._press(id);
+    this._buzz("light");
+  };
+  Fight.prototype._btnUp = function (id) { this.btn[id] = false; };
+  Fight.prototype._joyDown = function (e) {
+    if (this.phase !== "match" || this.paused || this.joy) return;
+    var r = this.padEl.getBoundingClientRect();
+    if (e.clientX - r.left > r.width * 0.55) return;
+    try { this.padEl.setPointerCapture(e.pointerId); } catch (_) { }
+    this.joy = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
+    this._joyDraw();
+  };
+  Fight.prototype._joyMove = function (e) { if (this.joy && e.pointerId === this.joy.id) { this.joy.x = e.clientX; this.joy.y = e.clientY; this._joyDraw(); } };
+  Fight.prototype._joyUp = function (e) { if (this.joy && e.pointerId === this.joy.id) { this.joy = null; this._joyDraw(); } };
+  Fight.prototype._joyDraw = function () {
+    var el = this.joyEl; if (!el) return;
+    var j = this.joy;
+    if (!j) { el.classList.remove("kr-fight-joy--on"); return; }
+    var r = this.padEl.getBoundingClientRect(), dx = j.x - j.x0, dy = j.y - j.y0, d = Math.hypot(dx, dy), max = 44;
+    if (d > max) { dx *= max / d; dy *= max / d; }
+    el.classList.add("kr-fight-joy--on");
+    el.style.left = (j.x0 - r.left) + "px"; el.style.top = (j.y0 - r.top) + "px";
+    el.firstChild.style.transform = "translate(" + dx + "px," + dy + "px)";
+  };
+  // Stick: screen right = towards the opponent (you are always on the left), screen up = step away from the camera.
+  Fight.prototype._readStick = function () {
+    var k = this.keys, mx = 0, mz = 0;
+    if (k.arrowright || k.d) mx += 1;
+    if (k.arrowleft || k.a || k.q) mx -= 1;
+    if (k.arrowup || k.w) mz += 1;
+    if (k.arrowdown || k.s) mz -= 1;
+    if (this.joy) {
+      var dx = this.joy.x - this.joy.x0, dy = this.joy.y - this.joy.y0;
+      if (Math.abs(dx) > 12) mx = clamp(dx / 40, -1, 1);
+      if (Math.abs(dy) > 14) mz = clamp(-dy / 40, -1, 1);
+    }
+    var guard = !!(k[" "] || k.i || this.btn.guard);
+    this.match.setInput(0, mx, mz, guard);
+  };
+
+  // ───────────────────────── Loop ─────────────────────────
+  Fight.prototype._frame = function (ts) {
+    var dt = this.lastTs ? clamp((ts - this.lastTs) / 1000, 0, 0.05) : 1 / 60;
+    this.lastTs = ts;
+    this.time = (this.time || 0) + dt;
+    var m = this.match;
+    if (m && this.phase === "match" && !this.paused) {
+      this._readStick();
+      var sdt = dt;
+      if (this.slowT > 0) { this.slowT -= dt; sdt = dt * 0.3; }
+      this.acc = (this.acc || 0) + sdt;
+      while (this.acc >= 1 / 120) {
+        this.acc -= 1 / 120;
+        this.ai.tick(1 / 120);
+        var evs = m.step(1 / 120);
+        for (var i = 0; i < evs.length; i++) this._onEvent(evs[i]);
+        if (this.phase !== "match") break;
+      }
+      this._hudUpdate(dt);
+      this._coachTick();
+    }
+    if (this.scene) this._render(dt);
+  };
+
+  Fight.prototype._onEvent = function (e) {
+    var t = this.t, m = this.match, pops = t.pops || {};
+    switch (e.type) {
+      case "round": this._banner(e.final ? (t.finalRound || "Final round") : (t.round || "Round {n}").replace("{n}", e.n), 1400); break;
+      case "fight": this._banner(t.fight || "Fight!", 700, "go"); break;
+      case "swing": if (e.side === 1 && e.move === "smash") this._tip("smash"); break;
+      case "hit": {
+        var f = m.f[e.side], model = this.models[e.side];
+        this._spark(f, e.big ? 1.5 : 1, e.sup ? SUPER_RGB[e.sup] : null);
+        this.shake = Math.max(this.shake, e.big ? 0.22 : 0.08);
+        this._sound(e.big ? "smash" : "bounce");
+        if (e.side === 0) this._buzz(e.big ? "heavy" : "medium");
+        if (e.counter) this._pop(f, pops.counter || "Counter!", "gold");
+        if (e.big) this.crowd.jump = 1;
+        if (e.side === 0 && e.move === "smash") this._smashHits = (this._smashHits || 0) + 1;
+        if (e.by === 0 && e.side === 1) this._tip("chain");
+        void model;
+        break;
+      }
+      case "block":
+        this._spark(m.f[e.side], 0.6, "200,230,255");
+        this._pop(m.f[e.side], pops.block || "Blocked", "");
+        this._sound("bounce");
+        if (e.side === 1) { this.blockedBy++; if (this.blockedBy >= 2) this._tip("crush"); }
+        break;
+      case "crush":
+        this._pop(m.f[e.side], pops.crush || "Guard broken!", "hot");
+        this._spark(m.f[e.side], 1.3, "255,160,60");
+        this.shake = Math.max(this.shake, 0.15);
+        this._sound("smash");
+        break;
+      case "evade":
+        this._pop(m.f[e.side], pops.evade || "Dodged!", e.side === 0 ? "good" : "");
+        break;
+      case "fence": this._pop(m.f[e.side], pops.fence || "Fence!", ""); this.shake = Math.max(this.shake, 0.1); break;
+      case "super": {
+        var name = e.side === 0 ? (this.o.player || {}).supName : (this.oppInfo.supName || "");
+        this._banner((name || "Super") + " !", 900, "super");
+        this.flash = 1; this.slowT = 0.35;
+        this._sound("milestone");
+        break;
+      }
+      case "ko": {
+        var how = e.how, msg = how === "ringout" ? (t.ringout || "Ring out!") : how === "time" ? (t.time || "Time!") : (t.ko || "K.O.!");
+        if (how === "time" && e.side < 0) msg = t.draw || "Draw";
+        this._banner(msg, 1500, "ko");
+        if (e.perfect && how === "ko") setTimeout(function (self) { if (self.root) self._banner(self.t.perfect || "Perfect!", 1000, "go"); }, 1200, this);
+        if (how === "ringout" && e.side === 1) this._ringedOut = true;
+        this.slowT = 0.9; this.crowd.jump = 1;
+        this._sound(e.side === 0 ? "newBest" : "gameOver");
+        break;
+      }
+      case "over": this._finishMatch(); break;
+    }
+  };
+
+  Fight.prototype._banner = function (text, ms, kind) {
+    var el = this.bannerEl, self = this;
+    el.textContent = text;
+    el.className = "kr-fight-banner kr-fight-banner--on" + (kind ? " kr-fight-banner--" + kind : "");
+    clearTimeout(this._bannerT);
+    this._bannerT = setTimeout(function () { if (self.root) el.classList.remove("kr-fight-banner--on"); }, ms || 1000);
+  };
+  // Small floating word over a fighter (projected from the 3D position).
+  Fight.prototype._pop = function (f, text, kind) {
+    if (!this.camera) return;
+    var el = document.createElement("span");
+    el.className = "kr-fight-pop" + (kind ? " kr-fight-pop--" + kind : "");
+    el.textContent = text;
+    this.popsEl.appendChild(el);
+    this.pops.push({ el: el, x: f.x, z: f.z, y: 2.1, life: 0.9 });
+    if (this.pops.length > 6) { var o = this.pops.shift(); if (o.el.parentNode) o.el.parentNode.removeChild(o.el); }
+  };
+  // Sparks and a few pickleballs flying off a hit.
+  Fight.prototype._spark = function (f, size, rgb) {
+    var col = new T.Color("rgb(" + (rgb || "255,255,255") + ")");
+    var star = new T.Mesh(new T.OctahedronGeometry(0.16 * size), new T.MeshBasicMaterial({ color: col, transparent: true, depthWrite: false }));
+    star.position.set(f.x, 1.25 + (f.y || 0), f.z);
+    this.scene.add(star);
+    this.fx.push({ mesh: star, life: 0.25, max: 0.25, kind: "star", s: size });
+    var n = Math.round(2 + size * 2);
+    for (var i = 0; i < n; i++) {
+      var b = new T.Mesh(this._ballGeo || (this._ballGeo = new T.SphereGeometry(0.05, 10, 8)), this._ballMat || (this._ballMat = this._mat("#ffe14d")));
+      b.position.copy(star.position);
+      var a = Math.random() * Math.PI * 2;
+      this.scene.add(b);
+      this.fx.push({ mesh: b, life: 0.8, max: 0.8, kind: "ball", vx: Math.cos(a) * 2.5, vz: Math.sin(a) * 2.5, vy: 2 + Math.random() * 2.5 });
+    }
+  };
+
+  // First fights: one short line at the right moment, each once per device.
+  Fight.prototype._tip = function (id) {
+    var tips = this.t.tips || {};
+    if (!tips[id] || this.save.tips[id] || this.tipsThisMatch[id]) return;
+    this.tipsThisMatch[id] = true; this.save.tips[id] = true; writeSave(this.save);
+    var el = this.coachEl, self = this;
+    el.textContent = tips[id]; el.hidden = false;
+    clearTimeout(this._tipT);
+    this._tipT = setTimeout(function () { if (self.root) el.hidden = true; }, 4200);
+  };
+  Fight.prototype._coachTick = function () {
+    var m = this.match; if (!m || m.phase !== "fight") return;
+    var a = m.f[0];
+    if (m.time > 0.5 && m.round === 1 && m.clock < E().C.ROUND_TIME - 0.3) this._tip(this.touch ? "startTouch" : "startKeys");
+    if (a.meter >= E().C.METER_MAX) this._tip("super");
+    if (E().roomBehind(a) < 1.6 && Math.abs(a.z) > E().C.HZ - 2) this._tip("edge");
+  };
+
+  Fight.prototype._hudUpdate = function (dt) {
+    var m = this.match, C = E().C;
+    this.clockEl.textContent = String(Math.ceil(m.clock));
+    for (var i = 0; i < 2; i++) {
+      var f = m.f[i], s = this.sides[i], v = f.hp / f.hpMax;
+      s.lagV = s.lagV > v ? Math.max(v, s.lagV - dt * 0.6) : v;
+      s.hp.style.transform = "scaleX(" + v.toFixed(3) + ")";
+      s.lag.style.transform = "scaleX(" + s.lagV.toFixed(3) + ")";
+      s.meter.style.transform = "scaleX(" + (f.meter / C.METER_MAX).toFixed(3) + ")";
+      s.meterBox.classList.toggle("kr-fight-meter--full", f.meter >= C.METER_MAX);
+      var pips = "";
+      for (var r = 0; r < C.ROUNDS_TO_WIN; r++) pips += '<i class="' + (r < f.rounds ? "on" : "") + '"></i>';
+      if (s._pips !== pips) { s.pips.innerHTML = pips; s._pips = pips; }
+    }
+    if (this.superBtn) this.superBtn.classList.toggle("kr-fight-btn--ready", m.f[0].meter >= C.METER_MAX);
+  };
+
+  // ───────────────────────── Drawing ─────────────────────────
+  Fight.prototype._resize = function () {
+    if (!this.root || !this.renderer) return;
+    var W = this.root.clientWidth, H = this.root.clientHeight;
+    this.renderer.setSize(W, H, false);
+    this.camera.aspect = W / H;
+    // In portrait the touch buttons take the bottom: aim the view a little lower so the fighters sit above them.
+    this.portrait = H > W * 1.1;
+    this.camera.fov = this.portrait ? 50 : 40;
+    this.camera.updateProjectionMatrix();
+  };
+
+  Fight.prototype._render = function (dt) {
+    var m = this.match, C = E().C, cam = this.camera;
+    if (m && this.models) {
+      for (var i = 0; i < 2; i++) this._poseFighter(this.models[i], m.f[i], m, dt);
+      // Camera: square to the line between the fighters, you on the left; pulls back as they part.
+      var a = m.f[0], b = m.f[1], mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+      var dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1, ax = dx / d, az = dz / d;
+      var nx = -az, nz = ax;
+      var tanH = Math.tan(cam.fov * Math.PI / 360) * cam.aspect;
+      var dist = clamp((d / 2 + 1.2) / tanH, this.portrait ? 6.5 : 4.2, 16);
+      if (!this.camN) this.camN = { x: nx, z: nz };
+      var k = 1 - Math.exp(-dt * 5);
+      this.camN.x = lerp(this.camN.x, nx, k); this.camN.z = lerp(this.camN.z, nz, k);
+      var nl = Math.hypot(this.camN.x, this.camN.z) || 1;
+      var ty = this.portrait ? 0.55 : 0.95, cy = 1.7 + dist * (this.portrait ? 0.2 : 0.14);
+      var want = { x: mx + this.camN.x / nl * dist, y: cy, z: mz + this.camN.z / nl * dist };
+      if (!this.camPos) this.camPos = want;
+      var kp = 1 - Math.exp(-dt * 6);
+      this.camPos = { x: lerp(this.camPos.x, want.x, kp), y: lerp(this.camPos.y, want.y, kp), z: lerp(this.camPos.z, want.z, kp) };
+      this.camLook = this.camLook ? { x: lerp(this.camLook.x, mx, kp), y: ty, z: lerp(this.camLook.z, mz, kp) } : { x: mx, y: ty, z: mz };
+      var sh = this.reduced ? 0 : this.shake;
+      cam.position.set(this.camPos.x + (Math.random() - 0.5) * sh, this.camPos.y + (Math.random() - 0.5) * sh, this.camPos.z);
+      cam.lookAt(this.camLook.x, this.camLook.y, this.camLook.z);
+      this.shake = Math.max(0, this.shake - dt * 0.9);
+      // Danger glow on an open end when someone stands close to it.
+      var near = [0, 0];
+      m.f.forEach(function (f) { if (f.z > C.HZ - 1.8) near[1] = 1; if (f.z < -C.HZ + 1.8) near[0] = 1; });
+      var pulse = 0.35 + 0.25 * Math.sin(this.time * 8);
+      this.edgeGlow.forEach(function (g, j) { g.material.opacity = near[j] ? pulse : Math.max(0, g.material.opacity - dt * 2); });
+      this._balls(m, dt);
+      this._popsUpdate(dt);
+    } else {
+      // Menu: a slow turn around the empty court.
+      var ang = (this.time || 0) * 0.15;
+      cam.position.set(Math.sin(ang) * 11, 5.5, Math.cos(ang) * 11);
+      cam.lookAt(0, 0.4, 0);
+    }
+    this._fxUpdate(dt);
+    this._crowdUpdate(dt);
+    this.renderer.render(this.scene, cam);
+  };
+
+  Fight.prototype._balls = function (m, dt) {
+    var seen = {}, self = this;
+    m.proj.forEach(function (p) {
+      seen[p.id] = true;
+      var b = self.balls[p.id];
+      if (!b) {
+        var col = SUPER_RGB[p.m.sup] || "255,225,77";
+        b = new T.Mesh(new T.SphereGeometry(0.12, 14, 10), new T.MeshBasicMaterial({ color: new T.Color("rgb(" + col + ")") }));
+        var glow = new T.Mesh(new T.SphereGeometry(0.22, 12, 8), new T.MeshBasicMaterial({ color: new T.Color("rgb(" + col + ")"), transparent: true, opacity: 0.35, depthWrite: false }));
+        b.add(glow); self.scene.add(b); self.balls[p.id] = b;
+      }
+      b.position.set(p.x, p.y, p.z);
+      if (Math.random() < 0.6) {
+        var tr = new T.Mesh(self._ballGeo || (self._ballGeo = new T.SphereGeometry(0.05, 10, 8)), b.material);
+        tr.position.copy(b.position); self.scene.add(tr);
+        self.fx.push({ mesh: tr, life: 0.25, max: 0.25, kind: "trail" });
+      }
+    });
+    Object.keys(this.balls).forEach(function (id) { if (!seen[id]) { self.scene.remove(self.balls[id]); delete self.balls[id]; } });
+    void dt;
+  };
+  Fight.prototype._fxUpdate = function (dt) {
+    for (var i = this.fx.length - 1; i >= 0; i--) {
+      var f = this.fx[i], m = f.mesh; f.life -= dt;
+      if (f.kind === "star") { var k = 1 - f.life / f.max; m.scale.setScalar(1 + k * 2.2); m.material.opacity = Math.max(0, f.life / f.max); m.rotation.y += dt * 8; }
+      else if (f.kind === "ball") { f.vy -= 9 * dt; m.position.x += f.vx * dt; m.position.y += f.vy * dt; m.position.z += f.vz * dt; if (m.position.y < 0.05) { m.position.y = 0.05; f.vy = Math.abs(f.vy) * 0.45; } }
+      else if (f.kind === "trail") m.scale.setScalar(Math.max(0.05, f.life / f.max));
+      if (f.life <= 0) { this.scene.remove(m); if (f.kind === "star") { m.geometry.dispose(); m.material.dispose(); } this.fx.splice(i, 1); }
+    }
+    if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 3); this.root.style.setProperty("--kr-fight-flash", (this.reduced ? 0 : this.flash * 0.5).toFixed(2)); }
+  };
+  Fight.prototype._crowdUpdate = function (dt) {
+    var c = this.crowd; if (!c) return;
+    c.jump = Math.max(0, c.jump - dt * 0.8);
+    this._crowdT = (this._crowdT || 0) + dt;
+    if (this._crowdT < 1 / 20 && !c.jump) return;   // fans move at 20 fps unless they are jumping
+    this._crowdT = 0;
+    var tt = this.time || 0;
+    for (var i = 0; i < c.fans.length; i++) {
+      var f = c.fans[i], h = Math.max(0, Math.sin(tt * (c.jump ? 9 : 2) + f.ph)) * (c.jump ? 0.35 * c.jump : 0.04);
+      c.dummy.position.set(f.x, f.y + h, f.z); c.dummy.updateMatrix(); c.mesh.setMatrixAt(i, c.dummy.matrix);
+    }
+    c.mesh.instanceMatrix.needsUpdate = true;
+  };
+  Fight.prototype._popsUpdate = function (dt) {
+    var W = this.root.clientWidth, H = this.root.clientHeight, v = new T.Vector3();
+    for (var i = this.pops.length - 1; i >= 0; i--) {
+      var p = this.pops[i]; p.life -= dt; p.y += dt * 0.6;
+      v.set(p.x, p.y, p.z).project(this.camera);
+      p.el.style.transform = "translate(" + ((v.x + 1) / 2 * W).toFixed(0) + "px," + ((1 - v.y) / 2 * H).toFixed(0) + "px) translate(-50%,-50%)";
+      p.el.style.opacity = String(clamp(p.life / 0.3, 0, 1));
+      if (p.life <= 0) { if (p.el.parentNode) p.el.parentNode.removeChild(p.el); this.pops.splice(i, 1); }
+    }
+  };
+
+  // Pose of a fighter from its state: joint angles, blended so moves read smoothly but hits stay snappy.
+  Fight.prototype._poseFighter = function (md, f, m, dt) {
+    var En = E(), s = md.hand, P = { hipsY: 0.92, spX: 0, spY: s * 0.3, spZ: 0, hdX: 0,
+      sX: -0.55, sZ: s * 0.25, eX: -1.35, wX: -0.4, wZ: -s * 0.2, weX: -1.0,
+      lHX: -0.3, lKX: 0.55, rHX: -0.3, rKX: 0.55, lHZ: 0.08, rHZ: -0.08, padX: 0.2, bodyX: 0, bodyY: 0, lie: 0 };
+    var st = f.state, tt = this.time || 0, speed = 22;
+    P.hipsY = 0.88 + Math.sin(tt * 3 + f.side) * 0.012;
+    if (st === "walk") {
+      var ph = tt * 9;
+      P.lHX = -0.3 + Math.sin(ph) * 0.45; P.rHX = -0.3 - Math.sin(ph) * 0.45;
+      P.lKX = 0.5 + Math.max(0, -Math.sin(ph)) * 0.5; P.rKX = 0.5 + Math.max(0, Math.sin(ph)) * 0.5;
+    } else if (st === "block" || st === "bstun") {
+      P.sX = -1.45; P.sZ = -s * 0.35; P.eX = -1.75; P.wX = -1.2; P.wZ = s * 0.3; P.weX = -1.6; P.spY = 0; P.hipsY = 0.84;
+      if (st === "bstun") P.spX = -0.12;
+    } else if (st === "step") {
+      P.spZ = -f.stepDir * 0.35; P.lHZ = 0.35; P.rHZ = -0.35; P.hipsY = 0.82;
+    } else if (st === "hstun") {
+      P.spX = -0.45; P.hdX = -0.3; P.sX = 0.3; P.sZ = s * 0.9; P.wX = 0.3; P.wZ = -s * 0.9; P.eX = -0.3; P.weX = -0.3; speed = 30;
+    } else if (st === "crush") {
+      P.spZ = Math.sin(tt * 7) * 0.25; P.spX = -0.2; P.sX = 0.1; P.sZ = s * 0.6; P.wZ = -s * 0.6; P.eX = -0.4; P.weX = -0.4;
+    } else if (st === "down" || st === "rise") {
+      var k = st === "down" ? Math.min(1, f.st / 0.25) : 1 - Math.min(1, f.st / En.C.DOWN_TIME * 1.8);
+      P.lie = k; P.sX = -2.8; P.sZ = s * 0.5; P.wX = -2.8; P.wZ = -s * 0.5; P.eX = 0; P.weX = 0; P.lKX = 0.2; P.rKX = 0.6; speed = 14;
+    } else if (st === "atk" && f.move) {
+      var mv = f.move, a = f.st, p1 = mv.start, p2 = mv.start + mv.act, p3 = p2 + mv.rec, u;
+      speed = 40;
+      var id = mv.id === "super" ? ({ reach: "dink3", power: "smash", sprint: "dink", touch: "spin", precision: "drive", pass: "drive" })[mv.sup] : mv.id;
+      if (id === "dink" || id === "dink2" || id === "dink3") {
+        var dir = id === "dink2" ? -1 : 1;
+        P.sX = -1.45; P.eX = -0.35; P.sZ = s * 0.55;
+        if (a < p1) { u = a / p1; P.spY = s * dir * lerp(0.2, 0.95, u); }
+        else if (a < p2) { u = (a - p1) / mv.act; P.spY = s * dir * lerp(0.95, -0.9, u); }
+        else { u = (a - p2) / mv.rec; P.spY = s * dir * lerp(-0.9, 0.3, u); P.sX = lerp(-1.45, -0.55, u); }
+        P.hipsY = 0.82; P.lHX = -0.5; P.rHX = 0.1;
+        if (id === "dink3") P.hipsY = 0.78;
+        if (mv.sup === "sprint") { P.spY = s * Math.sin(a * 40) * 0.9; P.lHX = -0.3 + Math.sin(tt * 18) * 0.6; P.rHX = -0.3 - Math.sin(tt * 18) * 0.6; }
+      } else if (id === "drive") {
+        if (a < p1) { u = a / p1; P.sX = lerp(-0.4, 0.8, u); P.eX = -0.4; P.spY = s * 0.6; P.hipsY = 0.8; }
+        else if (a < p2) { u = (a - p1) / mv.act; P.sX = lerp(0.8, -2.0, u); P.eX = -0.2; P.spY = s * lerp(0.6, -0.3, u); P.spX = 0.2; }
+        else { u = (a - p2) / mv.rec; P.sX = lerp(-2.0, -0.6, u); P.eX = lerp(-0.2, -1.3, u); P.spY = s * lerp(-0.3, 0.3, u); }
+        P.lHX = -0.7; P.rHX = 0.15; P.lKX = 0.8;
+      } else if (id === "smash") {
+        if (a < p1) { u = a / p1; P.sX = lerp(-0.6, -3.05, Math.min(1, u * 1.6)); P.eX = lerp(-1.3, -1.6, u); P.spX = lerp(0, -0.35, u); P.hipsY = 0.9 + u * 0.12; P.wX = -2.2; P.weX = -0.5; }
+        else if (a < p2) { u = (a - p1) / mv.act; P.sX = lerp(-3.05, -0.5, u); P.eX = -0.1; P.spX = lerp(-0.35, 0.5, u); P.hipsY = 0.8; }
+        else { u = (a - p2) / mv.rec; P.sX = lerp(-0.5, -0.6, u); P.eX = -0.4; P.spX = lerp(0.5, 0, u); P.hipsY = 0.8; }
+        P.lHX = -0.6; P.rHX = 0.2; P.lKX = 0.7;
+      } else if (id === "spin") {
+        P.spY = a * 22; P.sX = -1.5; P.sZ = s * 1.2; P.eX = 0; P.wX = -1.5; P.wZ = -s * 1.2;
+      }
+    }
+    if (f.ko || (m.phase === "ko" && m.roundWinner >= 0 && m.roundWinner !== f.side && m.roundHow === "time")) { P.hdX = 0.4; }
+    var winPose = (m.phase === "ko" || m.phase === "over") && m.roundWinner === f.side && (m.pt > 0.8 || m.phase === "over");
+    if (winPose && st !== "atk") { P.sX = -3.0; P.sZ = s * 0.2; P.eX = -0.2; P.hipsY = 0.92 + Math.abs(Math.sin(tt * 6)) * 0.08; }
+    // Blend.
+    var cur = md.pose || (md.pose = Object.assign({}, P)), k2 = 1 - Math.exp(-dt * speed);
+    Object.keys(P).forEach(function (key) { cur[key] = lerp(cur[key], P[key], k2); });
+    md.hips.position.y = cur.hipsY;
+    md.spine.rotation.set(cur.spX, cur.spY, cur.spZ);
+    md.head.rotation.x = cur.hdX;
+    md.strong.sh.rotation.set(cur.sX, 0, cur.sZ); md.strong.el.rotation.x = cur.eX;
+    md.weak.sh.rotation.set(cur.wX, 0, cur.wZ); md.weak.el.rotation.x = cur.weX;
+    md.legs[0].hp.rotation.set(cur.lHX, 0, cur.lHZ); md.legs[0].kn.rotation.x = cur.lKX;
+    md.legs[1].hp.rotation.set(cur.rHX, 0, cur.rHZ); md.legs[1].kn.rotation.x = cur.rKX;
+    md.paddle.rotation.x = cur.padX;
+    // Lying down (knocked down, knocked out): the body tips onto its back.
+    md.root.rotation.x = -cur.lie * Math.PI / 2;
+    md.root.position.y = -cur.lie * 0.65;
+    md.root.position.z = -cur.lie * 0.9;
+    md.holder.position.set(f.x, f.y, f.z);
+    md.holder.rotation.y = f.face;
+    md.shadow.position.set(f.x, 0.015, f.z);
+    md.shadow.visible = !f.ringout;
+    md.stars.visible = !!(f.ko || st === "crush");
+    if (md.stars.visible) md.stars.rotation.y += dt * 5;
+    md.stars.position.y = f.ko ? 0.55 : md.height + 0.1;
+    var auraOn = f.meter >= En.C.METER_MAX || (this.oppInfo && this.oppInfo.boss && f.side === 1);
+    md.aura.material.opacity = auraOn ? 0.45 + 0.3 * Math.sin(tt * 6) : 0;
+    md.aura.scale.setScalar(1 + 0.08 * Math.sin(tt * 4));
+    md.body.children[0].visible = true;
+  };
+
+  window.KR_FIGHT = {
+    start: function (opts) { return new Fight(opts || {}); },
+    load: loadThree,
+    _test: { loadSave: loadSave, setThree: function (m) { T = m; } }
+  };
+})();
