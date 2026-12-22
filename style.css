@@ -2951,9 +2951,9 @@ body:has(.kr-duel) #update-toast {
   right: calc(10px + env(safe-area-inset-right, 0px));
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   display: grid;
-  grid-template-columns: repeat(2, 66px);
-  grid-auto-rows: 58px;
-  gap: 8px;
+  grid-template-columns: repeat(3, 64px);
+  grid-auto-rows: 56px;
+  gap: 7px;
 }
 .kr-fight-btn {
   display: flex;
@@ -2975,6 +2975,10 @@ body:has(.kr-duel) #update-toast {
 .kr-fight-btn--drive { background: rgb(63 208 255 / .66); color: #04141e; text-shadow: none; }
 .kr-fight-btn--smash { background: rgb(255 122 46 / .72); color: #1e0a02; text-shadow: none; }
 .kr-fight-btn--guard { background: rgb(255 255 255 / .28); }
+.kr-fight-btn--low { background: rgb(255 93 162 / .7); color: #22030f; text-shadow: none; }
+.kr-fight-btn--throw { background: rgb(185 140 255 / .62); color: #12062a; text-shadow: none; }
+.kr-fight-btn--special { background: linear-gradient(160deg, rgb(255 214 10 / .85), rgb(255 138 61 / .85)); color: #14142a; text-shadow: none; }
+.kr-fight-how--style b { color: rgb(var(--accent-warm)); }
 .kr-fight-btn--super { opacity: .45; }
 .kr-fight-btn--ready { opacity: 1; background: #ffd60a; color: #14142a; text-shadow: none; animation: kr-fight-pulse .6s ease-in-out infinite alternate; }
 .kr-fight-btn--on { transform: scale(.93); filter: brightness(1.25); }
@@ -3019,12 +3023,13 @@ body:has(.kr-duel) #update-toast {
   .kr-fight-banner { transition: opacity 120ms ease; transform: translate(-50%, -50%); }
 }
 @media (max-width: 360px) {
-  .kr-fight-btns { grid-template-columns: repeat(2, 60px); grid-auto-rows: 54px; gap: 6px; }
+  .kr-fight-btns { grid-template-columns: repeat(3, 56px); grid-auto-rows: 52px; gap: 5px; }
+  .kr-fight-btn { font-size: 13px; }
   .kr-fight-clock { font-size: 22px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   .kr-fight-pad { height: 70vh; }
-  .kr-fight-btns { grid-template-columns: repeat(3, 62px); grid-auto-rows: 52px; }
+  .kr-fight-btns { grid-template-columns: repeat(3, 62px); grid-auto-rows: 50px; gap: 6px; }
   .kr-fight-coach { top: calc(60px + env(safe-area-inset-top, 0px)); }
   .kr-fight-tuto { top: calc(70px + env(safe-area-inset-top, 0px)); padding: .35rem .7rem .45rem; }
   .kr-fight-tuto-text { font-size: 14px; }

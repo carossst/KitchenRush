@@ -1,4 +1,4 @@
-# Le combat 3D dans Dink Duel (versions 82 à 84)
+# Le combat 3D dans Dink Duel (versions 82 à 85)
 
 ## Le principe
 
@@ -21,6 +21,40 @@ Chaque coup vient d’un coup de pickleball.
 | Esquive | Un pas de côté : évite un Drive, un Smash et la balle droite, pas un Dink. |
 | Super | Énergie pleine : le coup signature du personnage, qui passe la garde. |
 | Parade | Garde juste avant que le coup arrive (moins d’un cinquième de seconde) : le coup est renvoyé, l’attaquant chancelle et on peut frapper à coup sûr. Marche contre Dink, Drive et Smash, pas contre un super. |
+
+## Haut, bas et prise (version 85)
+
+Trois hauteurs, comme dans les jeux de combat en 3D :
+
+- le Dink est haut : une garde accroupie passe dessous ;
+- le Drive et le Smash sont au milieu : ils touchent une garde accroupie ;
+- le coup Bas (un Dink aux chevilles) passe sous la garde debout. Garde avec le joystick vers le bas (ou Espace + flèche bas) : garde accroupie, qui l'arrête.
+
+La Prise attrape l'adversaire qui reste debout, qu'il garde ou non. Elle rate un adversaire accroupi ou qui frappe. Appuyer sur Prise dans les 0,4 seconde après avoir été attrapé la casse. Une prise réussie fait tourner l'adversaire, le jette derrière soi (près d'une ligne de fond, il peut sortir).
+
+Garder tout le temps ne marche donc plus : un coup bas ou une prise passe, et s'accroupir tout le temps prend des Drives.
+
+## Un style par personnage (version 85)
+
+Le bouton Spécial donne trois coups propres au personnage, selon le super équipé dans le Duel : Spécial seul, joystick vers l'adversaire + Spécial, joystick en arrière + Spécial. Les adversaires ont le style de leur super.
+
+| Style | Spécial | → + Spécial | ← + Spécial |
+| --- | --- | --- | --- |
+| Grande allonge | Dink allongé (touche de loin) | Drive de loin (fonce) | Lob qui retombe (seulement de loin, fait décoller) |
+| Toucher | Amorti (coup bas, sonne longtemps) | Dink croisé (attrape une esquive) | Position de contre (pare un Dink ou un Drive) |
+| Puissance | Coup d'épaule (encaisse un coup et continue) | Drive lourd (casse la garde) | Smash au sol (frappe bas, fait décoller) |
+| Précision | Bas ciblé | Passing (le Drive le plus rapide) | Coup précis (critique en contre) |
+| Vitesse | Dink foncé (arrive en courant) | Volée rapide | Recul et frappe (un Drive rate d'abord) |
+| Cuisine | Volée de cuisine (attrape une esquive) | Balle courbe (suit l'adversaire, se garde) | Smash sauté (passe au-dessus d'un coup bas, fait décoller) |
+
+Le nom du coup s'affiche au-dessus du personnage quand il le lance. Le menu du combat liste les trois coups de votre style.
+
+## Sensations (version 85)
+
+- Poses plus marquées : élan plus profond, accompagnement complet, garde accroupie, coup bas un genou au sol, prise avec rotation, smash sauté, atterrissage écrasé.
+- Réaction au coup selon d'où il vient : renversé en arrière par un coup vertical, tourné par un horizontal, plié par un coup bas.
+- Coup critique (Coup précis en contre) : ralenti, éclair doré, « Critique ! ». Petit ralenti sur chaque gros coup.
+- Sons propres au combat, faits dans le navigateur (aucun fichier) : élan, impact, gros impact, garde, parade (son métallique), prise, critique, super, cloche de manche, foule au K.O. Ils suivent le réglage son du Duel.
 
 ## Combos (version 84)
 
@@ -47,13 +81,13 @@ Une manche dure 60 secondes. Le premier à deux manches gagne. Au temps, celui q
 
 ## Commandes
 
-Téléphone : le pouce gauche déplace (un joystick apparaît sous le pouce), le pouce droit tape les boutons Dink, Drive, Smash, Garde (à tenir), Esquive et Super. Le joueur est toujours à gauche de l’écran : droite pour avancer, gauche pour reculer, haut et bas pour tourner autour de l’adversaire.
+Téléphone : le pouce gauche déplace (un joystick apparaît sous le pouce), le pouce droit tape les neuf boutons Dink, Drive, Smash, Bas, Garde (à tenir, joystick vers le bas pour la garde basse), Esquive, Prise, Spécial et Super. Le joueur est toujours à gauche de l’écran : droite pour avancer, gauche pour reculer, haut et bas pour tourner autour de l’adversaire.
 
-Clavier : flèches ou WASD pour bouger, J Dink, K Drive, L Smash, Espace garde, U esquive (ou deux fois haut ou bas), O super, Échap pause.
+Clavier : flèches ou WASD pour bouger, J Dink, K Drive, L Smash, B coup bas, G prise, P spécial, Espace garde (avec flèche bas : garde basse), U esquive (ou deux fois haut ou bas), O super, Échap pause.
 
-## Tutoriel (version 84)
+## Tutoriel (versions 84 et 85)
 
-Le premier combat commence par un tutoriel d’une minute contre le premier adversaire, sans chrono et sans K.O. : sept étapes, chacune validée dès que le joueur la fait une fois (avancer, Dink, combo Dink puis Drive, garder, parer, esquiver un Smash, lancer le super). Pendant la garde, la parade et l’esquive, l’adversaire frappe au ralenti pour qu’on voie venir. Le bouton à utiliser clignote. « Passer » lance le vrai combat à tout moment. Si la parade rate trois fois, le tutoriel continue quand même. Le menu du combat propose ensuite de le refaire.
+Le premier combat commence par un tutoriel de deux minutes contre le premier adversaire, sans chrono et sans K.O. : onze étapes, chacune validée dès que le joueur la fait une fois (avancer, Dink, combo Dink puis Drive, garder, parer, coup bas, garde basse, prise, esquiver un Smash, Spécial, lancer le super). Pendant la garde, la parade et l’esquive, l’adversaire frappe au ralenti pour qu’on voie venir. Le bouton à utiliser clignote. « Passer » lance le vrai combat à tout moment. Si la parade rate trois fois, le tutoriel continue quand même. Le menu du combat propose ensuite de le refaire.
 
 ## Ce qu’on voit (version 84)
 
@@ -73,14 +107,16 @@ Des lignes d’aide apparaissent une seule fois par appareil au bon moment : app
 
 ## Équilibrage
 
-Le réglage se mesure avec `node tools/fight-sim.mjs 40` : quatre joueurs simulés contre chaque adversaire, 40 matchs chacun. Mesures du 22 décembre 2026, version 84 (victoires sur 40) :
+Le réglage se mesure avec `node tools/fight-sim.mjs 40` : quatre joueurs simulés contre chaque adversaire, 40 matchs chacun. Mesures du 22 décembre 2026, version 85 (victoires sur 40) :
 
 | Joueur simulé | 1 | 2 | 3 | 4 | 5 | 6 | Boss | Monde 2 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Tape 10 fois par seconde | 40 | 39 | 38 | 40 | 35 | 27 | 14 | 38 |
-| Débutant (tape au hasard) | 39 | 34 | 29 | 30 | 10 | 4 | 0 | 28 |
-| Joueur posé (garde, esquive, punit) | 37 | 26 | 27 | 32 | 19 | 8 | 2 | 25 |
-| Bon joueur (plus rapide, pare une fois sur deux, enchaîne) | 38 | 28 | 21 | 37 | 23 | 13 | 5 | 26 |
+| Tape 10 fois par seconde | 40 | 40 | 40 | 38 | 39 | 33 | 25 | 39 |
+| Débutant (tape au hasard, tous les boutons) | 39 | 31 | 21 | 21 | 10 | 5 | 1 | 25 |
+| Joueur posé (garde, s'accroupit, casse une prise sur trois) | 40 | 28 | 24 | 20 | 13 | 19 | 1 | 27 |
+| Bon joueur (plus rapide, pare, casse une prise sur deux) | 40 | 33 | 31 | 33 | 22 | 15 | 6 | 32 |
+
+Le joueur qui tape sans arrêt gagne encore souvent, comme en version 84 : l'adversaire le lit (il garde, puis frappe entre deux coups), mais un vrai joueur au doigt ne tape pas dix fois par seconde pendant une minute.
 
 Contre un joueur qui reste sur place, l’adversaire frappe environ 0,9 fois par seconde au lieu de 0,6 en version 83. Une manche dure environ 20 secondes de jeu. Environ une manche sur six finit par une sortie. Taper deux fois ou plus avant que le coup touche ne lance pas d’enchaînement : un combo se tape au bon moment.
 

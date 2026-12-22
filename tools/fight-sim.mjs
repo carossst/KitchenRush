@@ -32,18 +32,22 @@ function bot(kind, m, rng) {
       if (now >= st.next) {
         st.next = now + 0.25 + rng() * 0.25;
         if (me.meter >= 100) m.press(0, "super");
-        else if (d < 2.1) m.press(0, ["dink", "dink", "drive", "smash"][Math.floor(rng() * 4)]);
+        else if (d < 2.1) { const w = ["dink", "dink", "drive", "smash", "low", "special", "throw"][Math.floor(rng() * 7)]; m.press(0, w, ["n", "f", "b"][Math.floor(rng() * 3)]); }
       }
       m.setInput(0, d > 1.4 ? 1 : 0, 0, false);
       return;
     }
     // steady (and "skilled": quicker, and times its guard to parry about half the time)
     const sk = kind === "skilled";
+    // v85: breaks a throw now and then, crouches for a low it sees coming.
+    if (me.state === "grabbed") { if (!st.inGrab) { st.inGrab = true; st.techAt = now + (sk ? 0.2 : 0.3); } if (now >= st.techAt && st.techAt) { st.techAt = 0; if (rng() < (sk ? 0.5 : 0.3)) m.press(0, "throw"); } m.setInput(0, 0, 0, false); return; }
+    st.inGrab = false;
     if (o.state === "atk" && o.atkId !== st.seen) { st.seen = o.atkId; st.react = now + (sk ? 0.2 : 0.28) + rng() * 0.12; st.done = false; }
     const p = E.phaseOf(o);
     if (o.state === "atk" && !st.done && now >= st.react && p !== "rec" && E.free(me)) {
       st.done = true; const mv = o.move, toHit = mv.start - o.st;
-      if (sk && !mv.unblock && toHit > 0.12 && rng() < 0.5) { st.parryAt = now + toHit - 0.08; st.guardUntil = st.parryAt + 0.3; }
+      if (mv.hi === "low" && !mv.unblock) { if (rng() < (sk ? 0.6 : 0.4)) { st.guardUntil = now + 0.35; st.low = true; } }
+      else if (sk && !mv.unblock && toHit > 0.12 && rng() < 0.5) { st.parryAt = now + toHit - 0.08; st.guardUntil = st.parryAt + 0.3; st.low = false; }
       else if (mv.kind === "v" || (mv.kind === "p" && !mv.home)) { if (rng() < 0.55) m.press(0, "step"); else if (!mv.crush && !mv.unblock) st.guardUntil = now + 0.35; }
       else if (!mv.unblock && rng() < 0.6) st.guardUntil = now + 0.3;
     }
@@ -53,11 +57,17 @@ function bot(kind, m, rng) {
       st.pun = o.atkId; if (d < 2.1 && rng() < 0.6) m.press(0, "drive");
     }
     if (o.state === "crush" && d < 2) m.press(0, "drive");
-    if (now < st.guardUntil) { m.setInput(0, 0, 0, true); return; }
+    if (now < st.guardUntil) { m.setInput(0, 0, 0, true, !!st.low); return; }
+    st.low = false;
     if (now >= st.next) {
       st.next = now + 0.3 + rng() * 0.2;
       if (me.meter >= 100 && d < 2.2) m.press(0, "super");
-      else if (d < 2 && rng() < 0.6) m.press(0, o.state === "block" ? "smash" : rng() < 0.6 ? "dink" : "drive");
+      else if (d < 2 && rng() < 0.6) {
+        const r2 = rng();
+        if (o.state === "block") m.press(0, r2 < 0.4 ? "smash" : r2 < 0.7 ? "low" : d < 1.2 ? "throw" : "smash");
+        else if (r2 < 0.2) m.press(0, "special", ["n", "f", "b"][Math.floor(rng() * 3)]);
+        else m.press(0, r2 < 0.6 ? "dink" : "drive");
+      }
     }
     // Strings (v84): after a hit lands, goes on with a Dink, a Drive or a Smash.
     if (me.state === "atk" && me.move && me.landed && me.atkId !== st.link) {

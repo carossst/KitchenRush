@@ -141,6 +141,51 @@ ok(!has(ev, "ko") && Math.abs(m.f[1].z) <= E.C.HZ, "in practice nobody falls off
 ok(sk.slice(0, 6).every((s, i) => i === 0 || (s.link >= sk[i - 1].link && s.riposte >= sk[i - 1].riposte)), "each opponent strings and answers more than the one before (the boss has more health instead)");
 ok(E.aiSkill(0, { first: true }).parry === 0, "the very first opponent never parries");
 
+// Heights (v85): a crouching guard ducks a high Dink and blocks a Low; a standing guard does not stop a Low; a mid
+// (Drive) hits a crouching guard.
+const guardFor = (m, low) => run(m, 0.3, (mm) => mm.setInput(1, 0, 0, true, low));
+m = fight(1.2); guardFor(m, true); m.press(0, "dink"); ev = run(m, 0.5, (mm) => mm.setInput(1, 0, 0, true, true));
+ok(has(ev, "duck", (e) => e.side === 1) && m.f[1].hp === m.f[1].hpMax, "a crouching guard ducks under a Dink");
+m = fight(1.2); guardFor(m, false); m.press(0, "low"); ev = run(m, 0.5, (mm) => mm.setInput(1, 0, 0, true, false));
+ok(has(ev, "hit", (e) => e.side === 1 && e.move === "low"), "a Low goes under a standing guard");
+m = fight(1.2); guardFor(m, true); m.press(0, "low"); ev = run(m, 0.5, (mm) => mm.setInput(1, 0, 0, true, true));
+ok(has(ev, "block", (e) => e.side === 1) && m.f[1].hp === m.f[1].hpMax, "Guard + down blocks a Low");
+m = fight(1.5); guardFor(m, true); m.press(0, "drive"); ev = run(m, 0.6, (mm) => mm.setInput(1, 0, 0, true, true));
+ok(has(ev, "hit", (e) => e.side === 1 && e.move === "drive"), "a Drive hits a crouching guard");
+
+// Throw (v85): beats a standing guard, misses a crouch, can be broken.
+m = fight(0.95); guardFor(m, false); m.press(0, "throw"); ev = run(m, 1.2, (mm) => mm.setInput(1, 0, 0, true, false));
+ok(has(ev, "grab", (e) => e.side === 1) && has(ev, "hit", (e) => e.throw && e.side === 1) && m.f[1].hp < m.f[1].hpMax, "a throw beats a standing guard");
+m = fight(0.95); guardFor(m, true); m.press(0, "throw"); ev = run(m, 1, (mm) => mm.setInput(1, 0, 0, true, true));
+ok(!has(ev, "grab") && has(ev, "grabMiss"), "a throw misses a crouching fighter");
+m = fight(0.95); m.press(0, "throw"); ev = run(m, 0.25); ok(m.f[1].state === "grabbed", "a standing fighter is grabbed");
+m.press(1, "throw"); ev = ev.concat(run(m, 0.8));
+ok(has(ev, "tech", (e) => e.side === 1) && m.f[1].hp === m.f[1].hpMax, "Throw pressed in time breaks the throw");
+m = fight(0.95); m.press(0, "throw"); run(m, 0.25); m.f[1].state === "grabbed" && run(m, E.C.THROW_TECH + 0.05); m.press(1, "throw"); ev = run(m, 0.5);
+ok(!has(ev, "tech"), "too late, the throw lands");
+m = fight(0.95); m.f[1].meter = 0; m.press(1, "dink"); run(m, 0.03); m.press(0, "throw"); ev = run(m, 0.6);
+ok(!has(ev, "grab"), "a throw does not catch someone who is swinging");
+
+// Styles (v85): each Duel super has three moves of its own on the Special button.
+for (const sup of Object.keys(E.SUPERS)) {
+  const sm = E.STYLE_MOVES[sup];
+  ok(sm && sm.n && sm.f && sm.b, "style " + sup + " has its three Special moves");
+  for (const slot of ["n", "f", "b"]) {
+    const mv = sm[slot];
+    if (mv.stance) continue;
+    m = fight(mv.minReach ? 2.4 : mv.kind === "p" ? 3 : 1.3); m.f[0].sup = sup; m.press(0, "special", slot); ev = run(m, 1.6);
+    ok(has(ev, "hit", (e) => e.side === 1 && e.special === slot) || has(ev, "hit", (e) => e.side === 1 && e.ball), "Special " + sup + "/" + slot + " lands on a fighter who stands still");
+  }
+}
+m = fight(1.4); m.f[1].sup = "touch"; m.press(1, "special", "b"); run(m, 0.1); m.press(0, "drive"); ev = run(m, 0.6);
+ok(has(ev, "parry", (e) => e.side === 1 && e.stance), "the counter stance parries a Drive");
+m = fight(1.4); m.f[1].sup = "power"; m.press(1, "special", "n"); run(m, 0.02); m.press(0, "dink"); ev = run(m, 0.4);
+ok(has(ev, "armor", (e) => e.side === 1) && has(ev, "hit", (e) => e.side === 0), "an armoured move takes a Dink and still lands");
+m = fight(1.5); m.f[1].sup = "pass"; m.press(1, "special", "b"); run(m, 0.1); m.press(0, "low"); ev = run(m, 0.4);
+ok(has(ev, "evade", (e) => e.side === 1 && e.jump), "a jumping move clears a Low");
+m = fight(1.8); m.f[0].sup = "precision"; m.press(1, "drive"); run(m, 0.03); m.press(0, "special", "b"); ev = run(m, 0.6);
+ok(has(ev, "hit", (e) => e.side === 1 && e.crit) || !has(ev, "hit", (e) => e.side === 1), "a counter hit with a critical move is critical");
+
 // Computer against computer: every match ends, nothing goes wrong.
 let stalled = 0, bad = 0;
 for (let i = 0; i < 24; i++) {

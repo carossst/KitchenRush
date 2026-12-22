@@ -713,6 +713,7 @@
     this._track("fight-open");
     o.sound = function (n) { self._sound(n); };
     o.haptic = function (n) { self._buzz(n); };
+    o.soundOn = function () { return !!(self.save && self.save.sound); };
     o.onExit = function () {
       self._fight = null;
       if (!self.root) return;

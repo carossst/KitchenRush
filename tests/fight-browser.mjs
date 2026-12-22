@@ -46,10 +46,15 @@ async function playTutorial(p, label) {
     const r = await page.evaluate(() => {
       const f = window.__ui._duel._fight; if (!f || !f.match) return { gone: 1 };
       for (let i = 0; i < 24 && f.tuto; i++) {
-        const m = f.match, tu = f.tuto, id = ["move", "dink", "combo", "guard", "parry", "step", "super"][tu.i], o = m.f[1];
+        const m = f.match, tu = f.tuto, id = ["move", "dink", "combo", "guard", "parry", "low", "lowguard", "throw", "step", "special", "super"][tu.i], o = m.f[1];
+        const tick = (m.time * 120) | 0;
         f.keys = {}; f.btn = {};
         if (tu.wait <= 0 && m.phase === "fight") {
           if (id === "move") f.keys.arrowright = true;
+          if (id === "low" && tick % 30 === 0) f._press("low");
+          if (id === "lowguard" && o.state === "atk") { f.btn.guard = true; f.keys.arrowdown = true; }
+          if (id === "throw") { if (m.dist() > 1.0) f.keys.arrowright = true; else if (tick % 30 === 0) f._press("throw"); }
+          if (id === "special" && tick % 40 === 0) f._press("special");
           if ((id === "dink" || id === "combo") && (m.time * 120 | 0) % 24 === 0) f._press("dink");
           if (id === "combo" && (m.time * 120 | 0) % 24 === 8) f._press("drive");
           if (id === "guard" && o.state === "atk") f.btn.guard = true;
@@ -64,10 +69,10 @@ async function playTutorial(p, label) {
       return { step: f.tuto ? f.tuto.i : -1, text: f.tutoText.textContent, practice: f.match.practice };
     });
     if (r.gone) { fail(label + ": the fight closed during the tutorial"); return; }
-    if (!seen.includes(r.step)) { seen.push(r.step); if (r.step === 3) await p.shot(label + "-tuto-4-guard"); }
+    if (!seen.includes(r.step)) { seen.push(r.step); if (r.step === 3) await p.shot(label + "-tuto-4-guard"); if (r.step === 6) await p.shot(label + "-tuto-7-lowguard"); }
     if (r.step === -1) break;
   }
-  if (seen.length < 7) fail(label + ": the tutorial did not go through its 7 steps: " + seen.join(","));
+  if (seen.length < 11) fail(label + ": the tutorial did not go through its 11 steps: " + seen.join(","));
   // After the last step, the real fight starts by itself.
   await page.waitForFunction(() => { const f = window.__ui._duel._fight; return f && f.match && !f.match.practice; }, null, { timeout: 8000 }).catch(() => fail(label + ": no real fight after the tutorial"));
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("kr:fight") || "{}"));
@@ -84,7 +89,7 @@ async function playMatch(p, label, opts = {}) {
   await page.keyboard.down("ArrowRight");
   await page.waitForTimeout(1600);
   await page.keyboard.up("ArrowRight");
-  for (const k of ["j", "j", "j", "k", "l"]) { await page.keyboard.press(k); await page.waitForTimeout(140); }
+  for (const k of ["j", "j", "b", "k", "p", "l"]) { await page.keyboard.press(k); await page.waitForTimeout(140); }
   await p.shot(label + "-2-fight");
   // The super, shown on purpose for the screenshot.
   await page.evaluate(() => { const f = window.__ui._duel._fight; f.match.f[0].meter = 100; });
@@ -103,7 +108,7 @@ async function playMatch(p, label, opts = {}) {
       for (let i = 0; i < 24 && f.phase === "match"; i++) {
         const m = f.match, d = m.dist();
         f.keys = { arrowright: d > 1.4 }; f._readStick();
-        if (m.phase === "fight" && d < 2 && Math.random() < 0.05) f._press(["dink", "dink", "drive", "smash", "step"][Math.floor(Math.random() * 5)]);
+        if (m.phase === "fight" && d < 2 && Math.random() < 0.05) f._press(["dink", "dink", "drive", "smash", "step", "low", "throw", "special"][Math.floor(Math.random() * 8)]);
         f.ai.tick(1 / 120);
         m.step(1 / 120).forEach((e) => f._onEvent(e));
       }
@@ -154,7 +159,7 @@ async function playMatch(p, label, opts = {}) {
   await page.click('[data-fight="go"]');
   await page.waitForTimeout(400);
   const btns = await page.evaluate(() => [...document.querySelectorAll("[data-fbtn]")].map((b) => { const r = b.getBoundingClientRect(); return { id: b.dataset.fbtn, ok: r.width >= 44 && r.height >= 44 && r.right <= innerWidth && r.bottom <= innerHeight && r.left >= 0 }; }));
-  if (btns.length !== 6 || btns.some((b) => !b.ok)) fail("phone-fr: touch buttons missing or off screen: " + JSON.stringify(btns));
+  if (btns.length !== 9 || btns.some((b) => !b.ok)) fail("phone-fr: touch buttons missing or off screen: " + JSON.stringify(btns));
   const hudFits = await page.evaluate(() => { const r = document.querySelector(".kr-fight-hud").getBoundingClientRect(); return r.right <= innerWidth + 1; });
   if (!hudFits) fail("phone-fr: the health bars do not fit the phone width");
   // Tap Dink with a real touch.
