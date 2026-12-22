@@ -146,7 +146,29 @@ async function playMatch(p, label, opts = {}) {
   await page.close();
 }
 
-// 3. Phone held sideways.
+// 3. Home screen: the bonus button opens the fight in one tap (v83).
+{
+  const p = await open("home", { width: 390, height: 844 }, true, "fr");
+  const { page } = p;
+  const btn = await page.$('[data-action="play-fight"]');
+  if (!btn) fail("home: no fight button on the home screen");
+  else {
+    const txt = await btn.textContent(), r = await btn.boundingBox();
+    if (!/combat 3D/i.test(txt)) fail("home: the button says " + txt);
+    if (!r || r.y + r.height > 844 || r.width < 200) fail("home: the fight button is off screen or too small");
+    await p.shot("1-home");
+    await btn.click();
+    await page.waitForSelector(".kr-fight", { timeout: 5000 });
+    await page.waitForFunction(() => { const b = document.querySelector('[data-fight="go"]'); return b && !b.disabled; }, null, { timeout: 30000 });
+    await page.click('[data-fight="exit"]');
+    await page.waitForTimeout(300);
+    if (!(await page.$('[data-duel="fight"]'))) fail("home: leaving the fight does not land on the Duel menu");
+  }
+  if (p.errors.length) fail("home errors: " + p.errors.slice(0, 3).join(" | "));
+  await page.close();
+}
+
+// 4. Phone held sideways.
 {
   const p = await open("landscape", { width: 844, height: 390 }, true, "fr");
   const { page } = p;
