@@ -383,11 +383,11 @@ void function () {
   // ============================================
   // Duel mode (duel.js): self-contained full-screen match, mounted on <body>
   // ============================================
-  UI.prototype._startDuel = function () {
+  UI.prototype._startDuel = function (entry) {
     if (!window.KR_DUEL || this._duel) return;
     var self = this;
     this._duel = window.KR_DUEL.start({
-      entry: window.KR_DUEL.entry ? window.KR_DUEL.entry() : "",
+      entry: entry || (window.KR_DUEL.entry ? window.KR_DUEL.entry() : ""),
       wording: this.wording,
       appName: (this.config.identity && this.config.identity.appName) || "",
       sound: function (name) { self._playSound(name); },
@@ -403,6 +403,7 @@ void function () {
   UI.prototype._dispatchAction = function (action, actionEl) {
     switch (action) {
       case "play-duel":         this._startDuel(); break;
+      case "play-fight":        this._startDuel("fight"); break;
       case "play":              this._handlePlay("classic"); break;
       case "play-again":        this._handlePlay("classic"); break;
       case "play-daily":        this._handlePlay("daily"); break;

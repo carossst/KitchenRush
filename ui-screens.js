@@ -145,6 +145,8 @@
       var challenge = duelEntry === "daily" && duel.friendLabel ? duel.friendLabel(w, window.KR_LANG) : "";
       var simpleLanding = duel && (duelEntry || (isFirstLanding && !(duel.hasPlayed && duel.hasPlayed())));
       var fr = window.KR_LANG === "fr";
+      // Not on a brand-new player's first landing, which keeps a single game button.
+      var fightBtn = window.KR_FIGHT && !simpleLanding ? String(((fr ? w.duelFr : w.duel) || {}).fightBtn || (w.duel || {}).fightBtn || "") : "";
       var duelLabel = duelEntry === "fight" ? (fr ? "Jouer le combat 3D" : "Play the 3D Fight") : duelEntry === "deep" ? (fr ? "Jouer le défi de cinq balles" : "Play the five-ball challenge") :
         duelEntry === "daily" ? (fr ? "Jouer le Duel du jour" : "Play the Daily Duel") : simpleLanding ? (lw.ctaDuel || (fr ? "Jouer un match" : "Play a match")) : (runCompletes > 0 ? (lw.ctaPlayAfterFirstRun || (fr ? "Rejouer" : "Play again")) : lw.ctaDuel);
 
@@ -414,8 +416,9 @@
             '<p class="kr-landing-tagline">' + escapeHtml(challenge || lw.tagline || "") + '</p>' +
             (simpleLanding ? '' : '<p class="kr-subtitle">' + escapeHtml(lw.subtitle || "") + '</p>') +
             (duel && String(duelLabel || "").trim()
-              ? '<div class="kr-actions kr-actions--primary-zone"><button class="kr-btn kr-btn--primary kr-btn--duel" data-action="play-duel">' + escapeHtml(duelLabel) + '</button></div>' +
-                ''
+              ? '<div class="kr-actions kr-actions--primary-zone' + (fightBtn ? ' kr-actions--stack' : '') + '"><button class="kr-btn kr-btn--primary kr-btn--duel" data-action="play-duel">' + escapeHtml(duelLabel) + '</button>' +
+                // The 3D fight bonus mode, one tap from home (Caro, 2026-12-21: "Ajouter à l'accueil").
+                (fightBtn ? '<button class="kr-btn kr-btn--secondary kr-btn--fight" data-action="play-fight">' + escapeHtml(fightBtn) + '</button>' : '') + '</div>'
               : '') +
             (duel ? "" : firstLandingHtml) +
             (duel && duel.renderLandingCast ? '<ul class="kr-landing-cast" tabindex="0"></ul>' : '') +
