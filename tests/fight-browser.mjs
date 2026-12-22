@@ -15,13 +15,13 @@ const fail = (m) => { failed++; console.error("FAIL", m); };
 // Headless Chrome draws WebGL in software only with this switch.
 const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
 
-async function open(name, viewport, touch, lang) {
+async function open(name, viewport, touch, lang, fightSave) {
   // Scale 1: software WebGL in CI draws a few frames a second at most, and the game slows down with it.
   const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch, deviceScaleFactor: 1 });
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-  await page.addInitScript(() => { try { localStorage.setItem("kr:duel", JSON.stringify({ picked: true, coached: true, stage: 2, history: [{ you: 7, them: 3, stage: 0 }], player: "pass", owned: { pass: true } })); } catch (_) { } });
+  await page.addInitScript((fs) => { try { localStorage.setItem("kr:duel", JSON.stringify({ picked: true, coached: true, stage: 2, history: [{ you: 7, them: 3, stage: 0 }], player: "pass", owned: { pass: true } })); if (fs) localStorage.setItem("kr:fight", JSON.stringify(fs)); } catch (_) { } }, fightSave || null);
   await page.goto(BASE + "/index.html?lang=" + lang);
   await page.waitForTimeout(600);
   await page.evaluate(() => { const o = KR_UI.prototype._startDuel; KR_UI.prototype._startDuel = function () { window.__ui = this; return o.apply(this, arguments); }; });
@@ -34,9 +34,50 @@ async function open(name, viewport, touch, lang) {
 }
 const fightOf = (page) => page.evaluate(() => !!(window.__ui && window.__ui._duel && window.__ui._duel._fight));
 
+// The tutorial (v84), played through the fight's own controls: each step must be done by doing it.
+async function playTutorial(p, label) {
+  const { page } = p;
+  await page.waitForSelector(".kr-fight-tuto:not([hidden])", { timeout: 5000 });
+  await p.shot(label + "-tuto-1");
+  const seen = [];
+  const t0 = Date.now();
+  while (Date.now() - t0 < 120000) {
+    await page.waitForTimeout(30);
+    const r = await page.evaluate(() => {
+      const f = window.__ui._duel._fight; if (!f || !f.match) return { gone: 1 };
+      for (let i = 0; i < 24 && f.tuto; i++) {
+        const m = f.match, tu = f.tuto, id = ["move", "dink", "combo", "guard", "parry", "step", "super"][tu.i], o = m.f[1];
+        f.keys = {}; f.btn = {};
+        if (tu.wait <= 0 && m.phase === "fight") {
+          if (id === "move") f.keys.arrowright = true;
+          if ((id === "dink" || id === "combo") && (m.time * 120 | 0) % 24 === 0) f._press("dink");
+          if (id === "combo" && (m.time * 120 | 0) % 24 === 8) f._press("drive");
+          if (id === "guard" && o.state === "atk") f.btn.guard = true;
+          if (id === "parry" && o.state === "atk" && o.move && o.st > o.move.start - 0.1) f.btn.guard = true;
+          if (id === "step" && o.state === "atk" && o.st > 0.2) f._press("step");
+          if (id === "super") f._press("super");
+        }
+        f._readStick();
+        f.ai.tick(1 / 120);
+        m.step(1 / 120).forEach((e) => f._onEvent(e));
+      }
+      return { step: f.tuto ? f.tuto.i : -1, text: f.tutoText.textContent, practice: f.match.practice };
+    });
+    if (r.gone) { fail(label + ": the fight closed during the tutorial"); return; }
+    if (!seen.includes(r.step)) { seen.push(r.step); if (r.step === 3) await p.shot(label + "-tuto-4-guard"); }
+    if (r.step === -1) break;
+  }
+  if (seen.length < 7) fail(label + ": the tutorial did not go through its 7 steps: " + seen.join(","));
+  // After the last step, the real fight starts by itself.
+  await page.waitForFunction(() => { const f = window.__ui._duel._fight; return f && f.match && !f.match.practice; }, null, { timeout: 8000 }).catch(() => fail(label + ": no real fight after the tutorial"));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("kr:fight") || "{}"));
+  if (saved.tuto !== true) fail(label + ": the tutorial was not saved as done");
+  console.log("ok", label, "tutorial, steps", seen.join(","));
+}
+
 async function playMatch(p, label, opts = {}) {
   const { page } = p;
-  await page.click('[data-fight="go"]');
+  if (!opts.noClick) await page.click('[data-fight="go"]');
   await page.waitForTimeout(500);
   await p.shot(label + "-1-round");
   // A few seconds with the real keys: walk in and swing.
@@ -103,7 +144,12 @@ async function playMatch(p, label, opts = {}) {
   await p.shot("1-menu");
   const fits = await page.evaluate(() => { const c = document.querySelector(".kr-fight-card"); return c.scrollWidth <= c.clientWidth + 1 && c.getBoundingClientRect().right <= innerWidth; });
   if (!fits) fail("phone-fr: text overflows the fight menu");
-  await playMatch(p, "phone-fr");
+  // The first fight starts with the tutorial.
+  await page.click('[data-fight="go"]');
+  await playTutorial(p, "phone-fr");
+  await playMatch(p, "phone-fr", { noClick: true });
+  // The menu now offers the tutorial again.
+  if (!(await page.$('[data-fight="tuto"]')) && !(await page.$('[data-fight="go"]'))) fail("phone-fr: no result screen after the match");
   // Touch buttons are on screen in a match, and within the screen.
   await page.click('[data-fight="go"]');
   await page.waitForTimeout(400);
@@ -141,7 +187,21 @@ async function playMatch(p, label, opts = {}) {
   await page.waitForFunction(() => { const b = document.querySelector('[data-fight="go"]'); return b && !b.disabled; }, null, { timeout: 30000 });
   await p.shot("1-menu");
   if (await page.isVisible(".kr-fight-pad")) fail("desktop-en: touch buttons shown on a computer");
-  await playMatch(p, "desktop-en");
+  // First fight: the tutorial starts; Skip goes straight to the real fight.
+  await page.click('[data-fight="go"]');
+  await page.waitForSelector(".kr-fight-tuto:not([hidden])", { timeout: 5000 });
+  const tutoText = await page.textContent(".kr-fight-tuto-text");
+  if (!/right arrow/i.test(tutoText)) fail("desktop-en: the tutorial does not speak of keys on a computer: " + tutoText);
+  await p.shot("tuto");
+  await page.click('[data-fight="skip"]');
+  await page.waitForTimeout(300);
+  const skipped = await page.evaluate(() => { const f = window.__ui._duel._fight; return !!(f && f.match && !f.match.practice && !f.tuto) && JSON.parse(localStorage.getItem("kr:fight") || "{}").tuto === true; });
+  if (!skipped) fail("desktop-en: Skip did not start the real fight");
+  await playMatch(p, "desktop-en", { noClick: true });
+  // Energy bar, combo counter and parry are on the page.
+  const hud = await page.evaluate(() => ({ en: !!document.querySelector(".kr-fight-en-label"), combo: document.querySelectorAll(".kr-fight-combo").length }));
+  if (!hud.en || hud.combo !== 2) fail("desktop-en: energy bar or combo counter missing " + JSON.stringify(hud));
+  if (!(await page.$('[data-fight="tuto"]')) && !(await page.$('.kr-fight-panel [data-fight="go"]'))) fail("desktop-en: no result screen");
   if (p.errors.length) fail("desktop-en errors: " + p.errors.slice(0, 3).join(" | "));
   await page.close();
 }
@@ -172,7 +232,7 @@ async function playMatch(p, label, opts = {}) {
 
 // 4. Phone held sideways.
 {
-  const p = await open("landscape", { width: 844, height: 390 }, true, "fr");
+  const p = await open("landscape", { width: 844, height: 390 }, true, "fr", { tuto: true });
   const { page } = p;
   await page.goto(BASE + "/index.html?lang=fr&duel=fight");
   await page.waitForTimeout(600);

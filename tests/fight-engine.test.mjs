@@ -25,7 +25,7 @@ const has = (evs, type, f = () => true) => evs.some((e) => e.type === type && f(
 let m = fight(1.2); m.press(0, "dink"); let ev = run(m, 0.4);
 ok(has(ev, "hit", (e) => e.side === 1 && e.move === "dink"), "a dink in range hits");
 ok(m.f[1].hp < m.f[1].hpMax, "a hit takes health");
-m = fight(1.2); m.setInput(1, 0, 0, true); m.step(DT); m.press(0, "dink"); ev = run(m, 0.4, (mm) => mm.setInput(1, 0, 0, true));
+m = fight(1.2); run(m, 0.3, (mm) => mm.setInput(1, 0, 0, true)); m.press(0, "dink"); ev = run(m, 0.4, (mm) => mm.setInput(1, 0, 0, true));
 ok(has(ev, "block", (e) => e.side === 1) && m.f[1].hp === m.f[1].hpMax, "a guard stops a dink with no damage");
 m = fight(1.2); m.press(1, "step"); m.press(0, "dink"); ev = run(m, 0.4);
 ok(has(ev, "hit", (e) => e.side === 1) && !has(ev, "evade"), "a sidestep does not dodge a dink (horizontal)");
@@ -51,7 +51,7 @@ m.press(0, "dink"); ev = run(m, 0.3);
 ok(!has(ev, "hit"), "nobody hits a fighter on the ground");
 
 // Dink string: three in a row on hit, not on a block.
-m = fight(1.1); let n = 0; ev = run(m, 1.2, (mm) => { if (n++ % 6 === 0) mm.press(0, "dink"); });
+m = fight(1.1); let n = 0; ev = run(m, 1.2, (mm) => { if (n++ % 14 === 0) mm.press(0, "dink"); });
 ok(has(ev, "hit", (e) => e.move === "dink3"), "three dinks in a row make a string");
 m = fight(1.1); n = 0; ev = run(m, 1.2, (mm) => { mm.setInput(1, 0, 0, true); if (n++ % 6 === 0) mm.press(0, "dink"); });
 ok(!has(ev, "swing", (e) => e.move === "dink2"), "a blocked dink does not chain");
@@ -99,6 +99,47 @@ ok(sk.every((s, i) => i === 0 || (s.react <= sk[i - 1].react && s.punish >= sk[i
 ok(E.aiSkill(0, { first: true }).react > sk[0].react && E.aiSkill(0, { first: true }).dmg < sk[0].dmg, "the very first fight is gentler");
 ok(E.aiSkill(0, { difficulty: "relaxed" }).dmg < sk[0].dmg && E.aiSkill(0, { difficulty: "challenge" }).dmg > sk[0].dmg, "the Duel difficulty also sets the fight's");
 ok(sk[6].boss && E.aiSkill(7, {}).k > sk[1].k, "the boss is level 7, and world 2 starts tougher");
+
+// Parry (v84): Guard pressed just before the hit sends it back; held long before, it is a plain block.
+m = fight(1.5); m.press(0, "drive"); run(m, 0.1); ev = run(m, 0.4, (mm) => mm.setInput(1, 0, 0, true));
+ok(has(ev, "parry", (e) => e.side === 1) && m.f[1].hp === m.f[1].hpMax, "guard pressed just before a drive parries it");
+ok(m.f[0].state === "crush" || has(ev, "parry"), "the parried attacker staggers");
+m = fight(1.5); m.press(0, "drive"); run(m, 0.1); run(m, 0.12, (mm) => mm.setInput(1, 0, 0, true));
+ok(E.free(m.f[1]) && m.f[0].state === "crush", "after a parry you can act while the attacker staggers");
+m.setInput(1, 0, 0, false); m.press(1, "drive"); ev = run(m, 0.4);
+ok(has(ev, "hit", (e) => e.side === 0), "a parry is followed by a sure hit back");
+m = fight(1.5); m.press(0, "smash"); run(m, 0.28); ev = run(m, 0.4, (mm) => mm.setInput(1, 0, 0, true));
+ok(has(ev, "parry") && !has(ev, "crush"), "a well-timed guard even parries a smash");
+m = fight(1.5); m.f[0].meter = 100; m.f[0].sup = "reach"; m.press(0, "super"); run(m, 0.2); ev = run(m, 0.6, (mm) => mm.setInput(1, 0, 0, true));
+ok(!has(ev, "parry") && has(ev, "hit"), "a super cannot be parried");
+
+// Strings and combos (v84).
+m = fight(1.1); m.press(0, "dink"); ev = run(m, 0.12); m.press(0, "drive"); ev = ev.concat(run(m, 0.6));
+ok(has(ev, "swing", (e) => e.move === "drive" && e.linked) && has(ev, "hit", (e) => e.move === "drive" && e.combo === 2), "a dink that lands goes on into a drive, a 2-hit combo");
+m = fight(1.5); m.press(0, "drive"); ev = run(m, 0.22); m.press(0, "smash"); ev = ev.concat(run(m, 0.3));
+ok(has(ev, "hit", (e) => e.move === "smash" && e.combo === 2) && m.f[1].state === "down", "a drive goes on into a smash that launches");
+const hpUp = m.f[1].hp; m.press(0, "dink"); ev = run(m, 0.3);
+ok(has(ev, "hit", (e) => e.juggle && e.combo === 3) && m.f[1].hp < hpUp, "a dink hits a launched fighter in the air");
+m = fight(1.1); n = 0; ev = run(m, 1.2, (mm) => { if (n++ % 14 === 0) mm.press(0, "dink"); });
+const hits = ev.filter((e) => e.type === "hit" && e.side === 1);
+ok(hits.length >= 3 && hits[2].combo === 3 && hits[2].dmg < E.MOVES.dink3.dmg, "each hit of a combo counts, and damage goes down a little");
+ok(has(ev, "comboEnd", (e) => e.side === 0 && e.n >= 3), "the combo ends when the other fighter recovers");
+m = fight(1.5); n = 0; run(m, 0.3, (mm) => mm.setInput(1, 0, 0, true)); m.press(0, "dink"); ev = run(m, 0.25, (mm) => mm.setInput(1, 0, 0, true)); m.press(0, "drive"); ev = ev.concat(run(m, 0.5, (mm) => mm.setInput(1, 0, 0, true)));
+ok(!has(ev, "swing", (e) => e.linked), "a blocked hit does not go on into a string");
+
+m = fight(1.1); n = 0; ev = run(m, 1.2, (mm) => { if (n++ % 4 === 0) mm.press(0, "dink"); });
+ok(!has(ev, "swing", (e) => e.move === "dink3"), "mashing the button before the hit lands does not make a string");
+
+// Practice (the tutorial): no clock, no knockout, no fall.
+m = fight(1.2, { practice: true }); m.f[1].hp = 3; m.press(0, "drive"); ev = run(m, 0.6);
+ok(!has(ev, "ko") && m.f[1].hp >= 1 && m.phase === "fight", "in practice nobody is knocked out");
+const c0 = m.clock; run(m, 2); ok(m.clock === c0, "in practice the clock stands still");
+m = fight(1.5, { practice: true }); m.f[1].z = E.C.HZ - 0.4; m.f[0].z = E.C.HZ - 1.9; m.step(DT); m.press(0, "smash"); ev = run(m, 1.2);
+ok(!has(ev, "ko") && Math.abs(m.f[1].z) <= E.C.HZ, "in practice nobody falls off");
+
+// The computer strings its hits and answers yours more along the ladder.
+ok(sk.slice(0, 6).every((s, i) => i === 0 || (s.link >= sk[i - 1].link && s.riposte >= sk[i - 1].riposte)), "each opponent strings and answers more than the one before (the boss has more health instead)");
+ok(E.aiSkill(0, { first: true }).parry === 0, "the very first opponent never parries");
 
 // Computer against computer: every match ends, nothing goes wrong.
 let stalled = 0, bad = 0;

@@ -468,7 +468,9 @@
           smash: "Smash: slow. Breaks a guard, can knock them off the court.",
           guard: "Guard: stops a Dink or a Drive.",
           step: "Sidestep: dodges a Drive or a Smash, not a Dink.",
-          super: "Super: when your gauge is full, your signature move."
+          super: "Super: when your energy is full, your signature move.",
+          parry: "Parry: Guard right before a hit sends it back and leaves them open.",
+          combo: "Combo: after a hit, go on at once: Dink, Dink, Drive, then Smash."
         },
         touchLine: "Left thumb moves you. Right thumb plays the buttons.",
         keysLine: "Arrows move you. J Dink, K Drive, L Smash, Space guard, U sidestep, O super.",
@@ -503,7 +505,30 @@
         btnGuard: "Guard",
         btnStep: "Step",
         btnSuper: "Super",
-        pops: { counter: "Counter!", evade: "Dodged!", crush: "Guard broken!", block: "Blocked", fence: "Fence!" },
+        pops: { counter: "Counter!", evade: "Dodged!", crush: "Guard broken!", block: "Blocked", fence: "Fence!", parry: "Parry!", air: "In the air!" },
+        energy: "Energy",
+        superReady: "SUPER!",
+        combo: "{n} hits",
+        comboWord: "hits",
+        bestCombo: "Best combo: {n} hits",
+        tuto: {
+          btn: "Tutorial (1 min)",
+          title: "Tutorial",
+          skip: "Skip",
+          step: "{n}/{total}",
+          nice: "Nice!",
+          almost: "Almost! You will get it in the fight.",
+          done: "Ready! Now the real fight.",
+          steps: {
+            move: { touch: "Slide your left thumb to the right to walk to your opponent.", keys: "Hold the right arrow to walk to your opponent." },
+            dink: { touch: "Tap Dink to hit.", keys: "Press J to Dink." },
+            combo: { touch: "Combo: tap Dink, then Drive right away.", keys: "Combo: press J, then K right away." },
+            guard: { touch: "They attack: hold Guard.", keys: "They attack: hold Space to guard." },
+            parry: { touch: "Parry: tap Guard just before the hit lands.", keys: "Parry: press Space just before the hit lands." },
+            step: { touch: "A Smash is coming: tap Step to dodge it.", keys: "A Smash is coming: press U to dodge it." },
+            super: { touch: "Your energy is full: tap Super.", keys: "Your energy is full: press O for your Super." }
+          }
+        },
         tips: {
           startTouch: "Move in with the left thumb, then tap Dink.",
           startKeys: "Move in with the arrows, then press J to Dink.",
@@ -893,7 +918,9 @@
           smash: "Smash : lent. Casse la garde, peut sortir l\u2019adversaire du terrain.",
           guard: "Garde : arr\u00eate un Dink ou un Drive.",
           step: "Esquive : un pas de c\u00f4t\u00e9 \u00e9vite un Drive ou un Smash, pas un Dink.",
-          super: "Super : jauge pleine, votre coup signature."
+          super: "Super : \u00e9nergie pleine, votre coup signature.",
+          parry: "Parade : la garde juste avant le coup le renvoie et laisse l\u2019adversaire ouvert.",
+          combo: "Combo : apr\u00e8s un coup qui touche, encha\u00eenez Dink, Dink, Drive puis Smash."
         },
         touchLine: "Pouce gauche pour bouger, pouce droit pour les boutons.",
         keysLine: "Fl\u00e8ches pour bouger. J Dink, K Drive, L Smash, Espace garde, U esquive, O super.",
@@ -928,7 +955,30 @@
         btnGuard: "Garde",
         btnStep: "Esquive",
         btnSuper: "Super",
-        pops: { counter: "Contre !", evade: "Esquiv\u00e9 !", crush: "Garde bris\u00e9e !", block: "Gard\u00e9", fence: "Grillage !" },
+        pops: { counter: "Contre !", evade: "Esquiv\u00e9 !", crush: "Garde bris\u00e9e !", block: "Gard\u00e9", fence: "Grillage !", parry: "Parade !", air: "En l\u2019air !" },
+        energy: "\u00c9nergie",
+        superReady: "SUPER !",
+        combo: "{n} coups",
+        comboWord: "coups",
+        bestCombo: "Meilleur combo : {n} coups",
+        tuto: {
+          btn: "Tutoriel (1 min)",
+          title: "Tutoriel",
+          skip: "Passer",
+          step: "{n}/{total}",
+          nice: "Bien jou\u00e9 !",
+          almost: "Presque ! Vous l\u2019aurez en match.",
+          done: "Pr\u00eat ! Place au vrai combat.",
+          steps: {
+            move: { touch: "Glissez le pouce gauche vers la droite pour avancer vers l\u2019adversaire.", keys: "Maintenez la fl\u00e8che droite pour avancer vers l\u2019adversaire." },
+            dink: { touch: "Tapez Dink pour frapper.", keys: "Appuyez sur J pour un Dink." },
+            combo: { touch: "Combo : tapez Dink, puis tout de suite Drive.", keys: "Combo : J, puis tout de suite K." },
+            guard: { touch: "L\u2019adversaire attaque : maintenez Garde.", keys: "L\u2019adversaire attaque : maintenez Espace pour garder." },
+            parry: { touch: "Parade : tapez Garde juste avant que le coup arrive.", keys: "Parade : appuyez sur Espace juste avant que le coup arrive." },
+            step: { touch: "Un Smash arrive : tapez Esquive pour l\u2019\u00e9viter.", keys: "Un Smash arrive : appuyez sur U pour l\u2019\u00e9viter." },
+            super: { touch: "\u00c9nergie pleine : tapez Super.", keys: "\u00c9nergie pleine : appuyez sur O pour votre super." }
+          }
+        },
         tips: {
           startTouch: "Approchez avec le pouce gauche, puis tapez Dink.",
           startKeys: "Approchez avec les fl\u00e8ches, puis J pour un Dink.",
