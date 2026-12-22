@@ -2982,6 +2982,7 @@ body:has(.kr-duel) #update-toast {
 .kr-fight-btn--super { opacity: .45; }
 .kr-fight-btn--ready { opacity: 1; background: #ffd60a; color: #14142a; text-shadow: none; animation: kr-fight-pulse .6s ease-in-out infinite alternate; }
 .kr-fight-btn--on { transform: scale(.93); filter: brightness(1.25); }
+.kr-fight-btns .kr-fight-btn { font-size: 13px; padding: 0 2px; }
 
 .kr-fight-panel {
   position: absolute;
@@ -3012,6 +3013,9 @@ body:has(.kr-duel) #update-toast {
 .kr-fight-card p { margin: 0; }
 .kr-fight-vs { font-size: .7em; color: rgb(var(--text-muted)); font-style: italic; }
 .kr-fight-how-title { text-align: left; }
+.kr-fight-how-box { text-align: left; }
+.kr-fight-how-box summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; list-style-position: inside; }
+.kr-fight-how-box summary::marker { color: rgb(var(--text-muted)); }
 .kr-fight-how { margin: 0; padding-left: 1.1em; text-align: left; font-size: 15px; line-height: 1.4; display: flex; flex-direction: column; gap: 2px; }
 .kr-fight-small { font-size: var(--fs-xs); }
 .kr-fight-advice { color: rgb(var(--accent-warm)); font-weight: 600; }

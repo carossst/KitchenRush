@@ -43,7 +43,7 @@ jobs:
       - name: Bot-played matches (stall detector)
         run: DUEL_SCENARIOS="singles:bot,left:bot,right:idle" npm run test:smoke
       - name: 3D fight (phone, computer, sideways; screenshots)
-        run: FIGHT_SHOTS_LOG=1 npm run test:fight
+        run: npm run test:fight
       - name: Fight screenshots
         if: always()
         uses: actions/upload-artifact@v4

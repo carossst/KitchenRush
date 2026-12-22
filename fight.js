@@ -228,13 +228,14 @@
   };
   Fight.prototype._hidePanel = function () { this.panelEl.classList.remove("kr-fight-panel--on"); this.panelEl.innerHTML = ""; };
 
-  Fight.prototype._howHtml = function () {
+  // open: the full move list unfolded (pause); the menu keeps it folded under its title, with your style shown.
+  Fight.prototype._howHtml = function (open) {
     var t = this.t, mv = t.moves || {};
     var rows = ["dink", "drive", "smash", "low", "guard", "lowGuard", "step", "parry", "throw", "combo", "special", "super"].map(function (k) { return mv[k] ? "<li>" + esc(mv[k]) + "</li>" : ""; }).join("");
     var sup = (this.o.player || {}).sup || "power", st = (t.styles || {})[sup];
     var style = st ? '<p class="kr-fight-how-title"><strong>' + esc((t.styleTitle || "Your style: {name}").replace("{name}", st.name || "")) + '</strong></p><ul class="kr-fight-how kr-fight-how--style">' +
       [["n", t.slotN || "Special"], ["f", t.slotF || "\u2192 + Special"], ["b", t.slotB || "\u2190 + Special"]].map(function (x) { return st[x[0]] ? '<li><b>' + esc(x[1]) + '</b> ' + esc(st[x[0]]) + '</li>' : ""; }).join("") + '</ul>' : "";
-    return '<p class="kr-fight-how-title"><strong>' + esc(t.howTitle || "Your moves") + '</strong></p><ul class="kr-fight-how">' + rows + '</ul>' + style +
+    return style + '<details class="kr-fight-how-box"' + (open ? " open" : "") + '><summary class="kr-fight-how-title"><strong>' + esc(t.howTitle || "Your moves") + '</strong></summary><ul class="kr-fight-how">' + rows + '</ul></details>' +
       '<p class="kr-muted kr-fight-small">' + esc(this.touch ? (t.touchLine || "") : (t.keysLine || "")) + '</p>' +
       '<p class="kr-muted kr-fight-small">' + esc(t.ringLine || "") + '</p>';
   };
@@ -278,7 +279,7 @@
     if (this.paused || !this.match) return;
     var t = this.t;
     this.paused = true; this.keys = {}; this.btn = {}; this.joy = null; this._joyDraw();
-    this._panel('<p class="kr-duel-kicker">' + esc(t.paused || "Paused") + '</p>' + this._howHtml() +
+    this._panel('<p class="kr-duel-kicker">' + esc(t.paused || "Paused") + '</p>' + this._howHtml(true) +
       '<button class="kr-btn kr-btn--primary" data-fight="resume">' + esc(t.resume || "Resume") + '</button>' +
       '<button class="kr-btn kr-btn--ghost" data-fight="quit">' + esc(t.quit || "Quit the fight") + '</button>');
   };
