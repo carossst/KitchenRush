@@ -61,7 +61,7 @@ Le premier combat commence par un tutoriel d’une minute contre le premier adve
 - Une traînée de couleur suit la raquette pendant un coup, et la raquette s’allume pendant l’élan : vert Dink (se garde), bleu Drive et orange Smash (s’esquivent).
 - Un anneau et un éclair blanc sur le corps touché, la caméra qui se rapproche un instant sur les gros coups, un ralenti sur une parade.
 - Au début de chaque manche la caméra arrive de derrière l’adversaire ; au K.O. elle se rapproche de celui qui tombe. Les deux noms face à face avant la première manche, des confettis à la victoire.
-- L’arène : bandes lumineuses autour de la scène (rouges aux lignes de fond), quatre tours d’éclairage avec leurs faisceaux, banderoles Dink Duel, deux écrans géants avec les noms, des arbres et des nuages au loin.
+- L’arène : bandes lumineuses autour de la scène (rouges aux lignes de fond), quatre tours d’éclairage derrière les tribunes, banderoles Dink Duel, deux écrans géants dans les coins avec les noms, des arbres et des nuages au loin.
 
 Des lignes d’aide apparaissent une seule fois par appareil au bon moment : approcher et taper, enchaîner les Dinks, esquiver un Smash, casser une garde, lancer le super, se méfier du bord. Après une défaite, une ligne dit quoi changer.
 

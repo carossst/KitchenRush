@@ -381,7 +381,7 @@
     this._decor(v, C, W, L);
   };
 
-  // Show dressing: LED strips round the stage, four light towers with their beams, banners on the stands, two big
+  // Show dressing: LED strips round the stage, four light towers, banners on the stands, two big
   // screens with the names, trees and clouds far away. All cheap shapes, so phones keep up.
   Fight.prototype._decor = function (v, C, W, L) {
     var scene = this.scene, self = this, accent = (v.court || {}).kitN || "#ff7a45", glowC = (v.crowd || [])[2] || "#3fd0ff";
@@ -393,21 +393,15 @@
       var m = new T.Mesh(new T.BoxGeometry(b[0], b[1], b[2]), b[6]); m.position.set(b[3], b[4], b[5]); scene.add(m);
     });
     this.leds = [{ mat: ledMat, base: new T.Color(glowC) }, { mat: ledEnd, base: new T.Color("#ff3b3b") }];
-    // Light towers at the four corners, each with a soft beam onto the court.
+    // Light towers at the four corners, behind the stands (out of the way of the camera).
     var poleMat = this._mat("#2b2f45"), lampMat = new T.MeshBasicMaterial({ color: 0xfff6c8 });
-    this.beams = [];
     [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (c) {
-      var x = c[0] * (C.HX + 5), z = c[1] * (C.HZ + 4.5), h = 11;
+      var x = c[0] * (C.HX + 15), z = c[1] * (C.HZ + 15), h = 13;
       var pole = new T.Mesh(new T.CylinderGeometry(0.14, 0.2, h, 8), poleMat); pole.position.set(x, -1.6 + h / 2, z); scene.add(pole);
       var head = new T.Group(); head.position.set(x, -1.6 + h, z); scene.add(head);
       var box = new T.Mesh(new T.BoxGeometry(1.6, 0.9, 0.3), poleMat); head.add(box);
       for (var i = 0; i < 6; i++) { var l = new T.Mesh(new T.CircleGeometry(0.16, 12), lampMat); l.position.set(-0.5 + (i % 3) * 0.5, i < 3 ? 0.2 : -0.2, 0.16); box.add(l); }
       head.lookAt(0, 0, 0);
-      var len = Math.hypot(x, z, h - 1.6);
-      var beam = new T.Mesh(new T.ConeGeometry(2.6, len, 24, 1, true), new T.MeshBasicMaterial({ color: 0xfff2b0, transparent: true, opacity: 0.06, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending }));
-      beam.position.set(x / 2, (-1.6 + h) / 2, z / 2);
-      beam.lookAt(x, -1.6 + h, z); beam.rotateX(Math.PI / 2);
-      scene.add(beam); self.beams.push(beam);
     });
     // Banners along the front of the side stands.
     var bc = document.createElement("canvas"); bc.width = 512; bc.height = 96;
@@ -425,12 +419,12 @@
         b.position.set(sx * (C.HX + 11.3), -0.35, z); b.rotation.y = -sx * Math.PI / 2; scene.add(b);
       }
     });
-    // Big screens above the side stands, with the two names.
+    // Big screens in two corners, above the stands, with the two names (out of the middle of the view).
     this.screenCv = document.createElement("canvas"); this.screenCv.width = 512; this.screenCv.height = 256;
     this.screenTex = new T.CanvasTexture(this.screenCv); this.screenTex.colorSpace = T.SRGBColorSpace;
     var smat = new T.MeshBasicMaterial({ map: this.screenTex });
     [-1, 1].forEach(function (sx) {
-      var g = new T.Group(); g.position.set(sx * (C.HX + 15.5), 4.4, 0); g.rotation.y = -sx * Math.PI / 2; scene.add(g);
+      var g = new T.Group(); g.position.set(sx * (C.HX + 13), 3.4, -sx * (C.HZ + 13)); scene.add(g); g.lookAt(0, 3.4, 0);
       var frame = new T.Mesh(new T.BoxGeometry(8.4, 4.4, 0.4), poleMat); g.add(frame);
       var scr = new T.Mesh(new T.PlaneGeometry(8, 4), smat); scr.position.z = 0.21; g.add(scr);
       var leg = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 5, 8), poleMat); leg.position.set(0, -4.5, -0.1); g.add(leg);
@@ -478,7 +472,6 @@
       var k = 0.75 + 0.25 * Math.sin(tt * 3 + i * 1.7) + boost * 0.8;
       l.mat.color.copy(l.base).multiplyScalar(k);
     });
-    if (this.beams) this.beams.forEach(function (b, i) { b.material.opacity = 0.05 + 0.02 * Math.sin(tt * 1.3 + i) + boost * 0.05; });
     if (this.clouds) this.clouds.forEach(function (c, i) { c.position.y += Math.sin(tt * 0.2 + i) * dt * 0.1; });
   };
   function shade(hex, k) {
@@ -991,7 +984,7 @@
   // An expanding ring where a swing meets a body (or a paddle, for a block or a parry).
   Fight.prototype._ring = function (a, b, size, rgb) {
     if (!this.scene) return;
-    var geo = this._ringGeo || (this._ringGeo = new T.RingGeometry(0.12, 0.2, 32));
+    var geo = this._ringGeo || (this._ringGeo = new T.RingGeometry(0.14, 0.18, 32));
     var r = new T.Mesh(geo, new T.MeshBasicMaterial({ color: new T.Color("rgb(" + (rgb || "255,255,255") + ")"), transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending }));
     r.position.set(lerp(a.x, b.x, 0.7), 1.2 + (b.y || 0), lerp(a.z, b.z, 0.7));
     if (this.camera) r.lookAt(this.camera.position);
@@ -1177,7 +1170,7 @@
       if (f.kind === "star") { var k = 1 - f.life / f.max; m.scale.setScalar(1 + k * 2.2); m.material.opacity = Math.max(0, f.life / f.max); m.rotation.y += dt * 8; }
       else if (f.kind === "ball") { f.vy -= 9 * dt; m.position.x += f.vx * dt; m.position.y += f.vy * dt; m.position.z += f.vz * dt; if (m.position.y < 0.05) { m.position.y = 0.05; f.vy = Math.abs(f.vy) * 0.45; } }
       else if (f.kind === "trail") m.scale.setScalar(Math.max(0.05, f.life / f.max));
-      else if (f.kind === "ring") { var kr = 1 - f.life / f.max; m.scale.setScalar(1 + kr * 7 * f.s); m.material.opacity = Math.max(0, f.life / f.max); if (this.camera) m.lookAt(this.camera.position); }
+      else if (f.kind === "ring") { var kr = 1 - f.life / f.max; m.scale.setScalar(1 + kr * 3.2 * f.s); m.material.opacity = Math.max(0, f.life / f.max); if (this.camera) m.lookAt(this.camera.position); }
       else if (f.kind === "confetti") { m.position.y += f.vy * dt; m.position.x += Math.sin(this.time * 3 + f.ph) * dt * 0.6; m.rotation.x += f.sp * dt; m.rotation.y += f.sp * 0.7 * dt; if (m.position.y < 0.02) { m.position.y = 0.02; f.vy = 0; f.sp = 0; } }
       if (f.life <= 0) { this.scene.remove(m); if (f.kind === "star") { m.geometry.dispose(); m.material.dispose(); } else if (f.kind === "ring" || f.kind === "confetti") m.material.dispose(); this.fx.splice(i, 1); }
     }
