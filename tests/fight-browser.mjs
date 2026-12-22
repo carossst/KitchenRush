@@ -157,8 +157,10 @@ async function playMatch(p, label, opts = {}) {
     if (!/combat 3D/i.test(txt)) fail("home: the button says " + txt);
     if (!r || r.y + r.height > 844 || r.width < 200) fail("home: the fight button is off screen or too small");
     await p.shot("1-home");
-    await btn.click();
-    await page.waitForSelector(".kr-fight", { timeout: 5000 });
+    // A locator, not the handle found above: the home screen can redraw itself in between.
+    await page.click('[data-action="play-fight"]');
+    try { await page.waitForSelector(".kr-fight", { timeout: 8000 }); }
+    catch (e) { throw new Error("home: the fight did not open. Page errors: " + (p.errors.join(" | ") || "none") + ". Duel open: " + (await page.$(".kr-duel") ? "yes" : "no")); }
     await page.waitForFunction(() => { const b = document.querySelector('[data-fight="go"]'); return b && !b.disabled; }, null, { timeout: 30000 });
     await page.click('[data-fight="exit"]');
     await page.waitForTimeout(300);
