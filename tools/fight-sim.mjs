@@ -37,14 +37,18 @@ function bot(kind, m, rng) {
       m.setInput(0, d > 1.4 ? 1 : 0, 0, false);
       return;
     }
-    // steady
-    if (o.state === "atk" && o.atkId !== st.seen) { st.seen = o.atkId; st.react = now + 0.28 + rng() * 0.12; st.done = false; }
+    // steady (and "skilled": quicker, and times its guard to parry about half the time)
+    const sk = kind === "skilled";
+    if (o.state === "atk" && o.atkId !== st.seen) { st.seen = o.atkId; st.react = now + (sk ? 0.2 : 0.28) + rng() * 0.12; st.done = false; }
     const p = E.phaseOf(o);
     if (o.state === "atk" && !st.done && now >= st.react && p !== "rec" && E.free(me)) {
-      st.done = true; const mv = o.move;
-      if (mv.kind === "v" || (mv.kind === "p" && !mv.home)) { if (rng() < 0.55) m.press(0, "step"); else if (!mv.crush && !mv.unblock) st.guardUntil = now + 0.35; }
+      st.done = true; const mv = o.move, toHit = mv.start - o.st;
+      if (sk && !mv.unblock && toHit > 0.12 && rng() < 0.5) { st.parryAt = now + toHit - 0.08; st.guardUntil = st.parryAt + 0.3; }
+      else if (mv.kind === "v" || (mv.kind === "p" && !mv.home)) { if (rng() < 0.55) m.press(0, "step"); else if (!mv.crush && !mv.unblock) st.guardUntil = now + 0.35; }
       else if (!mv.unblock && rng() < 0.6) st.guardUntil = now + 0.3;
     }
+    if (st.parryAt && now < st.parryAt) { m.setInput(0, 0, 0, false); return; }
+    st.parryAt = 0;
     if (o.state === "atk" && p === "rec" && o.atkId !== st.pun && E.free(me) && now >= st.guardUntil) {
       st.pun = o.atkId; if (d < 2.1 && rng() < 0.6) m.press(0, "drive");
     }
@@ -55,7 +59,13 @@ function bot(kind, m, rng) {
       if (me.meter >= 100 && d < 2.2) m.press(0, "super");
       else if (d < 2 && rng() < 0.6) m.press(0, o.state === "block" ? "smash" : rng() < 0.6 ? "dink" : "drive");
     }
-    if (me.state === "atk" && me.move && me.move.chain && me.hit) m.press(0, "dink");
+    // Strings (v84): after a hit lands, goes on with a Dink, a Drive or a Smash.
+    if (me.state === "atk" && me.move && me.landed && me.atkId !== st.link) {
+      st.link = me.atkId; const id = me.move.id, r = rng();
+      if (id === "drive" && r < 0.4) m.press(0, "smash");
+      else if ((id === "dink" || id === "dink2") && r < 0.8) m.press(0, r < 0.5 ? "dink" : "drive");
+    }
+    if (o.state === "down" && o.airborne && !o.ko && d < 1.7 && E.free(me) && rng() < 0.3) m.press(0, "dink");
     m.setInput(0, d > 1.7 ? 1 : d < 1.1 ? -0.6 : 0, 0, false);
   };
 }
@@ -80,11 +90,11 @@ function play(kind, level, seed, difficulty) {
 const N = Number(process.argv[2]) || 40;
 for (const diff of ["standard"]) {
   console.log("difficulty", diff);
-  for (const kind of ["masher", "novice", "steady"]) {
+  for (const kind of ["masher", "novice", "steady", "skilled"]) {
     const row = [];
     for (let lv = 0; lv < 8; lv++) {
       let w = 0, r = 0, ko = 0, ring = 0, time = 0, len = 0, stall = 0;
-      for (let i = 0; i < N; i++) { const x = play(kind, lv, 1000 * lv + i + (kind === "steady" ? 77 : 0), diff); w += x.won; r += x.rounds; ko += x.ko; ring += x.ring; time += x.time; len += x.len; stall += x.stalled; }
+      for (let i = 0; i < N; i++) { const x = play(kind, lv, 1000 * lv + i + (kind === "steady" ? 77 : kind === "skilled" ? 155 : 0), diff); w += x.won; r += x.rounds; ko += x.ko; ring += x.ring; time += x.time; len += x.len; stall += x.stalled; }
       row.push(`L${lv + 1} ${w}/${N} (ko ${ko} out ${ring} time ${time}, ${(len / N).toFixed(0)}s${stall ? " STALL " + stall : ""})`);
     }
     console.log(kind.padEnd(7), row.join(" | "));

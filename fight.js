@@ -1,4 +1,6 @@
-// fight.js - Fight mode (v82): the Duel's characters fight in a 3D arena, at the paddle, like a 3D fighting game.
+// fight.js - Fight mode (v82, v84): the Duel's characters fight in a 3D arena, at the paddle, like a 3D fighting game.
+// v84: a one-minute tutorial before the first fight, parries, combos with a hit counter, a big energy bar, swing trails,
+// hit flashes and a livelier arena (light towers, LED strips, screens, trees, confetti).
 // Rules and the computer opponent live in fight-engine.js; this file draws them with three.js (vendor/three.module.min.js,
 // loaded only when a fight starts) and handles the screens, the keys and the touch buttons.
 // Cartoon on purpose (the opponents are inspired by real players who agreed to a light likeness): hits throw sparks
@@ -27,12 +29,19 @@
     var tips = {};
     if (d.tips && typeof d.tips === "object") Object.keys(d.tips).forEach(function (k) { if (d.tips[k] === true && /^[a-z]{2,12}$/.test(k)) tips[k] = true; });
     return { stage: clamp(Math.floor(Number(d.stage) || 0), 0, 98), wins: clamp(Math.floor(Number(d.wins) || 0), 0, 99999),
-      losses: clamp(Math.floor(Number(d.losses) || 0), 0, 99999), tips: tips };
+      losses: clamp(Math.floor(Number(d.losses) || 0), 0, 99999), tips: tips, tuto: d.tuto === true };
   }
   function writeSave(d) { try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (_) { } }
 
   // Colours of a super (same as the Duel's power colours).
   var SUPER_RGB = { reach: "63,208,255", touch: "180,140,255", power: "255,122,46", precision: "255,214,10", sprint: "60,230,140", pass: "255,93,162" };
+  // Swing colours, the same on the trail, the wind-up glow and the touch buttons: green Dink (guard it), blue Drive
+  // (sidestep it), orange Smash (sidestep it, a guard breaks).
+  var MOVE_RGB = { dink: "60,230,140", dink2: "60,230,140", dink3: "60,230,140", drive: "63,208,255", smash: "255,122,46" };
+  function moveRgb(mv) { return mv.id === "super" ? (SUPER_RGB[mv.sup] || "255,214,10") : (MOVE_RGB[mv.id] || "255,255,255"); }
+  // The tutorial: one short step each, done when the player does it once.
+  var TUTO = ["move", "dink", "combo", "guard", "parry", "step", "super"];
+  var TUTO_BTN = { dink: ["dink"], combo: ["dink", "drive"], guard: ["guard"], parry: ["guard"], step: ["step"], super: ["super"] };
 
   // ───────────────────────── Fight ─────────────────────────
   function Fight(opts) {
@@ -63,6 +72,12 @@
         '<div class="kr-fight-bars">' + this._sideHtml(0) + '<div class="kr-fight-clock" aria-hidden="true">60</div>' + this._sideHtml(1) + '</div>' +
       '</div>' +
       '<div class="kr-fight-pops" aria-hidden="true"></div>' +
+      '<div class="kr-fight-combo kr-fight-combo--0" aria-hidden="true"><b></b><span></span></div>' +
+      '<div class="kr-fight-combo kr-fight-combo--1" aria-hidden="true"><b></b><span></span></div>' +
+      '<div class="kr-fight-vsplash" aria-hidden="true"><span class="kr-fight-vsplash-a"></span><b>' + esc(t.vs || "vs") + '</b><span class="kr-fight-vsplash-b"></span></div>' +
+      '<div class="kr-fight-tuto" hidden><div class="kr-fight-tuto-head"><span class="kr-fight-tuto-n"></span>' +
+        '<button type="button" class="kr-fight-tuto-skip" data-fight="skip">' + esc((t.tuto || {}).skip || "Skip") + '</button></div>' +
+        '<p class="kr-fight-tuto-text" role="status" aria-live="polite"></p></div>' +
       '<div class="kr-fight-banner" role="status" aria-live="polite"></div>' +
       '<div class="kr-fight-coach" role="status" aria-live="polite" hidden></div>' +
       '<div class="kr-fight-pad" hidden>' +
@@ -91,6 +106,12 @@
         meterBox: el.querySelector(".kr-fight-meter"), pips: el.querySelector(".kr-fight-pips"), name: el.querySelector(".kr-fight-name"), lagV: 1 };
     });
     this.superBtn = root.querySelector('[data-fbtn="super"]');
+    this.comboEls = [0, 1].map(function (i) { var el = root.querySelector(".kr-fight-combo--" + i); return { el: el, n: el.querySelector("b"), w: el.querySelector("span") }; });
+    this.vsEl = root.querySelector(".kr-fight-vsplash");
+    this.tutoEl = root.querySelector(".kr-fight-tuto");
+    this.tutoN = root.querySelector(".kr-fight-tuto-n");
+    this.tutoText = root.querySelector(".kr-fight-tuto-text");
+    this.tutoEl.addEventListener("click", function (e) { var b = e.target.closest("[data-fight]"); if (b) self._action(b.getAttribute("data-fight")); });
 
     root.querySelector(".kr-fight-exit").addEventListener("click", function () { if (self.match && self.match.phase !== "over") self._pause(); else self._exit(); });
     this.panelEl.addEventListener("click", function (e) { var b = e.target.closest("[data-fight]"); if (b) self._action(b.getAttribute("data-fight")); });
@@ -119,8 +140,11 @@
     document.addEventListener("visibilitychange", this._onVis);
   };
   Fight.prototype._sideHtml = function (i) {
-    return '<div class="kr-fight-side kr-fight-side--' + i + '"><span class="kr-fight-name"></span>' +
-      '<div class="kr-fight-hp"><b></b><i></i></div><div class="kr-fight-meter"><i></i></div><span class="kr-fight-pips"></span></div>';
+    var t = this.t;
+    return '<div class="kr-fight-side kr-fight-side--' + i + '"><div class="kr-fight-namerow"><span class="kr-fight-name"></span><span class="kr-fight-pips"></span></div>' +
+      '<div class="kr-fight-hp"><b></b><i></i></div>' +
+      '<div class="kr-fight-en"><span class="kr-fight-en-label">' + esc(t.energy || "Energy") + '</span>' +
+      '<div class="kr-fight-meter"><i></i><em>' + esc(t.superReady || "SUPER!") + '</em></div></div></div>';
   };
   Fight.prototype._btnHtml = function (id, label) {
     return '<button type="button" class="kr-fight-btn kr-fight-btn--' + id + '" data-fbtn="' + id + '">' + esc(label) + '</button>';
@@ -145,7 +169,7 @@
 
   Fight.prototype._howHtml = function () {
     var t = this.t, mv = t.moves || {};
-    var rows = ["dink", "drive", "smash", "guard", "step", "super"].map(function (k) { return mv[k] ? "<li>" + esc(mv[k]) + "</li>" : ""; }).join("");
+    var rows = ["dink", "drive", "smash", "guard", "step", "parry", "combo", "super"].map(function (k) { return mv[k] ? "<li>" + esc(mv[k]) + "</li>" : ""; }).join("");
     return '<p class="kr-fight-how-title"><strong>' + esc(t.howTitle || "Your moves") + '</strong></p><ul class="kr-fight-how">' + rows + '</ul>' +
       '<p class="kr-muted kr-fight-small">' + esc(this.touch ? (t.touchLine || "") : (t.keysLine || "")) + '</p>' +
       '<p class="kr-muted kr-fight-small">' + esc(t.ringLine || "") + '</p>';
@@ -159,6 +183,7 @@
     var t = this.t, opp = this._opp(), p = this.o.player || {};
     this.phase = "menu";
     this.hud.hidden = true; this.padEl.hidden = true; this.coachEl.hidden = true; this.bannerEl.textContent = "";
+    this.tuto = null; this.tutoEl.hidden = true; this._comboHide(0); this._comboHide(1);
     this._panel(
       '<p class="kr-duel-kicker">' + esc(t.title || "3D Fight") + " \u00b7 " + esc(this._kickerText()) + '</p>' +
       '<h2 class="kr-duel-name">' + esc(p.name || "") + ' <span class="kr-fight-vs">' + esc(t.vs || "vs") + '</span> ' + esc(opp.name) + '</h2>' +
@@ -167,6 +192,7 @@
       (p.supName ? '<p class="kr-muted kr-fight-small">' + esc((t.yourSuper || "Your super: {name}").replace("{name}", p.supName)) + '</p>' : '') +
       this._howHtml() +
       '<button class="kr-btn kr-btn--primary" data-fight="go">' + esc(t.start || "Fight") + '</button>' +
+      (this.save.tuto ? '<button class="kr-btn kr-btn--ghost" data-fight="tuto">' + esc((t.tuto || {}).btn || "Tutorial") + '</button>' : '') +
       '<button class="kr-btn kr-btn--ghost" data-fight="exit">' + esc(t.back || "Back to the Duel") + '</button>');
     if (!this.scene) this._prepare();
   };
@@ -177,6 +203,7 @@
     var lines = '<p class="kr-duel-result kr-duel-result--' + (won ? "win" : "lose") + '">' + esc(head) + ' <span class="kr-duel-final">' +
       esc((t.roundsScore || "Rounds {you}\u2013{them}").replace("{you}", a.rounds).replace("{them}", b.rounds)) + '</span></p>' +
       '<p class="kr-muted">' + esc((t.statsLine || "{hits} hits, {blocks} guards, {evades} dodges").replace("{hits}", s.hits).replace("{blocks}", s.blocks).replace("{evades}", s.evades)) + '</p>';
+    if (s.bestCombo >= 3) lines += '<p class="kr-muted">' + esc((t.bestCombo || "Best combo: {n} hits").replace("{n}", s.bestCombo)) + '</p>';
     if (won && this._worldUp) lines += '<p class="kr-muted">' + esc((t.worldUp || "World {w}").replace("{w}", this._world())) + '</p>';
     if (!won && this._advice) lines += '<p class="kr-fight-advice">' + esc(this._advice) + '</p>';
     this._panel(lines +
@@ -192,9 +219,11 @@
       '<button class="kr-btn kr-btn--ghost" data-fight="quit">' + esc(t.quit || "Quit the fight") + '</button>');
   };
   Fight.prototype._action = function (a) {
-    if (a === "go") { this._hidePanel(); this._startMatch(); }
+    if (a === "go") { this._hidePanel(); if (!this.save.tuto && this.phase === "menu") this._startTuto(); else this._startMatch(); }
+    else if (a === "tuto") { this._hidePanel(); this._startTuto(); }
+    else if (a === "skip") this._endTuto(true);
     else if (a === "resume") { this.paused = false; this.lastTs = 0; this._hidePanel(); }
-    else if (a === "quit") { this.paused = false; this.match = null; this._showMenu(); }
+    else if (a === "quit") { this.paused = false; this.match = null; this.tuto = null; this._showMenu(); }
     else if (a === "exit") this._exit();
   };
   Fight.prototype._exit = function () {
@@ -244,10 +273,12 @@
     this.scene = scene;
     var sky = v.sky || ["#2f8cff", "#aee4ff"];
     scene.background = gradientTexture(sky[0], sky[1]);
-    scene.fog = new T.Fog(new T.Color(sky[1]), 22, 48);
+    scene.fog = new T.Fog(new T.Color(sky[1]), 30, 75);
     this.camera = new T.PerspectiveCamera(42, 1, 0.1, 120);
     scene.add(new T.HemisphereLight(0xffffff, new T.Color((v.ground || ["#2fa862"])[0]), 1.25));
     var sun = new T.DirectionalLight(0xffffff, 1.7); sun.position.set(4, 10, 3); scene.add(sun);
+    // A cooler light from behind lifts the fighters off the background.
+    var rim = new T.DirectionalLight(0xbfd8ff, 0.7); rim.position.set(-5, 6, -8); scene.add(rim);
     this.grad = toonGradient();
     this._arena(v, C);
     this._resize();
@@ -347,6 +378,101 @@
     scene.add(crowd);
     this.crowd = { mesh: crowd, fans: fans, dummy: dummy, jump: 0 };
     this.shadowTex = blobTexture();
+    this._decor(v, C, W, L);
+  };
+
+  // Show dressing: LED strips round the stage, four light towers, banners on the stands, two big
+  // screens with the names, trees and clouds far away. All cheap shapes, so phones keep up.
+  Fight.prototype._decor = function (v, C, W, L) {
+    var scene = this.scene, self = this, accent = (v.court || {}).kitN || "#ff7a45", glowC = (v.crowd || [])[2] || "#3fd0ff";
+    // LED strips along the four top edges of the stage.
+    this.leds = [];
+    var ledMat = new T.MeshBasicMaterial({ color: new T.Color(glowC) }), ledEnd = new T.MeshBasicMaterial({ color: new T.Color("#ff3b3b") });
+    [[W + 0.1, 0.07, 0.07, 0, -0.02, C.HZ + 0.02, ledEnd], [W + 0.1, 0.07, 0.07, 0, -0.02, -C.HZ - 0.02, ledEnd],
+     [0.07, 0.07, L, C.HX + 0.02, -0.02, 0, ledMat], [0.07, 0.07, L, -C.HX - 0.02, -0.02, 0, ledMat]].forEach(function (b) {
+      var m = new T.Mesh(new T.BoxGeometry(b[0], b[1], b[2]), b[6]); m.position.set(b[3], b[4], b[5]); scene.add(m);
+    });
+    this.leds = [{ mat: ledMat, base: new T.Color(glowC) }, { mat: ledEnd, base: new T.Color("#ff3b3b") }];
+    // Light towers at the four corners, behind the stands (out of the way of the camera).
+    var poleMat = this._mat("#2b2f45"), lampMat = new T.MeshBasicMaterial({ color: 0xfff6c8 });
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (c) {
+      var x = c[0] * (C.HX + 15), z = c[1] * (C.HZ + 15), h = 13;
+      var pole = new T.Mesh(new T.CylinderGeometry(0.14, 0.2, h, 8), poleMat); pole.position.set(x, -1.6 + h / 2, z); scene.add(pole);
+      var head = new T.Group(); head.position.set(x, -1.6 + h, z); scene.add(head);
+      var box = new T.Mesh(new T.BoxGeometry(1.6, 0.9, 0.3), poleMat); head.add(box);
+      for (var i = 0; i < 6; i++) { var l = new T.Mesh(new T.CircleGeometry(0.16, 12), lampMat); l.position.set(-0.5 + (i % 3) * 0.5, i < 3 ? 0.2 : -0.2, 0.16); box.add(l); }
+      head.lookAt(0, 0, 0);
+    });
+    // Banners along the front of the side stands.
+    var bc = document.createElement("canvas"); bc.width = 512; bc.height = 96;
+    var bg = bc.getContext("2d");
+    bg.fillStyle = accent; bg.fillRect(0, 0, 512, 96);
+    bg.fillStyle = "#14142a"; bg.fillRect(0, 80, 512, 16);
+    bg.fillStyle = "#ffffff"; bg.font = "900 54px system-ui, sans-serif"; bg.textAlign = "center"; bg.textBaseline = "middle";
+    bg.fillText("DINK DUEL", 256, 42);
+    bg.fillStyle = "#ffe14d"; [40, 472].forEach(function (cx) { bg.beginPath(); bg.arc(cx, 42, 22, 0, Math.PI * 2); bg.fill(); });
+    var btex = new T.CanvasTexture(bc); btex.colorSpace = T.SRGBColorSpace;
+    var bmat = new T.MeshBasicMaterial({ map: btex });
+    [-1, 1].forEach(function (sx) {
+      for (var z = -C.HZ + 1.5; z <= C.HZ - 1.4; z += 5) {
+        var b = new T.Mesh(new T.PlaneGeometry(4.6, 0.86), bmat);
+        b.position.set(sx * (C.HX + 11.3), -0.35, z); b.rotation.y = -sx * Math.PI / 2; scene.add(b);
+      }
+    });
+    // Big screens in two corners, above the stands, with the two names (out of the middle of the view).
+    this.screenCv = document.createElement("canvas"); this.screenCv.width = 512; this.screenCv.height = 256;
+    this.screenTex = new T.CanvasTexture(this.screenCv); this.screenTex.colorSpace = T.SRGBColorSpace;
+    var smat = new T.MeshBasicMaterial({ map: this.screenTex });
+    [-1, 1].forEach(function (sx) {
+      var g = new T.Group(); g.position.set(sx * (C.HX + 13), 3.4, -sx * (C.HZ + 13)); scene.add(g); g.lookAt(0, 3.4, 0);
+      var frame = new T.Mesh(new T.BoxGeometry(8.4, 4.4, 0.4), poleMat); g.add(frame);
+      var scr = new T.Mesh(new T.PlaneGeometry(8, 4), smat); scr.position.z = 0.21; g.add(scr);
+      var leg = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 5, 8), poleMat); leg.position.set(0, -4.5, -0.1); g.add(leg);
+    });
+    this._screens("", "");
+    // Trees round the ground, far away.
+    var trunk = this._mat("#7a4a2a"), leaf = this._mat(shade((v.ground || ["#2fa862"])[0], -0.25).getStyle()), leaf2 = this._mat(shade((v.ground || ["#2fa862"])[0], 0.1).getStyle());
+    var tg = new T.CylinderGeometry(0.25, 0.35, 2.4, 7), cg = new T.ConeGeometry(1.6, 3.6, 8), sg = new T.SphereGeometry(1.5, 10, 8);
+    for (var i = 0; i < 26; i++) {
+      var a = i / 26 * Math.PI * 2 + 0.11, r = 34 + (i % 3) * 4;
+      var tx = Math.cos(a) * r * 1.05, tz = Math.sin(a) * r * 0.95;
+      var tr = new T.Mesh(tg, trunk); tr.position.set(tx, -0.4, tz); scene.add(tr);
+      var cr = new T.Mesh(i % 2 ? cg : sg, i % 3 ? leaf : leaf2); cr.position.set(tx, i % 2 ? 2.4 : 1.8, tz); scene.add(cr);
+    }
+    // Clouds.
+    var cloudMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, fog: false }), puff = new T.SphereGeometry(1, 12, 10);
+    this.clouds = [];
+    for (var c = 0; c < 7; c++) {
+      var cg2 = new T.Group(), ca = c / 7 * Math.PI * 2;
+      cg2.position.set(Math.cos(ca) * 60, 20 + (c % 3) * 4, Math.sin(ca) * 60);
+      for (var j = 0; j < 4; j++) { var pf = new T.Mesh(puff, cloudMat); pf.position.set(j * 2.2 - 3.3, Math.sin(j * 2) * 0.6, 0); pf.scale.set(2.4 - Math.abs(j - 1.5) * 0.5, 1.4, 1.6); cg2.add(pf); }
+      cg2.lookAt(0, cg2.position.y, 0);
+      scene.add(cg2); this.clouds.push(cg2);
+    }
+  };
+  // The big screens: the two names, drawn again for each match.
+  Fight.prototype._screens = function (a, b) {
+    var cv = this.screenCv; if (!cv) return;
+    var g = cv.getContext("2d");
+    var lg = g.createLinearGradient(0, 0, 0, 256); lg.addColorStop(0, "#1b1f3a"); lg.addColorStop(1, "#2c1450");
+    g.fillStyle = lg; g.fillRect(0, 0, 512, 256);
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillStyle = "#ffd60a"; g.font = "900 44px system-ui, sans-serif"; g.fillText("DINK DUEL", 256, 52);
+    if (a || b) {
+      g.fillStyle = "#ffffff"; g.font = "800 40px system-ui, sans-serif";
+      var fit = function (txt, max) { var s = String(txt); while (g.measureText(s).width > max && s.length > 3) s = s.slice(0, -2) + "\u2026"; return s; };
+      g.fillText(fit(a, 200), 128, 160); g.fillText(fit(b, 200), 384, 160);
+      g.fillStyle = "#ff5d8f"; g.font = "900 36px system-ui, sans-serif"; g.fillText("VS", 256, 160);
+    } else { g.fillStyle = "#ffffff"; g.font = "700 30px system-ui, sans-serif"; g.fillText("\u2605 \u2605 \u2605", 256, 160); }
+    this.screenTex.needsUpdate = true;
+  };
+  Fight.prototype._decorUpdate = function (dt) {
+    var tt = this.time || 0, boost = this.ledBoost = Math.max(0, (this.ledBoost || 0) - dt * 2);
+    if (this.leds) this.leds.forEach(function (l, i) {
+      var k = 0.75 + 0.25 * Math.sin(tt * 3 + i * 1.7) + boost * 0.8;
+      l.mat.color.copy(l.base).multiplyScalar(k);
+    });
+    if (this.clouds) this.clouds.forEach(function (c, i) { c.position.y += Math.sin(tt * 0.2 + i) * dt * 0.1; });
   };
   function shade(hex, k) {
     var c = new T.Color(hex);
@@ -364,9 +490,11 @@
   Fight.prototype._fighterModel = function (spec, boss) {
     var self = this, pal = spec.pal || {}, look = spec.look || {};
     var outline = new T.MeshBasicMaterial({ color: 0x14142a, side: T.BackSide });
-    var root = new T.Group();
+    var root = new T.Group(), mats = [];
     function part(geo, color, parent, x, y, z, noOutline) {
-      var m = new T.Mesh(geo, typeof color === "string" ? self._mat(color) : color);
+      var mt = typeof color === "string" ? self._mat(color) : color;
+      if (mt.emissive && mats.indexOf(mt) < 0) mats.push(mt);
+      var m = new T.Mesh(geo, mt);
       m.position.set(x || 0, y || 0, z || 0); parent.add(m);
       if (!noOutline) { var o = new T.Mesh(geo, outline); o.scale.setScalar(1.08); m.add(o); }
       return m;
@@ -409,6 +537,9 @@
     face.rotation.x = Math.PI / 2; face.scale.set(0.95, 1, 1.28);
     var rim = new T.Mesh(new T.TorusGeometry(0.106, 0.012, 6, 22), this._mat(edge));
     rim.position.copy(face.position); rim.scale.set(0.95, 1.28, 1); paddle.add(rim);
+    // Wind-up glow on the paddle: its colour says which move is coming (green Dink, blue Drive, orange Smash).
+    var glow = new T.Mesh(new T.SphereGeometry(0.2, 16, 12), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
+    glow.position.copy(face.position); paddle.add(glow);
     // Legs: hip -> knee -> foot.
     function leg(sx) {
       var hp = grp(hips, sx * 0.095, -0.08, 0);
@@ -436,7 +567,63 @@
     }
     stars.visible = false; holder.add(stars);
     return { holder: holder, body: body, root: root, hips: hips, spine: spine, head: head, strong: strong, weak: weak, legs: [LL, RL],
-      paddle: paddle, hand: hand, shadow: shadow, aura: aura, stars: stars, height: 1.85 * bh * sc, pose: null };
+      paddle: paddle, face: face, glow: glow, hand: hand, shadow: shadow, aura: aura, stars: stars, height: 1.85 * bh * sc, pose: null,
+      mats: mats, flash: 0, trail: this._makeTrail() };
+  };
+  // Swing trail: a ribbon that follows the paddle face during a swing, in the move's colour.
+  var TRAIL_N = 16, TRAIL_LIFE = 0.2;
+  Fight.prototype._makeTrail = function () {
+    var geo = new T.BufferGeometry(), pos = new Float32Array(TRAIL_N * 6), col = new Float32Array(TRAIL_N * 8), idx = [];
+    for (var i = 0; i < TRAIL_N - 1; i++) { var a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    geo.setAttribute("position", new T.BufferAttribute(pos, 3));
+    geo.setAttribute("color", new T.BufferAttribute(col, 4));
+    geo.setIndex(idx);
+    var mesh = new T.Mesh(geo, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending }));
+    mesh.frustumCulled = false; this.scene.add(mesh);
+    return { mesh: mesh, pos: pos, col: col, pts: [] };
+  };
+  Fight.prototype._trailUpdate = function (md, f, dt) {
+    var tr = md.trail, pts = tr.pts, i;
+    for (i = pts.length - 1; i >= 0; i--) { pts[i].age += dt; if (pts[i].age > TRAIL_LIFE) pts.splice(i, 1); }
+    var mv = f.state === "atk" && f.move, glowA = 0;
+    if (mv) {
+      var a = f.st, swinging = a >= mv.start * 0.5 && a <= mv.start + mv.act + 0.07;
+      if (a < mv.start) glowA = a / mv.start;
+      if (swinging && !this.reduced) {
+        md.holder.updateMatrixWorld(true);
+        var grip = new T.Vector3(), tip = new T.Vector3();
+        md.paddle.getWorldPosition(grip); md.face.getWorldPosition(tip);
+        var inner = grip.clone().lerp(tip, 0.25), outer = tip.clone().add(tip.clone().sub(grip).multiplyScalar(0.55));
+        var rgb = moveRgb(mv).split(",").map(function (x) { return Number(x) / 255; });
+        pts.unshift({ a: inner, b: outer, age: 0, c: rgb });
+        if (pts.length > TRAIL_N) pts.length = TRAIL_N;
+      }
+      if (glowA > 0) {
+        md.glow.material.color.setRGB.apply(md.glow.material.color, moveRgb(mv).split(",").map(function (x) { return Number(x) / 255; }));
+      }
+    }
+    md.glow.material.opacity = glowA > 0 ? 0.25 + 0.6 * glowA : Math.max(0, md.glow.material.opacity - dt * 6);
+    md.glow.scale.setScalar(1 + glowA * 1.2);
+    var P = tr.pos, Cl = tr.col, last = pts[pts.length - 1];
+    for (i = 0; i < TRAIL_N; i++) {
+      var p = pts[i] || last, al = pts[i] ? (1 - p.age / TRAIL_LIFE) * (1 - i / TRAIL_N) * 0.9 : 0;
+      if (!p) { al = 0; }
+      for (var e = 0; e < 2; e++) {
+        var v = p ? (e ? p.b : p.a) : null, o = (i * 2 + e) * 3, oc = (i * 2 + e) * 4;
+        P[o] = v ? v.x : 0; P[o + 1] = v ? v.y : -50; P[o + 2] = v ? v.z : 0;
+        Cl[oc] = p ? p.c[0] : 0; Cl[oc + 1] = p ? p.c[1] : 0; Cl[oc + 2] = p ? p.c[2] : 0; Cl[oc + 3] = al * (e ? 0.55 : 1);
+      }
+    }
+    tr.mesh.geometry.attributes.position.needsUpdate = true;
+    tr.mesh.geometry.attributes.color.needsUpdate = true;
+    tr.mesh.visible = pts.length > 1;
+    // Hit flash: the body lights up white for a moment.
+    if (md.flash > 0 || md._flashOn) {
+      md.flash = Math.max(0, md.flash - dt * 7);
+      var k = this.reduced ? 0 : md.flash * 0.85;
+      md.mats.forEach(function (m) { m.emissive.setRGB(k, k, k); });
+      md._flashOn = md.flash > 0;
+    }
   };
   Fight.prototype._hair = function (head, look, hairC, pal, part, grp) {
     var st = look.hairStyle || "short", acc = look.acc || "";
@@ -465,19 +652,25 @@
   };
 
   // ───────────────────────── Match ─────────────────────────
-  Fight.prototype._startMatch = function () {
+  Fight.prototype._startMatch = function (practice) {
     var En = E(), opp = this._opp(), p = this.o.player || {};
     var first = this.save.wins + this.save.losses === 0;
     var skill = En.aiSkill(this.save.stage, { difficulty: this.o.difficulty, first: first });
     this.oppInfo = opp; this.skill = skill;
-    this.match = new En.Match({ you: { sup: p.sup || "power" }, them: { sup: skill.sup, hp: skill.boss ? En.C.BOSS_HP : En.C.HP, dmg: skill.dmg } });
-    this.ai = new En.AI(this.match, 1, skill);
+    this.match = new En.Match({ practice: !!practice, you: { sup: p.sup || "power" }, them: { sup: skill.sup, hp: skill.boss ? En.C.BOSS_HP : En.C.HP, dmg: skill.dmg } });
+    var self = this;
+    this.ai = practice ? { tick: function (dt) { self._tutor(dt); } } : new En.AI(this.match, 1, skill);
+    if (!practice) this.tuto = null;
+    this.tutoEl.hidden = !practice;
+    this._comboHide(0); this._comboHide(1);
     this._worldUp = false; this._advice = "";
     this.phase = "match"; this.paused = false; this.lastTs = 0; this.slowT = 0; this.shake = 0; this.flash = 0;
     this.tipsThisMatch = {};
     this.seenSmashTell = false; this.blockedBy = 0;
-    if (this.models) this.models.forEach(function (m) { this.scene.remove(m.holder); this.scene.remove(m.shadow); }, this);
+    if (this.models) this.models.forEach(function (m) { this.scene.remove(m.holder); this.scene.remove(m.shadow); this.scene.remove(m.trail.mesh); }, this);
     this.models = [this._fighterModel(p, false), this._fighterModel(opp, !!opp.boss)];
+    this._screens(p.name || "", opp.name || "");
+    if (!practice) this._vsSplash(p.name || "", opp.name || "");
     if (opp.boss) { this.models[1].aura.material.color.set(0xff3b3b); }
     this.balls = {};
     this.hud.hidden = false; this.padEl.hidden = !this.touch;
@@ -507,6 +700,79 @@
     this._showResult();
     if (window.KR_Analytics) try { window.KR_Analytics.track(won ? "fight-win" : "fight-loss"); } catch (_) { }
   };
+  // ───────────────────────── Tutorial ─────────────────────────
+  // A practice match against the first opponent: no clock, nobody gets knocked out. One step at a time, each done
+  // the first time the player does it; the opponent's swings come slower so they are easy to read. Skip at any time.
+  Fight.prototype._startTuto = function () {
+    this.tuto = { i: 0, wait: 0, next: 0, tries: 0 };
+    this._startMatch(true);
+    this._tutoShow();
+  };
+  Fight.prototype._tutoShow = function () {
+    var tu = this.tuto; if (!tu) return;
+    var tt = this.t.tuto || {}, id = TUTO[tu.i], st = (tt.steps || {})[id] || {};
+    this.tutoN.textContent = (tt.title || "Tutorial") + " \u00b7 " + (tt.step || "{n}/{total}").replace("{n}", tu.i + 1).replace("{total}", TUTO.length);
+    this.tutoText.textContent = (this.touch ? st.touch : st.keys) || "";
+    this.tutoEl.classList.remove("kr-fight-tuto--ok");
+    var hint = TUTO_BTN[id] || [];
+    Array.prototype.forEach.call(this.root.querySelectorAll("[data-fbtn]"), function (b) { b.classList.toggle("kr-fight-btn--hint", hint.indexOf(b.getAttribute("data-fbtn")) >= 0); });
+  };
+  // The step is done: a word of praise, then the next one (or the real fight after the last).
+  Fight.prototype._tutoDone = function (almost) {
+    var tu = this.tuto; if (!tu || tu.wait > 0) return;
+    var tt = this.t.tuto || {};
+    tu.wait = almost ? 1.6 : 0.9; tu.tries = 0;
+    this.tutoText.textContent = almost ? (tt.almost || "") : (tt.nice || "Nice!");
+    this.tutoEl.classList.add("kr-fight-tuto--ok");
+    this._sound("milestone"); this._buzz("light");
+  };
+  Fight.prototype._endTuto = function (skipped) {
+    if (!this.tuto) return;
+    var tt = this.t.tuto || {}, self = this;
+    this.tuto = null;
+    this.save.tuto = true;
+    ["startTouch", "startKeys", "chain"].forEach(function (k) { self.save.tips[k] = true; });
+    writeSave(this.save);
+    Array.prototype.forEach.call(this.root.querySelectorAll(".kr-fight-btn--hint"), function (b) { b.classList.remove("kr-fight-btn--hint"); });
+    if (skipped) { this.tutoEl.hidden = true; this._startMatch(); return; }
+    this.tutoText.textContent = tt.done || "Ready!";
+    this.tutoEl.classList.add("kr-fight-tuto--ok");
+    this._tutoEnding = true;
+    setTimeout(function () { self._tutoEnding = false; if (self.root && self.phase === "match" && self.match && self.match.practice && !self.tuto) { self.tutoEl.hidden = true; self._startMatch(); } }, 1400);
+  };
+  // The opponent during the tutorial: stands still, or comes in and swings slowly, depending on the step.
+  Fight.prototype._tutor = function (dt) {
+    var m = this.match, tu = this.tuto, me = m.f[1], you = m.f[0], En = E();
+    if (!tu || m.phase !== "fight") { m.setInput(1, 0, 0, false); return; }
+    you.hp = Math.max(you.hp, you.hpMax * 0.6); me.hp = Math.max(me.hp, me.hpMax * 0.6);
+    if (tu.wait > 0) {
+      tu.wait -= dt; m.setInput(1, 0, 0, false);
+      if (tu.wait <= 0) { tu.i++; if (tu.i >= TUTO.length) this._endTuto(false); else { tu.next = m.time + 0.6; this._tutoShow(); } }
+      return;
+    }
+    var id = TUTO[tu.i], d = m.dist(), mx = 0;
+    if (id === "guard" || id === "parry" || id === "step") {
+      me.slow = 1;   // its swings come slower: easy to see coming
+      var want = id === "step" ? 1.6 : 1.3;
+      mx = d > want + 0.25 ? 1 : d < want - 0.35 ? -1 : 0;
+      if (En.free(me) && me.state !== "block" && m.time >= tu.next && d < want + 0.5) { m.press(1, id === "step" ? "smash" : "drive"); tu.next = m.time + 2.4; }
+    } else me.slow = 0;
+    if (id === "super" && you.meter < En.C.METER_MAX && you.state !== "atk") you.meter = En.C.METER_MAX;
+    m.setInput(1, mx, 0, false);
+    if (id === "move" && d < 1.6) this._tutoDone();
+  };
+  Fight.prototype._tutoEvent = function (e) {
+    var tu = this.tuto; if (!tu || tu.wait > 0) return;
+    var id = TUTO[tu.i];
+    if (id === "dink" && e.type === "hit" && e.by === 0 && /^dink/.test(e.move)) this._tutoDone();
+    else if (id === "combo" && e.type === "hit" && e.by === 0 && e.combo >= 2) this._tutoDone();
+    else if (id === "guard" && (e.type === "block" || e.type === "parry") && e.side === 0) this._tutoDone();
+    else if (id === "parry" && e.type === "parry" && e.side === 0) this._tutoDone();
+    else if (id === "parry" && e.type === "block" && e.side === 0 && ++tu.tries >= 3) this._tutoDone(true);
+    else if (id === "step" && e.type === "evade" && e.side === 0) this._tutoDone();
+    else if (id === "super" && e.type === "hit" && e.by === 0 && e.move === "super") this._tutoDone();
+  };
+
   // One line on what to change after a loss, from what happened in the match.
   Fight.prototype._adviceFor = function (m) {
     var t = this.t.advice || {}, a = m.f[0];
@@ -611,6 +877,7 @@
 
   Fight.prototype._onEvent = function (e) {
     var t = this.t, m = this.match, pops = t.pops || {};
+    if (this.tuto) this._tutoEvent(e);
     switch (e.type) {
       case "round": this._banner(e.final ? (t.finalRound || "Final round") : (t.round || "Round {n}").replace("{n}", e.n), 1400); break;
       case "fight": this._banner(t.fight || "Fight!", 700, "go"); break;
@@ -625,11 +892,26 @@
         if (e.big) this.crowd.jump = 1;
         if (e.side === 0 && e.move === "smash") this._smashHits = (this._smashHits || 0) + 1;
         if (e.by === 0 && e.side === 1) this._tip("chain");
-        void model;
+        if (e.juggle) this._pop(f, pops.air || "In the air!", "gold");
+        if (e.combo >= 2) this._comboShow(e.by, e.combo);
+        model.flash = 1;
+        this._ring(m.f[e.by], f, e.big ? 1.4 : 1, e.sup ? SUPER_RGB[e.sup] : e.big ? "255,214,10" : "255,255,255");
+        if (e.big) { this.punch = 1; this._ledPulse(); }
         break;
       }
+      case "parry": {
+        var pf = m.f[e.side];
+        this._pop(pf, pops.parry || "Parry!", "good");
+        this._ring(m.f[e.by], pf, 1.5, "120,220,255");
+        this._spark(pf, 1, "150,230,255");
+        this.flash = 0.6; this.slowT = Math.max(this.slowT, 0.25); this.punch = 0.6;
+        this._sound("milestone"); if (e.side === 0) this._buzz("medium");
+        break;
+      }
+      case "comboEnd": this._comboEnd(e.side); break;
       case "block":
         this._spark(m.f[e.side], 0.6, "200,230,255");
+        this._ring(m.f[e.by], m.f[e.side], 0.8, "200,230,255");
         this._pop(m.f[e.side], pops.block || "Blocked", "");
         this._sound("bounce");
         if (e.side === 1) { this.blockedBy++; if (this.blockedBy >= 2) this._tip("crush"); }
@@ -661,7 +943,7 @@
         this._sound(e.side === 0 ? "newBest" : "gameOver");
         break;
       }
-      case "over": this._finishMatch(); break;
+      case "over": if (e.winner === 0) this._confetti(); this._finishMatch(); break;
     }
   };
 
@@ -699,9 +981,61 @@
     }
   };
 
+  // An expanding ring where a swing meets a body (or a paddle, for a block or a parry).
+  Fight.prototype._ring = function (a, b, size, rgb) {
+    if (!this.scene) return;
+    var geo = this._ringGeo || (this._ringGeo = new T.RingGeometry(0.14, 0.18, 32));
+    var r = new T.Mesh(geo, new T.MeshBasicMaterial({ color: new T.Color("rgb(" + (rgb || "255,255,255") + ")"), transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending }));
+    r.position.set(lerp(a.x, b.x, 0.7), 1.2 + (b.y || 0), lerp(a.z, b.z, 0.7));
+    if (this.camera) r.lookAt(this.camera.position);
+    this.scene.add(r);
+    this.fx.push({ mesh: r, life: 0.32, max: 0.32, kind: "ring", s: size || 1 });
+  };
+  // Combo counter on the hitter's side of the screen.
+  Fight.prototype._comboShow = function (side, n) {
+    var c = this.comboEls && this.comboEls[side]; if (!c) return;
+    c.n.textContent = String(n); c.w.textContent = this.t.comboWord || "hits";
+    c.el.classList.remove("kr-fight-combo--bump"); void c.el.offsetWidth;
+    c.el.classList.add("kr-fight-combo--on", "kr-fight-combo--bump");
+    c.el.classList.toggle("kr-fight-combo--big", n >= 4);
+    clearTimeout(c.timer);
+    var self = this; c.timer = setTimeout(function () { self._comboHide(side); }, 2200);
+  };
+  Fight.prototype._comboEnd = function (side) {
+    var c = this.comboEls && this.comboEls[side]; if (!c) return;
+    clearTimeout(c.timer); var self = this; c.timer = setTimeout(function () { self._comboHide(side); }, 900);
+  };
+  Fight.prototype._comboHide = function (side) {
+    var c = this.comboEls && this.comboEls[side]; if (!c) return;
+    clearTimeout(c.timer); c.el.classList.remove("kr-fight-combo--on", "kr-fight-combo--bump", "kr-fight-combo--big");
+  };
+  // Names face to face before the first round.
+  Fight.prototype._vsSplash = function (a, b) {
+    var el = this.vsEl; if (!el) return;
+    el.querySelector(".kr-fight-vsplash-a").textContent = a;
+    el.querySelector(".kr-fight-vsplash-b").textContent = b;
+    el.classList.remove("kr-fight-vsplash--on"); void el.offsetWidth; el.classList.add("kr-fight-vsplash--on");
+    clearTimeout(this._vsT); var self = this;
+    this._vsT = setTimeout(function () { if (self.root) el.classList.remove("kr-fight-vsplash--on"); }, 1500);
+  };
+  Fight.prototype._ledPulse = function () { this.ledBoost = 1; };
+  // Confetti over the court when you win the match.
+  Fight.prototype._confetti = function () {
+    if (!this.scene || this.reduced) return;
+    var m = this.match, w = m ? m.f[0] : { x: 0, z: 0 }, cols = ["#ffd60a", "#ff5d8f", "#3fd0ff", "#3ce68c", "#ffffff", "#ff7a2e"];
+    var geo = this._confGeo || (this._confGeo = new T.PlaneGeometry(0.09, 0.05));
+    for (var i = 0; i < 90; i++) {
+      var c = new T.Mesh(geo, new T.MeshBasicMaterial({ color: new T.Color(cols[i % cols.length]), side: T.DoubleSide }));
+      c.position.set(w.x + (Math.random() - 0.5) * 6, 4 + Math.random() * 3, w.z + (Math.random() - 0.5) * 6);
+      this.scene.add(c);
+      this.fx.push({ mesh: c, life: 3, max: 3, kind: "confetti", vy: -1 - Math.random(), sp: (Math.random() - 0.5) * 12, ph: Math.random() * 6 });
+    }
+  };
+
   // First fights: one short line at the right moment, each once per device.
   Fight.prototype._tip = function (id) {
     var tips = this.t.tips || {};
+    if (this.match && this.match.practice) return;
     if (!tips[id] || this.save.tips[id] || this.tipsThisMatch[id]) return;
     this.tipsThisMatch[id] = true; this.save.tips[id] = true; writeSave(this.save);
     var el = this.coachEl, self = this;
@@ -710,7 +1044,7 @@
     this._tipT = setTimeout(function () { if (self.root) el.hidden = true; }, 4200);
   };
   Fight.prototype._coachTick = function () {
-    var m = this.match; if (!m || m.phase !== "fight") return;
+    var m = this.match; if (!m || m.phase !== "fight" || m.practice) return;
     var a = m.f[0];
     if (m.time > 0.5 && m.round === 1 && m.clock < E().C.ROUND_TIME - 0.3) this._tip(this.touch ? "startTouch" : "startKeys");
     if (a.meter >= E().C.METER_MAX) this._tip("super");
@@ -719,7 +1053,7 @@
 
   Fight.prototype._hudUpdate = function (dt) {
     var m = this.match, C = E().C;
-    this.clockEl.textContent = String(Math.ceil(m.clock));
+    this.clockEl.textContent = m.practice ? "\u221e" : String(Math.ceil(m.clock));
     for (var i = 0; i < 2; i++) {
       var f = m.f[i], s = this.sides[i], v = f.hp / f.hpMax;
       s.lagV = s.lagV > v ? Math.max(v, s.lagV - dt * 0.6) : v;
@@ -760,9 +1094,17 @@
       if (!this.camN) this.camN = { x: nx, z: nz };
       var k = 1 - Math.exp(-dt * 5);
       this.camN.x = lerp(this.camN.x, nx, k); this.camN.z = lerp(this.camN.z, nz, k);
-      var nl = Math.hypot(this.camN.x, this.camN.z) || 1;
+      var nl = Math.hypot(this.camN.x, this.camN.z) || 1, cnx = this.camN.x / nl, cnz = this.camN.z / nl;
+      // Round intro: the camera swings in from behind the opponent. Knockout: it closes in on the one who fell.
+      var swing = 0;
+      if (m.phase === "intro" && !this.reduced) { var u = 1 - clamp(m.pt / C.INTRO, 0, 1); swing = u * u * 1.25; dist *= 1 + u * 0.35; }
+      if (swing) { var cs = Math.cos(swing), sn = Math.sin(swing); var rx = cnx * cs - cnz * sn, rz = cnx * sn + cnz * cs; cnx = rx; cnz = rz; }
+      if (m.phase === "ko" && m.roundHow === "ko" && m.roundWinner >= 0 && !this.reduced) {
+        var lf = m.f[1 - m.roundWinner], zk = clamp(m.pt / 0.6, 0, 1) * 0.6;
+        mx = lerp(mx, lf.x, zk); mz = lerp(mz, lf.z, zk); dist *= 1 - zk * 0.4;
+      }
       var ty = this.portrait ? 0.55 : this.short ? 0.75 : 0.9, cy = 1.7 + dist * (this.portrait ? 0.2 : this.short ? 0.17 : 0.14);
-      var want = { x: mx + this.camN.x / nl * dist, y: cy, z: mz + this.camN.z / nl * dist };
+      var want = { x: mx + cnx * dist, y: cy, z: mz + cnz * dist };
       if (!this.camPos) this.camPos = want;
       var kp = 1 - Math.exp(-dt * 6);
       this.camPos = { x: lerp(this.camPos.x, want.x, kp), y: lerp(this.camPos.y, want.y, kp), z: lerp(this.camPos.z, want.z, kp) };
@@ -770,6 +1112,10 @@
       var sh = this.reduced ? 0 : this.shake;
       cam.position.set(this.camPos.x + (Math.random() - 0.5) * sh, this.camPos.y + (Math.random() - 0.5) * sh, this.camPos.z);
       cam.lookAt(this.camLook.x, this.camLook.y, this.camLook.z);
+      // A big hit punches the view in a little.
+      var baseFov = this.portrait ? 50 : this.short ? 46 : 40, wantFov = baseFov - (this.reduced ? 0 : (this.punch || 0) * 4);
+      if (Math.abs(cam.fov - wantFov) > 0.01) { cam.fov = wantFov; cam.updateProjectionMatrix(); }
+      this.punch = Math.max(0, (this.punch || 0) - dt * 4);
       var self2 = this;
       this.fences.forEach(function (fc) {
         var behind = fc.sx * cam.position.x > C.HX - 0.1, want2 = behind ? 0.08 : 1;
@@ -793,6 +1139,7 @@
     }
     this._fxUpdate(dt);
     this._crowdUpdate(dt);
+    this._decorUpdate(dt);
     this.renderer.render(this.scene, cam);
   };
 
@@ -823,7 +1170,9 @@
       if (f.kind === "star") { var k = 1 - f.life / f.max; m.scale.setScalar(1 + k * 2.2); m.material.opacity = Math.max(0, f.life / f.max); m.rotation.y += dt * 8; }
       else if (f.kind === "ball") { f.vy -= 9 * dt; m.position.x += f.vx * dt; m.position.y += f.vy * dt; m.position.z += f.vz * dt; if (m.position.y < 0.05) { m.position.y = 0.05; f.vy = Math.abs(f.vy) * 0.45; } }
       else if (f.kind === "trail") m.scale.setScalar(Math.max(0.05, f.life / f.max));
-      if (f.life <= 0) { this.scene.remove(m); if (f.kind === "star") { m.geometry.dispose(); m.material.dispose(); } this.fx.splice(i, 1); }
+      else if (f.kind === "ring") { var kr = 1 - f.life / f.max; m.scale.setScalar(1 + kr * 3.2 * f.s); m.material.opacity = Math.max(0, f.life / f.max); if (this.camera) m.lookAt(this.camera.position); }
+      else if (f.kind === "confetti") { m.position.y += f.vy * dt; m.position.x += Math.sin(this.time * 3 + f.ph) * dt * 0.6; m.rotation.x += f.sp * dt; m.rotation.y += f.sp * 0.7 * dt; if (m.position.y < 0.02) { m.position.y = 0.02; f.vy = 0; f.sp = 0; } }
+      if (f.life <= 0) { this.scene.remove(m); if (f.kind === "star") { m.geometry.dispose(); m.material.dispose(); } else if (f.kind === "ring" || f.kind === "confetti") m.material.dispose(); this.fx.splice(i, 1); }
     }
     if (this.flash > 0) { this.flash = Math.max(0, this.flash - dt * 3); this.root.style.setProperty("--kr-fight-flash", (this.reduced ? 0 : this.flash * 0.5).toFixed(2)); }
   };
@@ -930,6 +1279,7 @@
     md.aura.material.opacity = auraOn ? 0.45 + 0.3 * Math.sin(tt * 6) : 0;
     md.aura.scale.setScalar(1 + 0.08 * Math.sin(tt * 4));
     md.body.children[0].visible = true;
+    this._trailUpdate(md, f, dt);
   };
 
   window.KR_FIGHT = {
