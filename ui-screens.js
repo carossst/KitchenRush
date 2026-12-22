@@ -145,7 +145,8 @@
       var challenge = duelEntry === "daily" && duel.friendLabel ? duel.friendLabel(w, window.KR_LANG) : "";
       var simpleLanding = duel && (duelEntry || (isFirstLanding && !(duel.hasPlayed && duel.hasPlayed())));
       var fr = window.KR_LANG === "fr";
-      var fightBtn = window.KR_FIGHT && duelEntry !== "fight" && duelEntry !== "daily" ? String(((fr ? w.duelFr : w.duel) || {}).fightBtn || (w.duel || {}).fightBtn || "") : "";
+      // Not on a brand-new player's first landing, which keeps a single game button.
+      var fightBtn = window.KR_FIGHT && !simpleLanding ? String(((fr ? w.duelFr : w.duel) || {}).fightBtn || (w.duel || {}).fightBtn || "") : "";
       var duelLabel = duelEntry === "fight" ? (fr ? "Jouer le combat 3D" : "Play the 3D Fight") : duelEntry === "deep" ? (fr ? "Jouer le défi de cinq balles" : "Play the five-ball challenge") :
         duelEntry === "daily" ? (fr ? "Jouer le Duel du jour" : "Play the Daily Duel") : simpleLanding ? (lw.ctaDuel || (fr ? "Jouer un match" : "Play a match")) : (runCompletes > 0 ? (lw.ctaPlayAfterFirstRun || (fr ? "Rejouer" : "Play again")) : lw.ctaDuel);
 
