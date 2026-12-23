@@ -1,4 +1,4 @@
-// fight.js - Fight mode (v82, v84): the Duel's characters fight in a 3D arena, at the paddle, like a 3D fighting game.
+// fight.js - Fight mode (v82, v84, v86): the Duel's characters fight in a 3D arena, at the paddle, like a 3D fighting game.
 // v84: a one-minute tutorial before the first fight, parries, combos with a hit counter, a big energy bar, swing trails,
 // hit flashes and a livelier arena (light towers, LED strips, screens, trees, confetti).
 // v85: a style per character (Special button, alone or with the stick forward or back), Low, low guard (Guard + down),
@@ -7,7 +7,8 @@
 // loaded only when a fight starts) and handles the screens, the keys and the touch buttons.
 // Cartoon on purpose (the opponents are inspired by real players who agreed to a light likeness): hits throw sparks
 // and pickleballs, a knockout shows spinning stars. Never blood.
-// Entry point: KR_FIGHT.start({ lang, t, player, opponents, difficulty, venue, sound(name), haptic(type), onExit(result) }).
+// Entry point: KR_FIGHT.start({ lang, t, player, opponents, difficulty, sound(name), soundOn(), haptic(type), onExit(result) }).
+// v86: three arenas of its own (stadium, beach, night rooftop) and a music loop per arena; the Duel's venue is no longer used.
 (() => {
   "use strict";
 
@@ -31,7 +32,8 @@
     var tips = {};
     if (d.tips && typeof d.tips === "object") Object.keys(d.tips).forEach(function (k) { if (d.tips[k] === true && /^[a-z]{2,12}$/.test(k)) tips[k] = true; });
     return { stage: clamp(Math.floor(Number(d.stage) || 0), 0, 98), wins: clamp(Math.floor(Number(d.wins) || 0), 0, 99999),
-      losses: clamp(Math.floor(Number(d.losses) || 0), 0, 99999), tips: tips, tuto: d.tuto === true };
+      losses: clamp(Math.floor(Number(d.losses) || 0), 0, 99999), tips: tips, tuto: d.tuto === true,
+      arena: ARENAS.hasOwnProperty(d.arena) ? d.arena : "auto", music: d.music !== false };
   }
   function writeSave(d) { try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (_) { } }
 
@@ -49,6 +51,51 @@
   // The tutorial: one short step each, done when the player does it once.
   var TUTO = ["move", "dink", "combo", "guard", "parry", "low", "lowguard", "throw", "step", "special", "super"];
   var TUTO_BTN = { dink: ["dink"], combo: ["dink", "drive"], guard: ["guard"], parry: ["guard"], low: ["low"], lowguard: ["guard"], throw: ["throw"], step: ["step"], special: ["special"], super: ["super"] };
+
+  // The three arenas (v86). "auto" (the default) gives each opponent of the ladder its arena in turn, so a player sees
+  // all three without choosing; the menu can pin one. Each arena has its own music loop (SONGS).
+  var ARENA_IDS = ["stade", "plage", "toit"];
+  var ARENAS = {
+    stade: { kind: "park", sky: ["#2f8cff", "#aee4ff"], ground: ["#2fa862", "#3cba70"], stand: ["#24407a"], glow: "#3fd0ff",
+      crowd: ["#ff5d8f", "#ffd60a", "#3fd0ff", "#ffffff", "#9bffb0", "#ff8a3d", "#c9a6ff"],
+      court: { apron: "#1f7fd1", court: "#2f6fed", kitN: "#ff7a45", kitF: "#ff8d5c", line: "#ffffff" },
+      hemi: 1.25, sun: [0xffffff, 1.7], rim: [0xbfd8ff, 0.7], clouds: 0xffffff },
+    plage: { kind: "beach", sky: ["#ff7e5f", "#ffd8a0"], fog: "#ffcf9a", ground: ["#e2c286", "#ecd29a"], stand: ["#7a4b2a"], glow: "#2ec4b6",
+      crowd: ["#ffffff", "#ffcf6b", "#ff6b6b", "#2ec4b6", "#ffe8b0"],
+      court: { apron: "#1b8aa6", court: "#14a9b5", kitN: "#ff7f66", kitF: "#ff957e", line: "#fffaf0" },
+      hemi: 1.2, sun: [0xffd9a8, 1.7], rim: [0xffb38a, 0.6], clouds: 0xffe2cc, sea: "#1b9fc0" },
+    toit: { kind: "roof", sky: ["#070726", "#3b1d6e"], fog: "#24124f", ground: ["#2c2a45", "#34314f"], stand: ["#1e1b3a"], glow: "#ff5c9e",
+      crowd: ["#ffffff", "#ff9f68", "#c9a6ff", "#ff7a9c", "#3fd0ff"],
+      court: { apron: "#2a2470", court: "#5b47d8", kitN: "#ff5c9e", kitF: "#ff76ae", line: "#ffffff" },
+      hemi: 0.85, sun: [0xc9b8ff, 1.25], rim: [0xff7ac0, 0.9] }
+  };
+  // Music: four bars of sixteen steps, one chord per bar, played live by Web Audio (no files). A step pattern is a
+  // string: "x" plays on that sixteenth. arp gives chord tones (0 root, 1 third, 2 fifth, 3 octave) for the lead,
+  // "-" is a rest. In the final round, or when a fighter is low, a second faster line and more hats come in.
+  var SONGS = {
+    stade: { bpm: 128, root: 45, chords: [[0, "m"], [-4, "M"], [3, "M"], [-2, "M"]], bassWave: "square", bassCut: 700, leadWave: "square", leadVol: 0.05,
+      kick: "x...x...x...x...", snare: "....x.......x...", hat: "..x...x...x...x.", bass: "x.x.x.xxx.x.x.xx", arp: "0-2-1-2-3-2-1-2-" },
+    plage: { bpm: 108, root: 50, chords: [[0, "M"], [5, "M"], [-3, "m"], [-5, "M"]], bassWave: "triangle", bassCut: 0, leadWave: "sine", leadVol: 0.09, lead2Wave: "triangle",
+      kick: "x......x..x.....", snare: "....x.......x...", clap: true, hat: "x.xxx.xxx.xxx.xx", hatVol: 0.06, bass: "x..x..x...x..x..", arp: "3-2-1-2--0-1-2--" },
+    toit: { bpm: 140, root: 40, chords: [[0, "m"], [-4, "M"], [-7, "M"], [-2, "M"]], bassWave: "sawtooth", bassCut: 520, leadWave: "sawtooth", leadVol: 0.035, leadCut: 2400, pad: true,
+      kick: "x...x...x...x...", snare: "....x.......x...", hat: "..x...x...x...x.", open: true, bass: "xxxxxxxxxxxxxxxx", octBass: true, arp: "0--2--3--2--1-2-" }
+  };
+  var CHORD = { M: [0, 4, 7, 12], m: [0, 3, 7, 12] };
+  var MUSIC_VOL = 0.32;
+  function midiHz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+  // What one step of a song plays: a list of { inst, note } (pure, so tests can check a song without audio).
+  function songStep(song, step, intense) {
+    var bar = Math.floor(step / 16) % song.chords.length, i = step % 16, ch = song.chords[bar], tones = CHORD[ch[1]], root = song.root + ch[0], out = [];
+    if (song.kick[i] === "x") out.push({ inst: "kick" });
+    if (song.snare[i] === "x") out.push({ inst: song.clap ? "clap" : "snare" });
+    if (song.hat[i] === "x" || (intense && i % 2 === 1)) out.push({ inst: song.open && i % 4 === 2 ? "open" : "hat" });
+    if (song.bass[i] === "x") out.push({ inst: "bass", note: root + (song.octBass && i % 2 ? 12 : 0) });
+    var a = song.arp[i];
+    if (a && a !== "-") out.push({ inst: "lead", note: root + 24 + tones[+a] });
+    if (intense) out.push({ inst: "lead2", note: root + 36 + tones[i % 4] });
+    if (song.pad && i === 0) out.push({ inst: "pad", notes: tones.slice(0, 3).map(function (t) { return root + 12 + t; }) });
+    return out;
+  }
 
   // ───────────────────────── Fight ─────────────────────────
   function Fight(opts) {
@@ -210,6 +257,71 @@
       }
     } catch (_) { }
   };
+  // ── Music (v86) ── A loop per arena while a match is on. Same on/off as the Duel's sound, plus its own switch in
+  // the fight menu and the pause screen. Notes are scheduled a quarter of a second ahead from the frame loop.
+  Fight.prototype._musicWanted = function () {
+    return this.phase === "match" && !this.paused && !!this.match && this.save.music !== false && this._sfxOn() && !document.hidden;
+  };
+  Fight.prototype._musicTick = function () {
+    if (!this._musicWanted()) { if (this.mus) this._musicStop(); return; }
+    if (!this._ac()) return;
+    var ac = this.ac, now = ac.currentTime;
+    if (!this.mus || this.mus.id !== this.arena) {
+      this._musicStop();
+      var bus = ac.createGain(), vol = MUSIC_VOL * (this.match.practice ? 0.6 : 1);
+      bus.gain.setValueAtTime(0.0001, now); bus.gain.exponentialRampToValueAtTime(vol, now + 0.8); bus.connect(this.master);
+      this.mus = { id: this.arena, song: SONGS[this.arena] || SONGS.stade, step: 0, next: now + 0.08, bus: bus };
+    }
+    var mu = this.mus, sp = 60 / mu.song.bpm / 4;
+    if (mu.next < now) mu.next = now + 0.05;   // after a stall, start again from now rather than catch up
+    var m = this.match, low = m.f[0].hp / m.f[0].hpMax < 0.35 || m.f[1].hp / m.f[1].hpMax < 0.35;
+    var intense = m.phase !== "intro" && (low || (m.f[0].rounds === 1 && m.f[1].rounds === 1));
+    var guard = 0;
+    while (mu.next < now + 0.25 && guard++ < 32) {
+      try { this._musicPlay(mu, songStep(mu.song, mu.step, intense), mu.next, sp); } catch (_) { }
+      mu.step = (mu.step + 1) % (16 * mu.song.chords.length); mu.next += sp;
+    }
+  };
+  Fight.prototype._musicStop = function () {
+    var mu = this.mus; this.mus = null;
+    if (!mu || !this.ac) return;
+    try {
+      var t = this.ac.currentTime; mu.bus.gain.cancelScheduledValues(t); mu.bus.gain.setValueAtTime(Math.max(0.0001, mu.bus.gain.value), t);
+      mu.bus.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      setTimeout(function () { try { mu.bus.disconnect(); } catch (_) { } }, 600);
+    } catch (_) { }
+  };
+  Fight.prototype._mVoice = function (bus, wave, hz, t, dur, vol, cut, attack) {
+    var ac = this.ac, o = ac.createOscillator(), g = ac.createGain();
+    o.type = wave; o.frequency.setValueAtTime(hz, t);
+    if (cut) { var f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = cut; o.connect(f); f.connect(g); } else o.connect(g);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (attack || 0.008)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.connect(bus); o.start(t); o.stop(t + dur + 0.03);
+    return o;
+  };
+  Fight.prototype._mNoise = function (bus, filter, hz, q, t, dur, vol) {
+    var ac = this.ac, src = ac.createBufferSource(), bq = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = this.noiseBuf; bq.type = filter; bq.frequency.value = hz; bq.Q.value = q;
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bq); bq.connect(g); g.connect(bus); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+  };
+  Fight.prototype._musicPlay = function (mu, notes, t, sp) {
+    var bus = mu.bus, s = mu.song, self = this;
+    notes.forEach(function (n) {
+      switch (n.inst) {
+        case "kick": var k = self._mVoice(bus, "sine", 150, t, 0.3, 0.9); k.frequency.exponentialRampToValueAtTime(42, t + 0.12); break;
+        case "snare": self._mNoise(bus, "bandpass", 1800, 0.8, t, 0.14, 0.32); self._mVoice(bus, "triangle", 190, t, 0.08, 0.18); break;
+        case "clap": self._mNoise(bus, "bandpass", 1200, 1.4, t, 0.1, 0.3); self._mNoise(bus, "bandpass", 1300, 1.4, t + 0.012, 0.08, 0.22); break;
+        case "hat": self._mNoise(bus, "highpass", 7500, 0.7, t, 0.035, s.hatVol || 0.1); break;
+        case "open": self._mNoise(bus, "highpass", 6500, 0.7, t, 0.16, 0.08); break;
+        case "bass": self._mVoice(bus, s.bassWave, midiHz(n.note), t, sp * 0.95, 0.22, s.bassCut || 0); break;
+        case "lead": self._mVoice(bus, s.leadWave, midiHz(n.note), t, sp * 1.8, s.leadVol, s.leadCut || 0); break;
+        case "lead2": self._mVoice(bus, s.lead2Wave || s.leadWave, midiHz(n.note), t, sp * 0.8, s.leadVol * 0.55, s.leadCut || 0); break;
+        case "pad": n.notes.forEach(function (nt, j) { [-6, 6].forEach(function (cents) { var o = self._mVoice(bus, "sawtooth", midiHz(nt), t, sp * 16, 0.022, 900, 0.35); o.detune.value = cents + j; }); }); break;
+      }
+    });
+  };
+
   // Name of the Special a fighter is doing (from the wording), shown over its head.
   Fight.prototype._specialName = function (f) {
     var st = (this.t.styles || {})[f.sup], mv = f.move;
@@ -291,9 +403,25 @@
       // The buttons come before the move list, so Fight is in reach without scrolling on a phone.
       '<button class="kr-btn kr-btn--primary" data-fight="go">' + esc(t.start || "Fight") + '</button>' +
       (this.save.tuto ? '<button class="kr-btn kr-btn--ghost" data-fight="tuto">' + esc((t.tuto || {}).btn || "Tutorial") + '</button>' : '') +
+      this._optsHtml(true) +
       this._howHtml(true) +
       '<button class="kr-btn kr-btn--ghost" data-fight="exit">' + esc(t.back || "Back to the Duel") + '</button>');
     if (!this.scene) this._prepare();
+    else if (this._arenaId() !== this.arena) this._buildSet(this._arenaId());
+  };
+  // Arena choice (menu only) and the music switch (menu and pause).
+  Fight.prototype._optsHtml = function (arenas) {
+    var t = this.t, names = t.arenas || {}, cur = this.save.arena, self = this, h = '<div class="kr-fight-opts">';
+    if (arenas) {
+      h += '<p class="kr-fight-opt-label" id="kr-fight-arena-l">' + esc(t.arenaTitle || "Arena") + '</p><div class="kr-fight-chips" role="group" aria-labelledby="kr-fight-arena-l">' +
+        ["auto"].concat(ARENA_IDS).map(function (id) {
+          return '<button type="button" class="kr-fight-chip" data-fight="arena:' + id + '" aria-pressed="' + (cur === id) + '">' + esc(names[id] || id) + '</button>';
+        }).join("") + '</div>';
+      if (cur === "auto") h += '<p class="kr-muted kr-fight-small" data-fight-arena-note>' + esc((t.arenaAuto || "This match: {name}").replace("{name}", names[self._arenaId()] || self._arenaId())) + '</p>';
+    }
+    h += '<button type="button" class="kr-fight-chip kr-fight-music" data-fight="music" aria-pressed="' + (this.save.music !== false) + '">' + esc(this.save.music !== false ? (t.musicOn || "Music: on") : (t.musicOff || "Music: off")) + '</button>';
+    if (!this._sfxOn()) h += '<p class="kr-muted kr-fight-small">' + esc(t.soundOffNote || "The Duel's sound is off, so there is no music or sound.") + '</p>';
+    return h + '</div>';
   };
   Fight.prototype._showResult = function () {
     var t = this.t, m = this.match, won = m.winner === 0, opp = this.oppInfo;
@@ -313,11 +441,24 @@
     if (this.paused || !this.match) return;
     var t = this.t;
     this.paused = true; this.keys = {}; this.btn = {}; this.joy = null; this._joyDraw();
-    this._panel('<p class="kr-duel-kicker">' + esc(t.paused || "Paused") + '</p>' + this._howHtml(true) +
+    this._panel('<p class="kr-duel-kicker">' + esc(t.paused || "Paused") + '</p>' + this._optsHtml(false) + this._howHtml(true) +
       '<button class="kr-btn kr-btn--primary" data-fight="resume">' + esc(t.resume || "Resume") + '</button>' +
       '<button class="kr-btn kr-btn--ghost" data-fight="quit">' + esc(t.quit || "Quit the fight") + '</button>');
   };
   Fight.prototype._action = function (a) {
+    if (a.indexOf("arena:") === 0) {
+      var id = a.slice(6); if (id !== "auto" && !ARENAS.hasOwnProperty(id)) return;
+      this.save.arena = id; writeSave(this.save);
+      if (this.scene && !this.match && this._arenaId() !== this.arena) this._buildSet(this._arenaId());
+      if (this.phase === "menu") { this._showMenu(); var b = this.panelEl.querySelector('[data-fight="' + a + '"]'); if (b) try { b.focus({ preventScroll: true }); } catch (_) { } }
+      return;
+    }
+    if (a === "music") {
+      this.save.music = this.save.music === false; writeSave(this.save);
+      var mb = this.panelEl.querySelector('[data-fight="music"]'), t = this.t;
+      if (mb) { mb.setAttribute("aria-pressed", String(this.save.music)); mb.textContent = this.save.music ? (t.musicOn || "Music: on") : (t.musicOff || "Music: off"); }
+      return;
+    }
     if (a === "go") { this._hidePanel(); if (!this.save.tuto && this.phase === "menu") this._startTuto(); else this._startMatch(); }
     else if (a === "tuto") { this._hidePanel(); this._startTuto(); }
     else if (a === "skip") this._endTuto(true);
@@ -338,6 +479,7 @@
     window.removeEventListener("blur", this._onBlur);
     document.removeEventListener("visibilitychange", this._onVis);
     try { if (this.renderer) { this.renderer.dispose(); if (this.renderer.forceContextLoss) this.renderer.forceContextLoss(); } } catch (_) { }
+    this.mus = null;
     try { if (this.ac && this.ac.close) this.ac.close(); } catch (_) { }
     if (this.root && this.root.parentNode) this.root.parentNode.removeChild(this.root);
     this.root = null;
@@ -371,18 +513,41 @@
     renderer.setPixelRatio(clamp(window.devicePixelRatio || 1, 1, 1.75));
     var scene = new T.Scene();
     this.scene = scene;
-    var sky = v.sky || ["#2f8cff", "#aee4ff"];
-    scene.background = gradientTexture(sky[0], sky[1]);
-    scene.fog = new T.Fog(new T.Color(sky[1]), 30, 75);
     this.camera = new T.PerspectiveCamera(42, 1, 0.1, 120);
-    scene.add(new T.HemisphereLight(0xffffff, new T.Color((v.ground || ["#2fa862"])[0]), 1.25));
-    var sun = new T.DirectionalLight(0xffffff, 1.7); sun.position.set(4, 10, 3); scene.add(sun);
-    // A cooler light from behind lifts the fighters off the background.
-    var rim = new T.DirectionalLight(0xbfd8ff, 0.7); rim.position.set(-5, 6, -8); scene.add(rim);
     this.grad = toonGradient();
-    this._arena(v, C);
+    this._buildSet(this._arenaId());
     this._resize();
   };
+  // Which arena the next match is in: the one picked in the menu, or (auto) one per opponent in turn.
+  Fight.prototype._arenaId = function () {
+    var a = this.save.arena;
+    if (ARENAS.hasOwnProperty(a)) return a;
+    return ARENA_IDS[this._oppIdx() % ARENA_IDS.length];
+  };
+  // Builds an arena as one group (lights, stage, stands, decor) so it can be swapped between matches.
+  Fight.prototype._buildSet = function (id) {
+    var scene = this.scene, C = E().C, v = ARENAS[id] || ARENAS.stade, set = new T.Group();
+    if (this.set) { scene.remove(this.set); disposeTree(this.set, this.grad); }
+    if (scene.background && scene.background.dispose) scene.background.dispose();
+    scene.background = gradientTexture(v.sky[0], v.sky[1]);
+    scene.fog = new T.Fog(new T.Color(v.fog || v.sky[1]), 30, 75);
+    this.arena = id; this.set = set; this.clouds = null; this.sea = null; this.stars = null; this.windows = null;
+    set.add(new T.HemisphereLight(0xffffff, new T.Color(v.ground[0]), v.hemi));
+    var sun = new T.DirectionalLight(v.sun[0], v.sun[1]); sun.position.set(4, 10, 3); set.add(sun);
+    // A cooler light from behind lifts the fighters off the background.
+    var rim = new T.DirectionalLight(v.rim[0], v.rim[1]); rim.position.set(-5, 6, -8); set.add(rim);
+    // _arena and _decor add their meshes to "this.scene": point it at the group while they run.
+    this.scene = set;
+    try { this._arena(v, C); } finally { this.scene = scene; }
+    scene.add(set);
+  };
+  function disposeTree(root, keep) {
+    root.traverse(function (o) {
+      if (o.geometry) o.geometry.dispose();
+      var ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+      ms.forEach(function (m) { if (m.map && m.map !== keep) m.map.dispose(); m.dispose(); });
+    });
+  }
 
   function gradientTexture(top, bottom) {
     var c = document.createElement("canvas"); c.width = 4; c.height = 256;
@@ -426,7 +591,8 @@
     stage.position.y = -0.6; scene.add(stage);
     // Ground and stands.
     var groundC = (v.ground || ["#2fa862", "#3cba70"])[0];
-    var ground = new T.Mesh(new T.PlaneGeometry(80, 80), this._mat(groundC));
+    // The beach is an island of sand in the sea; the other two stand on a wide floor.
+    var ground = new T.Mesh(v.kind === "beach" ? new T.CircleGeometry(31, 48) : new T.PlaneGeometry(80, 80), this._mat(groundC));
     ground.rotation.x = -Math.PI / 2; ground.position.y = -1.6; scene.add(ground);
     // Fences on the long sides: posts and a see-through mesh.
     var fc = document.createElement("canvas"); fc.width = 64; fc.height = 64;
@@ -484,7 +650,7 @@
   // Show dressing: LED strips round the stage, four light towers, banners on the stands, two big
   // screens with the names, trees and clouds far away. All cheap shapes, so phones keep up.
   Fight.prototype._decor = function (v, C, W, L) {
-    var scene = this.scene, self = this, accent = (v.court || {}).kitN || "#ff7a45", glowC = (v.crowd || [])[2] || "#3fd0ff";
+    var scene = this.scene, self = this, accent = (v.court || {}).kitN || "#ff7a45", glowC = v.glow || "#3fd0ff";
     // LED strips along the four top edges of the stage.
     this.leds = [];
     var ledMat = new T.MeshBasicMaterial({ color: new T.Color(glowC) }), ledEnd = new T.MeshBasicMaterial({ color: new T.Color("#ff3b3b") });
@@ -493,9 +659,9 @@
       var m = new T.Mesh(new T.BoxGeometry(b[0], b[1], b[2]), b[6]); m.position.set(b[3], b[4], b[5]); scene.add(m);
     });
     this.leds = [{ mat: ledMat, base: new T.Color(glowC) }, { mat: ledEnd, base: new T.Color("#ff3b3b") }];
-    // Light towers at the four corners, behind the stands (out of the way of the camera).
+    // Light towers at the four corners, behind the stands (out of the way of the camera). None on the beach.
     var poleMat = this._mat("#2b2f45"), lampMat = new T.MeshBasicMaterial({ color: 0xfff6c8 });
-    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(function (c) {
+    (v.kind === "beach" ? [] : [[1, 1], [1, -1], [-1, 1], [-1, -1]]).forEach(function (c) {
       var x = c[0] * (C.HX + 15), z = c[1] * (C.HZ + 15), h = 13;
       var pole = new T.Mesh(new T.CylinderGeometry(0.14, 0.2, h, 8), poleMat); pole.position.set(x, -1.6 + h / 2, z); scene.add(pole);
       var head = new T.Group(); head.position.set(x, -1.6 + h, z); scene.add(head);
@@ -530,17 +696,10 @@
       var leg = new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 5, 8), poleMat); leg.position.set(0, -4.5, -0.1); g.add(leg);
     });
     this._screens("", "");
-    // Trees round the ground, far away.
-    var trunk = this._mat("#7a4a2a"), leaf = this._mat(shade((v.ground || ["#2fa862"])[0], -0.25).getStyle()), leaf2 = this._mat(shade((v.ground || ["#2fa862"])[0], 0.1).getStyle());
-    var tg = new T.CylinderGeometry(0.25, 0.35, 2.4, 7), cg = new T.ConeGeometry(1.6, 3.6, 8), sg = new T.SphereGeometry(1.5, 10, 8);
-    for (var i = 0; i < 26; i++) {
-      var a = i / 26 * Math.PI * 2 + 0.11, r = 34 + (i % 3) * 4;
-      var tx = Math.cos(a) * r * 1.05, tz = Math.sin(a) * r * 0.95;
-      var tr = new T.Mesh(tg, trunk); tr.position.set(tx, -0.4, tz); scene.add(tr);
-      var cr = new T.Mesh(i % 2 ? cg : sg, i % 3 ? leaf : leaf2); cr.position.set(tx, i % 2 ? 2.4 : 1.8, tz); scene.add(cr);
-    }
-    // Clouds.
-    var cloudMat = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, fog: false }), puff = new T.SphereGeometry(1, 12, 10);
+    if (v.kind === "beach") this._beach(v, C); else if (v.kind === "roof") this._roof(v, C); else this._park(v, C);
+    // Clouds (none over the night rooftop).
+    if (v.clouds == null) return;
+    var cloudMat = new T.MeshBasicMaterial({ color: v.clouds, transparent: true, opacity: 0.9, fog: false }), puff = new T.SphereGeometry(1, 12, 10);
     this.clouds = [];
     for (var c = 0; c < 7; c++) {
       var cg2 = new T.Group(), ca = c / 7 * Math.PI * 2;
@@ -549,6 +708,74 @@
       cg2.lookAt(0, cg2.position.y, 0);
       scene.add(cg2); this.clouds.push(cg2);
     }
+  };
+  // Stadium: trees round the ground, far away.
+  Fight.prototype._park = function (v) {
+    var scene = this.scene;
+    var trunk = this._mat("#7a4a2a"), leaf = this._mat(shade(v.ground[0], -0.25).getStyle()), leaf2 = this._mat(shade(v.ground[0], 0.1).getStyle());
+    var tg = new T.CylinderGeometry(0.25, 0.35, 2.4, 7), cg = new T.ConeGeometry(1.6, 3.6, 8), sg = new T.SphereGeometry(1.5, 10, 8);
+    for (var i = 0; i < 26; i++) {
+      var a = i / 26 * Math.PI * 2 + 0.11, r = 34 + (i % 3) * 4;
+      var tx = Math.cos(a) * r * 1.05, tz = Math.sin(a) * r * 0.95;
+      var tr = new T.Mesh(tg, trunk); tr.position.set(tx, -0.4, tz); scene.add(tr);
+      var cr = new T.Mesh(i % 2 ? cg : sg, i % 3 ? leaf : leaf2); cr.position.set(tx, i % 2 ? 2.4 : 1.8, tz); scene.add(cr);
+    }
+  };
+  // Beach at sunset: the sea all round, a foam line, palm trees and parasols on the sand, a low sun.
+  Fight.prototype._beach = function (v) {
+    var scene = this.scene;
+    var seaMat = new T.MeshBasicMaterial({ color: new T.Color(v.sea) });
+    var sea = new T.Mesh(new T.PlaneGeometry(220, 220), seaMat); sea.rotation.x = -Math.PI / 2; sea.position.y = -1.75; scene.add(sea);
+    var foam = new T.Mesh(new T.RingGeometry(30.6, 32.2, 64), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 }));
+    foam.rotation.x = -Math.PI / 2; foam.position.y = -1.62; scene.add(foam);
+    this.sea = { mat: seaMat, base: new T.Color(v.sea), foam: foam };
+    var sunDisc = new T.Mesh(new T.CircleGeometry(6, 32), new T.MeshBasicMaterial({ color: 0xfff1b8, fog: false }));
+    sunDisc.position.set(48, 7, -62); sunDisc.lookAt(0, 7, 0); scene.add(sunDisc);
+    var halo = new T.Mesh(new T.CircleGeometry(11, 32), new T.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0.35, fog: false, depthWrite: false }));
+    halo.position.set(47.8, 7, -61.7); halo.lookAt(0, 7, 0); scene.add(halo);
+    var trunk = this._mat("#8a5a34"), leaf = this._mat("#2f9e5a"), leaf2 = this._mat("#3cb86a");
+    var seg = new T.CylinderGeometry(0.18, 0.24, 1.4, 7), frond = new T.BoxGeometry(2.6, 0.06, 0.55);
+    for (var i = 0; i < 12; i++) {
+      var a = i / 12 * Math.PI * 2 + 0.2, r = 27 + (i % 3) * 1.4, x = Math.cos(a) * r, z = Math.sin(a) * r, lean = 0.12 + (i % 4) * 0.05;
+      var palm = new T.Group(); palm.position.set(x, -1.6, z); palm.rotation.y = -a; scene.add(palm);
+      var top = new T.Group(); palm.add(top);
+      for (var k = 0; k < 3; k++) { var sgm = new T.Mesh(seg, trunk); sgm.position.set(k * lean * 1.4 + 0.7 * lean, 0.7 + k * 1.35, 0); sgm.rotation.z = -lean; palm.add(sgm); }
+      top.position.set(3 * lean * 1.4 + 0.3, 4.3, 0);
+      for (var f = 0; f < 5; f++) { var fr = new T.Mesh(frond, f % 2 ? leaf : leaf2), g = new T.Group(); g.rotation.y = f / 5 * Math.PI * 2; fr.position.x = 1.2; fr.rotation.z = -0.45; g.add(fr); top.add(g); }
+    }
+    var cols = ["#ff6b6b", "#ffcf6b", "#2ec4b6", "#ffffff"], pole = new T.CylinderGeometry(0.05, 0.05, 2.2, 6), cone = new T.ConeGeometry(1.3, 0.6, 10);
+    for (var u = 0; u < 10; u++) {
+      var ua = u / 10 * Math.PI * 2 + 0.5, ur = 28.6, ux = Math.cos(ua) * ur, uz = Math.sin(ua) * ur;
+      var p = new T.Mesh(pole, this._mat("#f4f1e8")); p.position.set(ux, -0.5, uz); scene.add(p);
+      var cn = new T.Mesh(cone, this._mat(cols[u % cols.length])); cn.position.set(ux, 0.75, uz); scene.add(cn);
+    }
+  };
+  // Rooftop at night: city towers all round with lit windows, below and above the roof, a moon and stars.
+  Fight.prototype._roof = function (v) {
+    var scene = this.scene;
+    var wc = document.createElement("canvas"); wc.width = 64; wc.height = 128;
+    var wg = wc.getContext("2d"); wg.fillStyle = "#15132e"; wg.fillRect(0, 0, 64, 128);
+    for (var yy = 4; yy < 128; yy += 10) for (var xx = 4; xx < 64; xx += 10) {
+      var r0 = Math.random(); wg.fillStyle = r0 < 0.45 ? "#ffd38a" : r0 < 0.55 ? "#9fd8ff" : r0 < 0.6 ? "#ff8fd0" : "#221f45"; wg.fillRect(xx, yy, 6, 6);
+    }
+    var wt = new T.CanvasTexture(wc); wt.colorSpace = T.SRGBColorSpace; wt.wrapS = wt.wrapT = T.RepeatWrapping;
+    var box = new T.BoxGeometry(1, 1, 1), mats = [];
+    for (var m = 0; m < 3; m++) { var t2 = wt.clone(); t2.needsUpdate = true; t2.repeat.set(1 + m, 2 + m); mats.push(new T.MeshBasicMaterial({ map: t2 })); }
+    var roofTop = new T.MeshBasicMaterial({ color: 0x15132e });
+    for (var i = 0; i < 44; i++) {
+      var a = i / 44 * Math.PI * 2 + (i % 2) * 0.05, r = 36 + (i % 4) * 6, h = 18 + ((i * 37) % 23), w = 4 + (i % 3) * 1.6;
+      var mt = mats[i % 3], b = new T.Mesh(box, [mt, mt, roofTop, roofTop, mt, mt]);
+      b.scale.set(w, h, w); b.position.set(Math.cos(a) * r, -22 + h / 2, Math.sin(a) * r); b.rotation.y = -a; scene.add(b);
+      if (i % 7 === 0) { var bl = new T.Mesh(new T.SphereGeometry(0.3, 8, 6), new T.MeshBasicMaterial({ color: 0xff3b3b, fog: false })); bl.position.set(b.position.x, -22 + h + 0.4, b.position.z); scene.add(bl); }
+    }
+    var moon = new T.Mesh(new T.CircleGeometry(3.2, 32), new T.MeshBasicMaterial({ color: 0xfff4d6, fog: false }));
+    moon.position.set(-40, 34, -52); moon.lookAt(0, 0, 0); scene.add(moon);
+    var pts = [];
+    for (var s2 = 0; s2 < 320; s2++) { var th = Math.random() * Math.PI * 2, ph = Math.random() * 1.2 + 0.2, rr = 70; pts.push(Math.cos(th) * Math.cos(ph) * rr, Math.sin(ph) * rr, Math.sin(th) * Math.cos(ph) * rr); }
+    var sg = new T.BufferGeometry(); sg.setAttribute("position", new T.Float32BufferAttribute(pts, 3));
+    var sm = new T.PointsMaterial({ color: 0xffffff, size: 0.6, fog: false, transparent: true, opacity: 0.9 });
+    scene.add(new T.Points(sg, sm));
+    this.stars = sm;
   };
   // The big screens: the two names, drawn again for each match.
   Fight.prototype._screens = function (a, b) {
@@ -573,6 +800,8 @@
       l.mat.color.copy(l.base).multiplyScalar(k);
     });
     if (this.clouds) this.clouds.forEach(function (c, i) { c.position.y += Math.sin(tt * 0.2 + i) * dt * 0.1; });
+    if (this.sea) { this.sea.mat.color.copy(this.sea.base).multiplyScalar(0.94 + 0.06 * Math.sin(tt * 0.8)); this.sea.foam.material.opacity = 0.55 + 0.25 * Math.sin(tt * 1.3); }
+    if (this.stars) this.stars.opacity = 0.75 + 0.2 * Math.sin(tt * 2.1);
   };
   function shade(hex, k) {
     var c = new T.Color(hex);
@@ -767,6 +996,7 @@
     this.phase = "match"; this.paused = false; this.lastTs = 0; this.slowT = 0; this.shake = 0; this.flash = 0;
     this.tipsThisMatch = {};
     this.seenSmashTell = false; this.blockedBy = 0;
+    if (this.scene && this._arenaId() !== this.arena) this._buildSet(this._arenaId());
     if (this.models) this.models.forEach(function (m) { this.scene.remove(m.holder); this.scene.remove(m.shadow); this.scene.remove(m.trail.mesh); if (m.mark) this.scene.remove(m.mark); if (m.youTag) this.scene.remove(m.youTag); }, this);
     this.models = [this._fighterModel(p, false), this._fighterModel(opp, !!opp.boss)];
     this._screens(p.name || "", opp.name || "");
@@ -984,6 +1214,7 @@
       this._coachTick();
     }
     if (this.scene) this._render(dt);
+    this._musicTick();
   };
 
   Fight.prototype._onEvent = function (e) {
@@ -1497,6 +1728,6 @@
   window.KR_FIGHT = {
     start: function (opts) { return new Fight(opts || {}); },
     load: loadThree,
-    _test: { loadSave: loadSave, setThree: function (m) { T = m; } }
+    _test: { loadSave: loadSave, setThree: function (m) { T = m; }, songStep: songStep, SONGS: SONGS, ARENAS: ARENAS, ARENA_IDS: ARENA_IDS }
   };
 })();

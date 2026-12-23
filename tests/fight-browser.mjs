@@ -252,6 +252,48 @@ async function playMatch(p, label, opts = {}) {
   await page.close();
 }
 
+// 5. Arenas and music (v86): the menu picks an arena, the match is in it, the music plays with the sound on.
+{
+  const p = await open("arenas", { width: 390, height: 844 }, true, "fr", { tuto: true });
+  const { page } = p;
+  await page.goto(BASE + "/index.html?lang=fr&duel=fight");
+  await page.waitForTimeout(600);
+  await page.evaluate(() => { const o = KR_UI.prototype._startDuel; KR_UI.prototype._startDuel = function () { window.__ui = this; return o.apply(this, arguments); }; });
+  await page.click('[data-action="play-duel"]');
+  await page.waitForFunction(() => { const b = document.querySelector('[data-fight="go"]'); return b && !b.disabled; }, null, { timeout: 30000 });
+  await page.evaluate(() => { window.__ui._duel.save.sound = true; });
+  const chips = await page.$$eval('[data-fight^="arena:"]', (b) => b.map((x) => x.textContent));
+  if (chips.length !== 4) fail("arenas: expected 4 arena buttons, got " + chips.join(","));
+  if (!(await page.$('[data-fight="music"]'))) fail("arenas: no music switch in the menu");
+  for (const id of ["plage", "toit", "stade"]) {
+    await page.click('[data-fight="arena:' + id + '"]');
+    await page.waitForTimeout(400);
+    const st = await page.evaluate((id) => ({ arena: window.__ui._duel._fight.arena, pressed: document.querySelector('[data-fight="arena:' + id + '"]').getAttribute("aria-pressed"),
+      fits: (() => { const c = document.querySelector(".kr-fight-card"); return c.scrollWidth <= c.clientWidth + 1 && c.getBoundingClientRect().right <= innerWidth; })() }), id);
+    if (st.arena !== id || st.pressed !== "true") fail("arenas: picking " + id + " gave " + JSON.stringify(st));
+    if (!st.fits) fail("arenas: the menu overflows the phone with " + id);
+    await p.shot("menu-" + id);
+    await page.click('[data-fight="go"]');
+    await page.waitForTimeout(2600);
+    await p.shot("fight-" + id);
+    const mu = await page.evaluate(() => { const f = window.__ui._duel._fight; return { arena: f.arena, music: f.mus ? f.mus.id : "", step: f.mus ? f.mus.step : -1 }; });
+    if (mu.arena !== id) fail("arenas: the match is not in " + id + ": " + JSON.stringify(mu));
+    if (mu.music !== id || mu.step < 1) fail("arenas: no music in " + id + ": " + JSON.stringify(mu));
+    await page.click(".kr-fight-exit");
+    if (!(await page.$('.kr-fight-panel [data-fight="music"]'))) fail("arenas: no music switch on the pause screen");
+    const paused = await page.evaluate(() => !window.__ui._duel._fight.mus);
+    if (!paused) fail("arenas: the music goes on during the pause");
+    await page.click('[data-fight="quit"]');
+    await page.waitForTimeout(300);
+  }
+  // The music switch is saved.
+  await page.click('[data-fight="music"]');
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("kr:fight") || "{}"));
+  if (saved.music !== false || saved.arena !== "stade") fail("arenas: the choices were not saved " + JSON.stringify(saved));
+  if (p.errors.length) fail("arenas errors: " + p.errors.slice(0, 3).join(" | "));
+  await page.close();
+}
+
 await browser.close();
 console.log(failed ? failed + " failed" : "fight browser test ok");
 process.exit(failed ? 1 : 0);

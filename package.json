@@ -6,7 +6,7 @@
     "serve": "python3 -m http.server 8123",
     "build:fr": "node tools/make-fr.mjs",
     "test:syntax": "for f in *.js tests/*.mjs tools/*.mjs; do node --check \"$f\" || exit 1; done",
-    "test:fast": "node tests/wording.test.mjs && node tests/pages.test.mjs && node tests/modules.test.mjs && node tests/fight-engine.test.mjs",
+    "test:fast": "node tests/wording.test.mjs && node tests/pages.test.mjs && node tests/modules.test.mjs && node tests/fight-engine.test.mjs && node tests/fight-music.test.mjs",
     "test:browser": "node tests/duel-rules.mjs && node tests/pages-browser.test.mjs",
     "test:a11y": "node tests/a11y.test.mjs",
     "test:smoke": "node tests/duel-smoke.mjs",
