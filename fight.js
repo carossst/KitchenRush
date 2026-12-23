@@ -423,7 +423,7 @@
     }
     // v87: the Duel's sound is off by default, so the switch for it sits here too, next to the music one.
     h += '<div class="kr-fight-chips">' + this._soundChip() +
-      '<button type="button" class="kr-fight-chip kr-fight-music" data-fight="music" aria-pressed="' + (this.save.music !== false) + '">' + esc(this.save.music !== false ? (t.musicOn || "Music: on") : (t.musicOff || "Music: off")) + '</button></div>';
+      '<button type="button" class="kr-fight-chip kr-fight-music' + (this._sfxOn() ? '' : ' kr-fight-chip--dim') + '" data-fight="music" aria-pressed="' + (this.save.music !== false) + '">' + esc(this.save.music !== false ? (t.musicOn || "Music: on") : (t.musicOff || "Music: off")) + '</button></div>';
     return h + '</div>';
   };
   Fight.prototype._soundChip = function () {
@@ -466,6 +466,7 @@
       try { this.o.toggleSound(); } catch (_) { }
       var sb = this.panelEl.querySelector('[data-fight="sound"]'), on = this._sfxOn(), ts = this.t;
       if (sb) { sb.setAttribute("aria-pressed", String(on)); sb.textContent = on ? (ts.soundOn || "Sound: on") : (ts.soundOff || "Sound: off"); }
+      var mc = this.panelEl.querySelector('[data-fight="music"]'); if (mc) mc.classList.toggle("kr-fight-chip--dim", !on);   // no music without sound
       this._sfx("bell");   // also wakes the sound on a phone, which needs a tap first
       return;
     }
@@ -1506,7 +1507,7 @@
       // camera turns a little toward your side (you nearer, them a step back): the fighters come out half as tall again.
       // More room when someone is down or in the air, so a body on the floor stays in the picture.
       var por = this.portrait, margin = por ? 0.95 : 1.7, ob = por && !this.reduced ? PORTRAIT_TURN : 0;
-      if (a.state === "down" || b.state === "down" || a.y > 0.25 || b.y > 0.25) margin += por ? 0.9 : 0.3;
+      if (a.state === "down" || b.state === "down" || a.y > 0.25 || b.y > 0.25) margin += por ? 1.3 : 0.3;
       var dist = clamp((d * Math.cos(ob) / 2 + margin) / tanH, por ? 4.6 : this.short ? 6.2 : 5.6, 16);
       if (!this.camN) this.camN = { x: nx, z: nz };
       var k = 1 - Math.exp(-dt * 5);

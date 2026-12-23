@@ -3069,5 +3069,6 @@ body:has(.kr-duel) #update-toast {
 }
 .kr-fight-chip[aria-pressed="true"] { background: #ffd60a; color: #14142a; border-color: #ffd60a; }
 .kr-fight-chip:focus-visible { outline: 3px solid #3fd0ff; outline-offset: 2px; }
-.kr-fight-music { min-width: 160px; }
+.kr-fight-music { min-width: 136px; }
+.kr-fight-chip--dim { opacity: .5; }
 .kr-fight-music[aria-pressed="true"] { background: rgb(60 230 140 / .16); color: rgb(var(--text)); border-color: #3ce68c; }
