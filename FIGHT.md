@@ -56,6 +56,12 @@ Le nom du coup s'affiche au-dessus du personnage quand il le lance. Le menu du c
 - Coup critique (Coup précis en contre) : ralenti, éclair doré, « Critique ! ». Petit ralenti sur chaque gros coup.
 - Sons propres au combat, faits dans le navigateur (aucun fichier) : élan, impact, gros impact, garde, parade (son métallique), prise, critique, super, cloche de manche, foule au K.O. Ils suivent le réglage son du Duel.
 
+## Qui est qui, et la force des coups (version 85)
+
+- Un fin anneau aux pieds de chaque combattant (bleu pour vous, rouge pour l'adversaire), un badge VOUS sur votre barre de vie, et une flèche VOUS au-dessus de votre tête au début de chaque manche seulement (Caro trouvait la flèche permanente trop lourde).
+- La liste des coups, ouverte dans le menu et la pause : pour chaque attaque, le bouton ou la touche, la puissance et la vitesse en points (1 à 3), et ce qu'elle fait. Les trois coups de votre style et votre super de la même façon, puis la défense. Le bouton Combattre est au-dessus de la liste.
+- Les boutons d'attaque montrent leur puissance en points, et chaque coup qui touche affiche ses dégâts en chiffres.
+
 ## Combos (version 84)
 
 Après un coup qui touche, le bouton suivant part tout de suite (plus vite que d’habitude) :

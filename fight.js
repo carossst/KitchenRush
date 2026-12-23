@@ -246,9 +246,10 @@
     var how = function (id, slot) {
       var b = btnName(id), key = MOVE_KEYS[id] === "Espace" ? (t.keySpace || "Space") : MOVE_KEYS[id];
       var pre = slot === "f" ? "\u2192 + " : slot === "b" ? "\u2190 + " : "";
-      return pre + (touch ? b : key + " (" + b + ")");
+      return pre + (touch ? (t.btnWord || "button") + " " + b : key + " (" + b + ")");
     };
-    var split = function (line) { var i = String(line || "").indexOf(":"); return i < 0 ? [line || "", ""] : [line.slice(0, i).trim(), line.slice(i + 1).trim()]; };
+    var cap = function (x) { return x ? x.charAt(0).toUpperCase() + x.slice(1) : x; };
+    var split = function (line) { var i = String(line || "").indexOf(":"); return i < 0 ? [line || "", ""] : [line.slice(0, i).trim(), cap(line.slice(i + 1).trim())]; };
     var row = function (name, howTxt, m, desc) {
       var f = moveForce(m), sp = moveSpeed(m);
       return '<li class="kr-fight-mv"><span class="kr-fight-mv-name">' + esc(name) + '</span><span class="kr-fight-mv-how">' + esc(howTxt) + '</span>' +
@@ -287,9 +288,10 @@
       (opp.tag ? '<p class="kr-muted">' + esc(opp.tag) + '</p>' : '') +
       '<p>' + esc(t.intro || "") + '</p>' +
       (p.supName ? '<p class="kr-muted kr-fight-small">' + esc((t.yourSuper || "Your super: {name}").replace("{name}", p.supName)) + '</p>' : '') +
-      this._howHtml(true) +
+      // The buttons come before the move list, so Fight is in reach without scrolling on a phone.
       '<button class="kr-btn kr-btn--primary" data-fight="go">' + esc(t.start || "Fight") + '</button>' +
       (this.save.tuto ? '<button class="kr-btn kr-btn--ghost" data-fight="tuto">' + esc((t.tuto || {}).btn || "Tutorial") + '</button>' : '') +
+      this._howHtml(true) +
       '<button class="kr-btn kr-btn--ghost" data-fight="exit">' + esc(t.back || "Back to the Duel") + '</button>');
     if (!this.scene) this._prepare();
   };
@@ -1108,12 +1110,13 @@
     }
   };
 
-  // Who is who: a ring at each fighter's feet (blue you, red them) and a YOU arrow over your head.
+  // Who is who, kept light (Caro: "un peu lourd"): a thin ring at each fighter's feet (blue you, red them), and a YOU
+  // arrow over your head only for the first moments of each round.
   Fight.prototype._markers = function () {
     var self = this;
     this.models.forEach(function (md, i) {
       var col = i === 0 ? 0x3fd0ff : 0xff5a4f;
-      var ring = new T.Mesh(new T.RingGeometry(0.42, 0.52, 40), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, depthWrite: false, side: T.DoubleSide }));
+      var ring = new T.Mesh(new T.RingGeometry(0.46, 0.5, 40), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, depthWrite: false, side: T.DoubleSide }));
       ring.rotation.x = -Math.PI / 2; self.scene.add(ring); md.mark = ring;
     });
     var cv = document.createElement("canvas"); cv.width = 256; cv.height = 128;
@@ -1474,7 +1477,12 @@
     md.holder.rotation.y = f.face;
     md.shadow.position.set(f.x, 0.015, f.z);
     if (md.mark) { md.mark.position.set(f.x, 0.02, f.z); md.mark.visible = !f.ringout; }
-    if (md.youTag) { md.youTag.position.set(f.x, f.y + hop + md.height + 0.45 + Math.sin(tt * 4) * 0.04, f.z); md.youTag.visible = !f.ringout && md.pose && md.pose.lie < 0.5; }
+    if (md.youTag) {
+      // Shown during the round intro and 2 seconds into the round, then it fades out.
+      var showT = m.phase === "intro" ? 1 : m.phase === "fight" ? clamp((2 - m.pt) / 0.5, 0, 1) : 0;
+      md.youTag.position.set(f.x, f.y + hop + md.height + 0.45 + Math.sin(tt * 4) * 0.04, f.z);
+      md.youTag.material.opacity = showT; md.youTag.visible = showT > 0.01 && !f.ringout;
+    }
     md.shadow.visible = !f.ringout;
     md.stars.visible = !!(f.ko || st === "crush");
     if (md.stars.visible) md.stars.rotation.y += dt * 5;
