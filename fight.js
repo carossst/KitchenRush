@@ -441,6 +441,7 @@
     if (this.paused || !this.match) return;
     var t = this.t;
     this.paused = true; this.keys = {}; this.btn = {}; this.joy = null; this._joyDraw();
+    this._musicStop();
     this._panel('<p class="kr-duel-kicker">' + esc(t.paused || "Paused") + '</p>' + this._optsHtml(false) + this._howHtml(true) +
       '<button class="kr-btn kr-btn--primary" data-fight="resume">' + esc(t.resume || "Resume") + '</button>' +
       '<button class="kr-btn kr-btn--ghost" data-fight="quit">' + esc(t.quit || "Quit the fight") + '</button>');
@@ -1026,6 +1027,7 @@
     }
     writeSave(sv);
     this.phase = "result";
+    this._musicStop();
     this.padEl.hidden = true; this.coachEl.hidden = true; clearTimeout(this._tipT);
     this.btn = {}; this.joy = null; this._joyDraw();
     this._showResult();

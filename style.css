@@ -3064,9 +3064,10 @@ body:has(.kr-duel) #update-toast {
 .kr-fight-opt-label { font-size: 13px; font-weight: 800; color: rgb(var(--text-muted)); text-transform: uppercase; letter-spacing: .06em; }
 .kr-fight-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .kr-fight-chip {
-  min-height: 40px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  min-height: 40px; padding: 0 10px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
   background: rgb(255 255 255 / .06); color: rgb(var(--text)); border: 1px solid rgb(var(--border));
 }
 .kr-fight-chip[aria-pressed="true"] { background: #ffd60a; color: #14142a; border-color: #ffd60a; }
 .kr-fight-chip:focus-visible { outline: 3px solid #3fd0ff; outline-offset: 2px; }
 .kr-fight-music { min-width: 160px; }
+.kr-fight-music[aria-pressed="true"] { background: rgb(60 230 140 / .16); color: rgb(var(--text)); border-color: #3ce68c; }
