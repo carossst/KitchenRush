@@ -148,13 +148,17 @@
   };
   Fight.prototype._sideHtml = function (i) {
     var t = this.t;
-    return '<div class="kr-fight-side kr-fight-side--' + i + '"><div class="kr-fight-namerow"><span class="kr-fight-name"></span><span class="kr-fight-pips"></span></div>' +
+    return '<div class="kr-fight-side kr-fight-side--' + i + '"><div class="kr-fight-namerow">' + (i === 0 ? '<span class="kr-fight-you">' + esc(t.you || "YOU") + '</span>' : '') + '<span class="kr-fight-name"></span><span class="kr-fight-pips"></span></div>' +
       '<div class="kr-fight-hp"><b></b><i></i></div>' +
       '<div class="kr-fight-en"><span class="kr-fight-en-label">' + esc(t.energy || "Energy") + '</span>' +
       '<div class="kr-fight-meter"><i></i><em>' + esc(t.superReady || "SUPER!") + '</em></div></div></div>';
   };
+  // Attack buttons also show their force as dots, so the strong ones read at a glance.
+  var BTN_FORCE = { dink: 1, low: 1, drive: 2, special: 2, smash: 3, throw: 3, super: 3 };
   Fight.prototype._btnHtml = function (id, label) {
-    return '<button type="button" class="kr-fight-btn kr-fight-btn--' + id + '" data-fbtn="' + id + '">' + esc(label) + '</button>';
+    var f = BTN_FORCE[id];
+    return '<button type="button" class="kr-fight-btn kr-fight-btn--' + id + '" data-fbtn="' + id + '"><span>' + esc(label) + '</span>' +
+      (f ? '<small aria-hidden="true">' + dots(f) + '</small>' : '') + '</button>';
   };
 
   Fight.prototype._sound = function (n) { try { if (this.o.sound) this.o.sound(n); } catch (_) { } };
@@ -228,14 +232,42 @@
   };
   Fight.prototype._hidePanel = function () { this.panelEl.classList.remove("kr-fight-panel--on"); this.panelEl.innerHTML = ""; };
 
-  // open: the full move list unfolded (pause); the menu keeps it folded under its title, with your style shown.
+  // How strong and how quick a move is, as 1 to 3 dots (from its damage and its wind-up).
+  function moveForce(m) { return !m ? 0 : m.kind === "t" ? 3 : m.stance ? 0 : m.dmg >= 14 ? 3 : m.dmg >= 8 ? 2 : 1; }
+  function moveSpeed(m) { return !m || m.stance ? 0 : m.start <= 0.13 ? 3 : m.start <= 0.24 ? 2 : 1; }
+  function dots(n) { var o = ""; for (var i = 0; i < 3; i++) o += i < n ? "\u25cf" : "\u25cb"; return o; }
+  var MOVE_KEYS = { dink: "J", drive: "K", smash: "L", low: "B", throw: "G", special: "P", guard: "Espace", step: "U", super: "O" };
+  // The move list: each attack with how to do it (button or key) and its force and speed; then the defence.
+  // open: unfolded (the menu and the pause both open it: players asked how to do each move).
   Fight.prototype._howHtml = function (open) {
-    var t = this.t, mv = t.moves || {};
-    var rows = ["dink", "drive", "smash", "low", "guard", "lowGuard", "step", "parry", "throw", "combo", "special", "super"].map(function (k) { return mv[k] ? "<li>" + esc(mv[k]) + "</li>" : ""; }).join("");
-    var sup = (this.o.player || {}).sup || "power", st = (t.styles || {})[sup];
-    var style = st ? '<p class="kr-fight-how-title"><strong>' + esc((t.styleTitle || "Your style: {name}").replace("{name}", st.name || "")) + '</strong></p><ul class="kr-fight-how kr-fight-how--style">' +
-      [["n", t.slotN || "Special"], ["f", t.slotF || "\u2192 + Special"], ["b", t.slotB || "\u2190 + Special"]].map(function (x) { return st[x[0]] ? '<li><b>' + esc(x[1]) + '</b> ' + esc(st[x[0]]) + '</li>' : ""; }).join("") + '</ul>' : "";
-    return style + '<details class="kr-fight-how-box"' + (open ? " open" : "") + '><summary class="kr-fight-how-title"><strong>' + esc(t.howTitle || "Your moves") + '</strong></summary><ul class="kr-fight-how">' + rows + '</ul></details>' +
+    var t = this.t, mv = t.moves || {}, En = E(), self = this, touch = this.touch;
+    var sup = (this.o.player || {}).sup || "power", st = (t.styles || {})[sup] || {};
+    var btnName = function (id) { return t["btn" + id.charAt(0).toUpperCase() + id.slice(1)] || id; };
+    var how = function (id, slot) {
+      var b = btnName(id), key = MOVE_KEYS[id] === "Espace" ? (t.keySpace || "Space") : MOVE_KEYS[id];
+      var pre = slot === "f" ? "\u2192 + " : slot === "b" ? "\u2190 + " : "";
+      return pre + (touch ? b : key + " (" + b + ")");
+    };
+    var split = function (line) { var i = String(line || "").indexOf(":"); return i < 0 ? [line || "", ""] : [line.slice(0, i).trim(), line.slice(i + 1).trim()]; };
+    var row = function (name, howTxt, m, desc) {
+      var f = moveForce(m), sp = moveSpeed(m);
+      return '<li class="kr-fight-mv"><span class="kr-fight-mv-name">' + esc(name) + '</span><span class="kr-fight-mv-how">' + esc(howTxt) + '</span>' +
+        (f ? '<span class="kr-fight-mv-bars"><span>' + esc(t.force || "Power") + ' <b>' + dots(f) + '</b></span><span>' + esc(t.speed || "Speed") + ' <b>' + dots(sp) + '</b></span></span>' : "") +
+        (desc ? '<span class="kr-fight-mv-desc">' + esc(desc) + '</span>' : "") + '</li>';
+    };
+    var M = En.MOVES, SM = (En.STYLE_MOVES || {})[sup] || {};
+    var attacks = [["dink", M.dink], ["drive", M.drive], ["smash", M.smash], ["low", M.low], ["throw", M.throw]].map(function (x) {
+      var p2 = split(mv[x[0]]); return row(p2[0] || btnName(x[0]), how(x[0]), x[1], p2[1]);
+    }).join("");
+    var styleRows = ["n", "f", "b"].map(function (k) { var p2 = split(st[k]); return st[k] ? row(p2[0], how("special", k), SM[k], p2[1]) : ""; }).join("");
+    var sp = split(mv.super), supM = En.SUPERS[sup];
+    var superRow = row(sp[0] || "Super", how("super"), supM, sp[1]);
+    var defence = ["guard", "lowGuard", "step", "parry", "combo"].map(function (k) { return mv[k] ? "<li>" + esc(mv[k]) + "</li>" : ""; }).join("");
+    void self;
+    return '<details class="kr-fight-how-box"' + (open ? " open" : "") + '><summary class="kr-fight-how-title"><strong>' + esc(t.attacksTitle || t.howTitle || "Your moves") + '</strong></summary>' +
+        '<ul class="kr-fight-mvs">' + attacks + '</ul>' +
+        (styleRows ? '<p class="kr-fight-how-title"><strong>' + esc((t.styleTitle || "Your style: {name}").replace("{name}", st.name || "")) + '</strong></p><ul class="kr-fight-mvs kr-fight-mvs--style">' + styleRows + superRow + '</ul>' : '<ul class="kr-fight-mvs">' + superRow + '</ul>') +
+        '<p class="kr-fight-how-title"><strong>' + esc(t.defenceTitle || "Defence") + '</strong></p><ul class="kr-fight-how">' + defence + '</ul></details>' +
       '<p class="kr-muted kr-fight-small">' + esc(this.touch ? (t.touchLine || "") : (t.keysLine || "")) + '</p>' +
       '<p class="kr-muted kr-fight-small">' + esc(t.ringLine || "") + '</p>';
   };
@@ -255,7 +287,7 @@
       (opp.tag ? '<p class="kr-muted">' + esc(opp.tag) + '</p>' : '') +
       '<p>' + esc(t.intro || "") + '</p>' +
       (p.supName ? '<p class="kr-muted kr-fight-small">' + esc((t.yourSuper || "Your super: {name}").replace("{name}", p.supName)) + '</p>' : '') +
-      this._howHtml() +
+      this._howHtml(true) +
       '<button class="kr-btn kr-btn--primary" data-fight="go">' + esc(t.start || "Fight") + '</button>' +
       (this.save.tuto ? '<button class="kr-btn kr-btn--ghost" data-fight="tuto">' + esc((t.tuto || {}).btn || "Tutorial") + '</button>' : '') +
       '<button class="kr-btn kr-btn--ghost" data-fight="exit">' + esc(t.back || "Back to the Duel") + '</button>');
@@ -733,9 +765,10 @@
     this.phase = "match"; this.paused = false; this.lastTs = 0; this.slowT = 0; this.shake = 0; this.flash = 0;
     this.tipsThisMatch = {};
     this.seenSmashTell = false; this.blockedBy = 0;
-    if (this.models) this.models.forEach(function (m) { this.scene.remove(m.holder); this.scene.remove(m.shadow); this.scene.remove(m.trail.mesh); }, this);
+    if (this.models) this.models.forEach(function (m) { this.scene.remove(m.holder); this.scene.remove(m.shadow); this.scene.remove(m.trail.mesh); if (m.mark) this.scene.remove(m.mark); if (m.youTag) this.scene.remove(m.youTag); }, this);
     this.models = [this._fighterModel(p, false), this._fighterModel(opp, !!opp.boss)];
     this._screens(p.name || "", opp.name || "");
+    this._markers();
     if (!practice) this._vsSplash(p.name || "", opp.name || "");
     if (opp.boss) { this.models[1].aura.material.color.set(0xff3b3b); }
     this.balls = {};
@@ -977,6 +1010,7 @@
         if (e.big) this.crowd.jump = 1;
         if (e.side === 0 && e.move === "smash") this._smashHits = (this._smashHits || 0) + 1;
         if (e.by === 0 && e.side === 1) this._tip("chain");
+        if (e.dmg > 0) this._dmgPop(f, e.dmg, e.big || e.crit, e.side === 0);
         if (e.juggle) this._pop(f, pops.air || "In the air!", "gold");
         if (e.crit) {
           // Critical: slow motion, a gold flash, a bigger punch-in.
@@ -1074,6 +1108,35 @@
     }
   };
 
+  // Who is who: a ring at each fighter's feet (blue you, red them) and a YOU arrow over your head.
+  Fight.prototype._markers = function () {
+    var self = this;
+    this.models.forEach(function (md, i) {
+      var col = i === 0 ? 0x3fd0ff : 0xff5a4f;
+      var ring = new T.Mesh(new T.RingGeometry(0.42, 0.52, 40), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.85, depthWrite: false, side: T.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; self.scene.add(ring); md.mark = ring;
+    });
+    var cv = document.createElement("canvas"); cv.width = 256; cv.height = 128;
+    var g = cv.getContext("2d");
+    g.fillStyle = "#3fd0ff"; g.strokeStyle = "#14142a"; g.lineWidth = 8;
+    g.beginPath(); g.moveTo(108, 92); g.lineTo(148, 92); g.lineTo(128, 122); g.closePath(); g.stroke(); g.fill();
+    g.font = "900 64px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.strokeText(this.t.you || "YOU", 128, 50); g.fillText(this.t.you || "YOU", 128, 50);
+    var tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
+    var sp = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    sp.scale.set(0.9, 0.45, 1); sp.renderOrder = 10;
+    this.scene.add(sp); this.models[0].youTag = sp;
+  };
+  // Damage in numbers over the one who was hit (red when it is you).
+  Fight.prototype._dmgPop = function (f, n, big, mine) {
+    if (!this.camera) return;
+    var el = document.createElement("span");
+    el.className = "kr-fight-dmg" + (big ? " kr-fight-dmg--big" : "") + (mine ? " kr-fight-dmg--you" : "");
+    el.textContent = "-" + n;
+    this.popsEl.appendChild(el);
+    this.pops.push({ el: el, x: f.x + (Math.random() - 0.5) * 0.4, z: f.z, y: 1.7, life: 0.8 });
+    if (this.pops.length > 8) { var o = this.pops.shift(); if (o.el.parentNode) o.el.parentNode.removeChild(o.el); }
+  };
   // An expanding ring where a swing meets a body (or a paddle, for a block or a parry).
   Fight.prototype._ring = function (a, b, size, rgb) {
     if (!this.scene) return;
@@ -1410,6 +1473,8 @@
     md.root.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
     md.holder.rotation.y = f.face;
     md.shadow.position.set(f.x, 0.015, f.z);
+    if (md.mark) { md.mark.position.set(f.x, 0.02, f.z); md.mark.visible = !f.ringout; }
+    if (md.youTag) { md.youTag.position.set(f.x, f.y + hop + md.height + 0.45 + Math.sin(tt * 4) * 0.04, f.z); md.youTag.visible = !f.ringout && md.pose && md.pose.lie < 0.5; }
     md.shadow.visible = !f.ringout;
     md.stars.visible = !!(f.ko || st === "crush");
     if (md.stars.visible) md.stars.rotation.y += dt * 5;
