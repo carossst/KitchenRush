@@ -1002,7 +1002,7 @@
         quit: "Quitter le combat",
         round: "Manche {n}",
         finalRound: "Derni\u00e8re manche",
-        fight: "Combat !",
+        fight: "Combat\u00a0!",
         ko: "K.O. !",
         ringout: "Sortie !",
         time: "Temps !",
