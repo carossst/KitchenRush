@@ -1,6 +1,8 @@
 // fight.js - Fight mode (v82, v84): the Duel's characters fight in a 3D arena, at the paddle, like a 3D fighting game.
 // v84: a one-minute tutorial before the first fight, parries, combos with a hit counter, a big energy bar, swing trails,
 // hit flashes and a livelier arena (light towers, LED strips, screens, trees, confetti).
+// v85: a style per character (Special button, alone or with the stick forward or back), Low, low guard (Guard + down),
+// Throw; stronger poses and hit reactions, slow motion on critical hits, the fight's own sounds (Web Audio).
 // Rules and the computer opponent live in fight-engine.js; this file draws them with three.js (vendor/three.module.min.js,
 // loaded only when a fight starts) and handles the screens, the keys and the touch buttons.
 // Cartoon on purpose (the opponents are inspired by real players who agreed to a light likeness): hits throw sparks
@@ -37,11 +39,16 @@
   var SUPER_RGB = { reach: "63,208,255", touch: "180,140,255", power: "255,122,46", precision: "255,214,10", sprint: "60,230,140", pass: "255,93,162" };
   // Swing colours, the same on the trail, the wind-up glow and the touch buttons: green Dink (guard it), blue Drive
   // (sidestep it), orange Smash (sidestep it, a guard breaks).
-  var MOVE_RGB = { dink: "60,230,140", dink2: "60,230,140", dink3: "60,230,140", drive: "63,208,255", smash: "255,122,46" };
-  function moveRgb(mv) { return mv.id === "super" ? (SUPER_RGB[mv.sup] || "255,214,10") : (MOVE_RGB[mv.id] || "255,255,255"); }
+  var MOVE_RGB = { dink: "60,230,140", dink2: "60,230,140", dink3: "60,230,140", drive: "63,208,255", smash: "255,122,46", low: "255,93,162", throw: "255,255,255" };
+  // A Special takes the colour of its height: pink low, green high, blue mid.
+  function moveRgb(mv) {
+    if (mv.id === "super") return SUPER_RGB[mv.sup] || "255,214,10";
+    if (mv.id === "special") return mv.hi === "low" ? MOVE_RGB.low : mv.hi === "high" ? MOVE_RGB.dink : mv.crush || mv.launch ? MOVE_RGB.smash : MOVE_RGB.drive;
+    return MOVE_RGB[mv.id] || "255,255,255";
+  }
   // The tutorial: one short step each, done when the player does it once.
-  var TUTO = ["move", "dink", "combo", "guard", "parry", "step", "super"];
-  var TUTO_BTN = { dink: ["dink"], combo: ["dink", "drive"], guard: ["guard"], parry: ["guard"], step: ["step"], super: ["super"] };
+  var TUTO = ["move", "dink", "combo", "guard", "parry", "low", "lowguard", "throw", "step", "special", "super"];
+  var TUTO_BTN = { dink: ["dink"], combo: ["dink", "drive"], guard: ["guard"], parry: ["guard"], low: ["low"], lowguard: ["guard"], throw: ["throw"], step: ["step"], special: ["special"], super: ["super"] };
 
   // ───────────────────────── Fight ─────────────────────────
   function Fight(opts) {
@@ -83,9 +90,9 @@
       '<div class="kr-fight-pad" hidden>' +
         '<div class="kr-fight-joy" aria-hidden="true"><i></i></div>' +
         '<div class="kr-fight-btns">' +
-          this._btnHtml("step", t.btnStep || "Step") + this._btnHtml("super", t.btnSuper || "Super") +
-          this._btnHtml("drive", t.btnDrive || "Drive") + this._btnHtml("smash", t.btnSmash || "Smash") +
-          this._btnHtml("guard", t.btnGuard || "Guard") + this._btnHtml("dink", t.btnDink || "Dink") +
+          this._btnHtml("step", t.btnStep || "Step") + this._btnHtml("throw", t.btnThrow || "Throw") + this._btnHtml("super", t.btnSuper || "Super") +
+          this._btnHtml("special", t.btnSpecial || "Special") + this._btnHtml("drive", t.btnDrive || "Drive") + this._btnHtml("smash", t.btnSmash || "Smash") +
+          this._btnHtml("guard", t.btnGuard || "Guard") + this._btnHtml("low", t.btnLow || "Low") + this._btnHtml("dink", t.btnDink || "Dink") +
         '</div>' +
       '</div>' +
       '<div class="kr-fight-panel"></div>';
@@ -141,16 +148,74 @@
   };
   Fight.prototype._sideHtml = function (i) {
     var t = this.t;
-    return '<div class="kr-fight-side kr-fight-side--' + i + '"><div class="kr-fight-namerow"><span class="kr-fight-name"></span><span class="kr-fight-pips"></span></div>' +
+    return '<div class="kr-fight-side kr-fight-side--' + i + '"><div class="kr-fight-namerow">' + (i === 0 ? '<span class="kr-fight-you">' + esc(t.you || "YOU") + '</span>' : '') + '<span class="kr-fight-name"></span><span class="kr-fight-pips"></span></div>' +
       '<div class="kr-fight-hp"><b></b><i></i></div>' +
       '<div class="kr-fight-en"><span class="kr-fight-en-label">' + esc(t.energy || "Energy") + '</span>' +
       '<div class="kr-fight-meter"><i></i><em>' + esc(t.superReady || "SUPER!") + '</em></div></div></div>';
   };
+  // Attack buttons also show their force as dots, so the strong ones read at a glance.
+  var BTN_FORCE = { dink: 1, low: 1, drive: 2, special: 2, smash: 3, throw: 3, super: 3 };
   Fight.prototype._btnHtml = function (id, label) {
-    return '<button type="button" class="kr-fight-btn kr-fight-btn--' + id + '" data-fbtn="' + id + '">' + esc(label) + '</button>';
+    var f = BTN_FORCE[id];
+    return '<button type="button" class="kr-fight-btn kr-fight-btn--' + id + '" data-fbtn="' + id + '"><span>' + esc(label) + '</span>' +
+      (f ? '<small aria-hidden="true">' + dots(f) + '</small>' : '') + '</button>';
   };
 
   Fight.prototype._sound = function (n) { try { if (this.o.sound) this.o.sound(n); } catch (_) { } };
+  // The fight's own sounds (v85), made with Web Audio: no files. Same on/off as the Duel's sound.
+  Fight.prototype._sfxOn = function () { try { return typeof this.o.soundOn === "function" ? !!this.o.soundOn() : false; } catch (_) { return false; } };
+  Fight.prototype._ac = function () {
+    if (!this.ac) {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+      try { this.ac = new AC(); } catch (_) { return null; }
+      this.master = this.ac.createGain(); this.master.gain.value = 0.45; this.master.connect(this.ac.destination);
+      var n = this.ac.sampleRate, buf = this.ac.createBuffer(1, n, n), d = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      this.noiseBuf = buf;
+    }
+    if (this.ac.state === "suspended" && this.ac.resume) try { this.ac.resume(); } catch (_) { }
+    return this.ac;
+  };
+  Fight.prototype._tone = function (type, f0, f1, dur, vol, at) {
+    var ac = this.ac, t = ac.currentTime + (at || 0), o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02);
+  };
+  Fight.prototype._noise = function (filter, f0, f1, dur, vol, at, q) {
+    var ac = this.ac, t = ac.currentTime + (at || 0), src = ac.createBufferSource(), bq = ac.createBiquadFilter(), g = ac.createGain();
+    src.buffer = this.noiseBuf; bq.type = filter; bq.Q.value = q || 1;
+    bq.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) bq.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.02, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bq); bq.connect(g); g.connect(this.master); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.02);
+  };
+  Fight.prototype._sfx = function (name, k) {
+    if (!this._sfxOn() || !this._ac()) return;
+    k = k || 1;
+    try {
+      switch (name) {
+        case "swing": this._noise("bandpass", 700, 2600 * k, 0.13, 0.12 * k, 0, 2); break;
+        case "whoosh": this._noise("bandpass", 500, 1800, 0.22, 0.14, 0, 1.5); break;
+        case "hit": this._noise("bandpass", 1400, 700, 0.07, 0.45 * k, 0, 1.2); this._tone("sine", 170, 60, 0.12, 0.5 * k); break;
+        case "heavy": this._noise("lowpass", 900, 200, 0.2, 0.6, 0, 0.8); this._tone("sine", 120, 38, 0.28, 0.75); this._tone("triangle", 240, 90, 0.1, 0.25); break;
+        case "slam": this._sfx("heavy"); this._noise("lowpass", 1200, 600, 0.6, 0.12, 0.05, 0.5); break;
+        case "crit": this._sfx("heavy"); this._tone("sawtooth", 300, 1300, 0.32, 0.12); this._tone("sine", 1300, 1300, 0.35, 0.12, 0.3); break;
+        case "block": this._noise("highpass", 2200, 2200, 0.05, 0.3, 0, 0.7); this._tone("square", 620, 480, 0.06, 0.08); break;
+        case "parry": [880, 1320, 2210].forEach(function (f, i) { this._tone("sine", f, f * 0.99, 0.45 - i * 0.1, 0.22 - i * 0.05); }, this); this._noise("highpass", 3000, 3000, 0.04, 0.3); break;
+        case "grab": this._noise("lowpass", 500, 300, 0.12, 0.4); this._tone("sine", 200, 120, 0.1, 0.3); break;
+        case "super": this._tone("sawtooth", 220, 880, 0.35, 0.12); this._noise("bandpass", 800, 3000, 0.4, 0.15, 0, 1); break;
+        case "round": this._tone("sine", 660, 660, 0.5, 0.25); this._tone("sine", 990, 990, 0.6, 0.18, 0.08); break;
+        case "bell": this._tone("sine", 880, 880, 0.4, 0.2); this._tone("sine", 1320, 1320, 0.5, 0.15, 0.1); break;
+        case "ko": this._sfx("heavy"); this._noise("lowpass", 1800, 1200, 1.3 * k, 0.16 * k, 0.15, 0.4); this._noise("bandpass", 1000, 1600, 1.0, 0.08 * k, 0.3, 0.8); break;
+      }
+    } catch (_) { }
+  };
+  // Name of the Special a fighter is doing (from the wording), shown over its head.
+  Fight.prototype._specialName = function (f) {
+    var st = (this.t.styles || {})[f.sup], mv = f.move;
+    if (!st || !mv || !mv.slot) return "";
+    var line = st[mv.slot] || ""; return line.split(/\s*:\s*/)[0];
+  };
   Fight.prototype._buzz = function (n) { try { if (this.o.haptic && !this.reduced) this.o.haptic(n); } catch (_) { } };
 
   // Opponent for the current stage: the Duel ladder in order (6 + the boss), then a tougher world.
@@ -167,10 +232,43 @@
   };
   Fight.prototype._hidePanel = function () { this.panelEl.classList.remove("kr-fight-panel--on"); this.panelEl.innerHTML = ""; };
 
-  Fight.prototype._howHtml = function () {
-    var t = this.t, mv = t.moves || {};
-    var rows = ["dink", "drive", "smash", "guard", "step", "parry", "combo", "super"].map(function (k) { return mv[k] ? "<li>" + esc(mv[k]) + "</li>" : ""; }).join("");
-    return '<p class="kr-fight-how-title"><strong>' + esc(t.howTitle || "Your moves") + '</strong></p><ul class="kr-fight-how">' + rows + '</ul>' +
+  // How strong and how quick a move is, as 1 to 3 dots (from its damage and its wind-up).
+  function moveForce(m) { return !m ? 0 : m.kind === "t" ? 3 : m.stance ? 0 : m.dmg >= 14 ? 3 : m.dmg >= 8 ? 2 : 1; }
+  function moveSpeed(m) { return !m || m.stance ? 0 : m.start <= 0.13 ? 3 : m.start <= 0.24 ? 2 : 1; }
+  function dots(n) { var o = ""; for (var i = 0; i < 3; i++) o += i < n ? "\u25cf" : "\u25cb"; return o; }
+  var MOVE_KEYS = { dink: "J", drive: "K", smash: "L", low: "B", throw: "G", special: "P", guard: "Espace", step: "U", super: "O" };
+  // The move list: each attack with how to do it (button or key) and its force and speed; then the defence.
+  // open: unfolded (the menu and the pause both open it: players asked how to do each move).
+  Fight.prototype._howHtml = function (open) {
+    var t = this.t, mv = t.moves || {}, En = E(), self = this, touch = this.touch;
+    var sup = (this.o.player || {}).sup || "power", st = (t.styles || {})[sup] || {};
+    var btnName = function (id) { return t["btn" + id.charAt(0).toUpperCase() + id.slice(1)] || id; };
+    var how = function (id, slot) {
+      var b = btnName(id), key = MOVE_KEYS[id] === "Espace" ? (t.keySpace || "Space") : MOVE_KEYS[id];
+      var pre = slot === "f" ? "\u2192 + " : slot === "b" ? "\u2190 + " : "";
+      return pre + (touch ? (t.btnWord || "button") + " " + b : key + " (" + b + ")");
+    };
+    var cap = function (x) { return x ? x.charAt(0).toUpperCase() + x.slice(1) : x; };
+    var split = function (line) { var i = String(line || "").indexOf(":"); return i < 0 ? [line || "", ""] : [line.slice(0, i).trim(), cap(line.slice(i + 1).trim())]; };
+    var row = function (name, howTxt, m, desc) {
+      var f = moveForce(m), sp = moveSpeed(m);
+      return '<li class="kr-fight-mv"><span class="kr-fight-mv-name">' + esc(name) + '</span><span class="kr-fight-mv-how">' + esc(howTxt) + '</span>' +
+        (f ? '<span class="kr-fight-mv-bars"><span>' + esc(t.force || "Power") + ' <b>' + dots(f) + '</b></span><span>' + esc(t.speed || "Speed") + ' <b>' + dots(sp) + '</b></span></span>' : "") +
+        (desc ? '<span class="kr-fight-mv-desc">' + esc(desc) + '</span>' : "") + '</li>';
+    };
+    var M = En.MOVES, SM = (En.STYLE_MOVES || {})[sup] || {};
+    var attacks = [["dink", M.dink], ["drive", M.drive], ["smash", M.smash], ["low", M.low], ["throw", M.throw]].map(function (x) {
+      var p2 = split(mv[x[0]]); return row(p2[0] || btnName(x[0]), how(x[0]), x[1], p2[1]);
+    }).join("");
+    var styleRows = ["n", "f", "b"].map(function (k) { var p2 = split(st[k]); return st[k] ? row(p2[0], how("special", k), SM[k], p2[1]) : ""; }).join("");
+    var sp = split(mv.super), supM = En.SUPERS[sup];
+    var superRow = row(sp[0] || "Super", how("super"), supM, sp[1]);
+    var defence = ["guard", "lowGuard", "step", "parry", "combo"].map(function (k) { return mv[k] ? "<li>" + esc(mv[k]) + "</li>" : ""; }).join("");
+    void self;
+    return '<details class="kr-fight-how-box"' + (open ? " open" : "") + '><summary class="kr-fight-how-title"><strong>' + esc(t.attacksTitle || t.howTitle || "Your moves") + '</strong></summary>' +
+        '<ul class="kr-fight-mvs">' + attacks + '</ul>' +
+        (styleRows ? '<p class="kr-fight-how-title"><strong>' + esc((t.styleTitle || "Your style: {name}").replace("{name}", st.name || "")) + '</strong></p><ul class="kr-fight-mvs kr-fight-mvs--style">' + styleRows + superRow + '</ul>' : '<ul class="kr-fight-mvs">' + superRow + '</ul>') +
+        '<p class="kr-fight-how-title"><strong>' + esc(t.defenceTitle || "Defence") + '</strong></p><ul class="kr-fight-how">' + defence + '</ul></details>' +
       '<p class="kr-muted kr-fight-small">' + esc(this.touch ? (t.touchLine || "") : (t.keysLine || "")) + '</p>' +
       '<p class="kr-muted kr-fight-small">' + esc(t.ringLine || "") + '</p>';
   };
@@ -190,9 +288,10 @@
       (opp.tag ? '<p class="kr-muted">' + esc(opp.tag) + '</p>' : '') +
       '<p>' + esc(t.intro || "") + '</p>' +
       (p.supName ? '<p class="kr-muted kr-fight-small">' + esc((t.yourSuper || "Your super: {name}").replace("{name}", p.supName)) + '</p>' : '') +
-      this._howHtml() +
+      // The buttons come before the move list, so Fight is in reach without scrolling on a phone.
       '<button class="kr-btn kr-btn--primary" data-fight="go">' + esc(t.start || "Fight") + '</button>' +
       (this.save.tuto ? '<button class="kr-btn kr-btn--ghost" data-fight="tuto">' + esc((t.tuto || {}).btn || "Tutorial") + '</button>' : '') +
+      this._howHtml(true) +
       '<button class="kr-btn kr-btn--ghost" data-fight="exit">' + esc(t.back || "Back to the Duel") + '</button>');
     if (!this.scene) this._prepare();
   };
@@ -214,7 +313,7 @@
     if (this.paused || !this.match) return;
     var t = this.t;
     this.paused = true; this.keys = {}; this.btn = {}; this.joy = null; this._joyDraw();
-    this._panel('<p class="kr-duel-kicker">' + esc(t.paused || "Paused") + '</p>' + this._howHtml() +
+    this._panel('<p class="kr-duel-kicker">' + esc(t.paused || "Paused") + '</p>' + this._howHtml(true) +
       '<button class="kr-btn kr-btn--primary" data-fight="resume">' + esc(t.resume || "Resume") + '</button>' +
       '<button class="kr-btn kr-btn--ghost" data-fight="quit">' + esc(t.quit || "Quit the fight") + '</button>');
   };
@@ -239,6 +338,7 @@
     window.removeEventListener("blur", this._onBlur);
     document.removeEventListener("visibilitychange", this._onVis);
     try { if (this.renderer) { this.renderer.dispose(); if (this.renderer.forceContextLoss) this.renderer.forceContextLoss(); } } catch (_) { }
+    try { if (this.ac && this.ac.close) this.ac.close(); } catch (_) { }
     if (this.root && this.root.parentNode) this.root.parentNode.removeChild(this.root);
     this.root = null;
   };
@@ -667,9 +767,10 @@
     this.phase = "match"; this.paused = false; this.lastTs = 0; this.slowT = 0; this.shake = 0; this.flash = 0;
     this.tipsThisMatch = {};
     this.seenSmashTell = false; this.blockedBy = 0;
-    if (this.models) this.models.forEach(function (m) { this.scene.remove(m.holder); this.scene.remove(m.shadow); this.scene.remove(m.trail.mesh); }, this);
+    if (this.models) this.models.forEach(function (m) { this.scene.remove(m.holder); this.scene.remove(m.shadow); this.scene.remove(m.trail.mesh); if (m.mark) this.scene.remove(m.mark); if (m.youTag) this.scene.remove(m.youTag); }, this);
     this.models = [this._fighterModel(p, false), this._fighterModel(opp, !!opp.boss)];
     this._screens(p.name || "", opp.name || "");
+    this._markers();
     if (!practice) this._vsSplash(p.name || "", opp.name || "");
     if (opp.boss) { this.models[1].aura.material.color.set(0xff3b3b); }
     this.balls = {};
@@ -679,7 +780,7 @@
     this.sides.forEach(function (s) { s.lagV = 1; });
     this.camPos = null;
     this._resize();
-    this._sound("milestone");
+    this._sfx("round");
   };
 
   Fight.prototype._finishMatch = function () {
@@ -724,7 +825,7 @@
     tu.wait = almost ? 1.6 : 0.9; tu.tries = 0;
     this.tutoText.textContent = almost ? (tt.almost || "") : (tt.nice || "Nice!");
     this.tutoEl.classList.add("kr-fight-tuto--ok");
-    this._sound("milestone"); this._buzz("light");
+    this._sfx("bell"); this._buzz("light");
   };
   Fight.prototype._endTuto = function (skipped) {
     if (!this.tuto) return;
@@ -750,17 +851,20 @@
       if (tu.wait <= 0) { tu.i++; if (tu.i >= TUTO.length) this._endTuto(false); else { tu.next = m.time + 0.6; this._tutoShow(); } }
       return;
     }
-    var id = TUTO[tu.i], d = m.dist(), mx = 0;
-    if (id === "guard" || id === "parry" || id === "step") {
+    var id = TUTO[tu.i], d = m.dist(), mx = 0, guard = false;
+    if (id === "guard" || id === "parry" || id === "step" || id === "lowguard") {
       me.slow = 1;   // its swings come slower: easy to see coming
       var want = id === "step" ? 1.6 : 1.3;
       mx = d > want + 0.25 ? 1 : d < want - 0.35 ? -1 : 0;
-      if (En.free(me) && me.state !== "block" && m.time >= tu.next && d < want + 0.5) { m.press(1, id === "step" ? "smash" : "drive"); tu.next = m.time + 2.4; }
+      if (En.free(me) && me.state !== "block" && m.time >= tu.next && d < want + 0.5) { m.press(1, id === "step" ? "smash" : id === "lowguard" ? "low" : "drive"); tu.next = m.time + 2.4; }
     } else me.slow = 0;
+    // Low and Throw: it stands guarding, which both of them beat.
+    if (id === "low" || id === "throw") guard = me.state !== "grabbed";
     if (id === "super" && you.meter < En.C.METER_MAX && you.state !== "atk") you.meter = En.C.METER_MAX;
-    m.setInput(1, mx, 0, false);
+    m.setInput(1, mx, 0, guard, false);
     if (id === "move" && d < 1.6) this._tutoDone();
   };
+  function m_isLow(e) { return e.move === "low"; }
   Fight.prototype._tutoEvent = function (e) {
     var tu = this.tuto; if (!tu || tu.wait > 0) return;
     var id = TUTO[tu.i];
@@ -770,6 +874,10 @@
     else if (id === "parry" && e.type === "parry" && e.side === 0) this._tutoDone();
     else if (id === "parry" && e.type === "block" && e.side === 0 && ++tu.tries >= 3) this._tutoDone(true);
     else if (id === "step" && e.type === "evade" && e.side === 0) this._tutoDone();
+    else if (id === "low" && e.type === "hit" && e.by === 0 && (e.move === "low" || e.hi === "low")) this._tutoDone();
+    else if (id === "lowguard" && (e.type === "block" || e.type === "parry") && e.side === 0 && m_isLow(e)) this._tutoDone();
+    else if (id === "throw" && e.type === "hit" && e.by === 0 && e.throw) this._tutoDone();
+    else if (id === "special" && ((e.type === "hit" && e.by === 0 && e.special) || (e.type === "parry" && e.side === 0 && e.stance) || (e.type === "swing" && e.side === 0 && e.move === "special" && ++tu.tries >= 2))) this._tutoDone();
     else if (id === "super" && e.type === "hit" && e.by === 0 && e.move === "super") this._tutoDone();
   };
 
@@ -783,7 +891,7 @@
   };
 
   // ───────────────────────── Input ─────────────────────────
-  var KEYMAP = { j: "dink", z: "dink", k: "drive", x: "drive", l: "smash", c: "smash", u: "step", shift: "step", o: "super", e: "super" };
+  var KEYMAP = { j: "dink", z: "dink", k: "drive", x: "drive", l: "smash", c: "smash", u: "step", shift: "step", o: "super", e: "super", b: "low", v: "low", g: "throw", f: "throw", p: "special", r: "special" };
   Fight.prototype._key = function (e, down) {
     if (!this.root) return;
     var k = String(e.key || "").toLowerCase();
@@ -805,8 +913,10 @@
   Fight.prototype._press = function (what) {
     if (!this.match || this.match.phase === "over") return;
     if (what === "super" && this.match.f[0].meter < E().C.METER_MAX) return;
-    if (what === "step") this._readStick(true);
-    this.match.press(0, what);
+    this._readStick(true);
+    // The stick says which Special: towards the opponent (forward), away (back) or neither.
+    var i = this.match.f[0].inp, dir = i.mx > 0.5 ? "f" : i.mx < -0.5 ? "b" : "n";
+    this.match.press(0, what, dir);
   };
   Fight.prototype._btnDown = function (id) {
     if (this.phase !== "match" || this.paused) return;
@@ -848,7 +958,8 @@
       if (Math.abs(dy) > 14) mz = clamp(-dy / 40, -1, 1);
     }
     var guard = !!(k[" "] || k.i || this.btn.guard);
-    this.match.setInput(0, mx, mz, guard);
+    // Guard with the stick pulled down (or the down arrow): a crouching guard.
+    this.match.setInput(0, mx, mz, guard, guard && mz < -0.4);
   };
 
   // ───────────────────────── Loop ─────────────────────────
@@ -881,18 +992,35 @@
     switch (e.type) {
       case "round": this._banner(e.final ? (t.finalRound || "Final round") : (t.round || "Round {n}").replace("{n}", e.n), 1400); break;
       case "fight": this._banner(t.fight || "Fight!", 700, "go"); break;
-      case "swing": if (e.side === 1 && e.move === "smash") this._tip("smash"); break;
+      case "swing":
+        if (e.side === 1 && e.move === "smash") this._tip("smash");
+        if (e.side === 1 && m.f[1].move && m.f[1].move.hi === "low") this._tip("low");
+        if (e.move === "special") { var fs = m.f[e.side], nm = this._specialName(fs); if (nm) this._pop(fs, nm, e.side === 0 ? "good" : "hot"); }
+        this._sfx("swing", e.move === "smash" || e.move === "special" ? 1.2 : 1);
+        break;
+      case "duck": this._pop(m.f[e.side], pops.duck || "Ducked!", e.side === 0 ? "good" : ""); this._sfx("whoosh"); break;
+      case "grab": this._pop(m.f[e.side], pops.grab || "Caught!", "hot"); this._sfx("grab"); if (e.side === 0) this._tip("grabbed"); break;
+      case "tech": this._pop(m.f[e.side], pops.tech || "Throw broken!", e.side === 0 ? "good" : ""); this._ring(m.f[e.by], m.f[e.side], 1, "255,255,255"); this._sfx("parry"); break;
+      case "armor": this._pop(m.f[e.side], pops.armor || "Armour!", "hot"); this._spark(m.f[e.side], 0.7, "255,160,60"); this._sfx("hit", 0.6); break;
       case "hit": {
         var f = m.f[e.side], model = this.models[e.side];
         this._spark(f, e.big ? 1.5 : 1, e.sup ? SUPER_RGB[e.sup] : null);
         this.shake = Math.max(this.shake, e.big ? 0.22 : 0.08);
-        this._sound(e.big ? "smash" : "bounce");
+        
         if (e.side === 0) this._buzz(e.big ? "heavy" : "medium");
         if (e.counter) this._pop(f, pops.counter || "Counter!", "gold");
         if (e.big) this.crowd.jump = 1;
         if (e.side === 0 && e.move === "smash") this._smashHits = (this._smashHits || 0) + 1;
         if (e.by === 0 && e.side === 1) this._tip("chain");
+        if (e.dmg > 0) this._dmgPop(f, e.dmg, e.big || e.crit, e.side === 0);
         if (e.juggle) this._pop(f, pops.air || "In the air!", "gold");
+        if (e.crit) {
+          // Critical: slow motion, a gold flash, a bigger punch-in.
+          this._pop(f, pops.crit || "Critical!", "gold");
+          this.slowT = Math.max(this.slowT, 0.55); this.punch = 1.6; this.flash = Math.max(this.flash, 0.7);
+          this._sfx("crit");
+        } else if (e.big && !e.ball) this.slowT = Math.max(this.slowT, 0.12);
+        this._sfx(e.throw ? "slam" : e.big ? "heavy" : "hit");
         if (e.combo >= 2) this._comboShow(e.by, e.combo);
         model.flash = 1;
         this._ring(m.f[e.by], f, e.big ? 1.4 : 1, e.sup ? SUPER_RGB[e.sup] : e.big ? "255,214,10" : "255,255,255");
@@ -905,7 +1033,7 @@
         this._ring(m.f[e.by], pf, 1.5, "120,220,255");
         this._spark(pf, 1, "150,230,255");
         this.flash = 0.6; this.slowT = Math.max(this.slowT, 0.25); this.punch = 0.6;
-        this._sound("milestone"); if (e.side === 0) this._buzz("medium");
+        this._sfx("parry"); if (e.side === 0) this._buzz("medium");
         break;
       }
       case "comboEnd": this._comboEnd(e.side); break;
@@ -913,24 +1041,25 @@
         this._spark(m.f[e.side], 0.6, "200,230,255");
         this._ring(m.f[e.by], m.f[e.side], 0.8, "200,230,255");
         this._pop(m.f[e.side], pops.block || "Blocked", "");
-        this._sound("bounce");
+        this._sfx("block");
         if (e.side === 1) { this.blockedBy++; if (this.blockedBy >= 2) this._tip("crush"); }
         break;
       case "crush":
         this._pop(m.f[e.side], pops.crush || "Guard broken!", "hot");
         this._spark(m.f[e.side], 1.3, "255,160,60");
         this.shake = Math.max(this.shake, 0.15);
-        this._sound("smash");
+        this._sfx("heavy");
         break;
       case "evade":
         this._pop(m.f[e.side], pops.evade || "Dodged!", e.side === 0 ? "good" : "");
         break;
       case "fence": this._pop(m.f[e.side], pops.fence || "Fence!", ""); this.shake = Math.max(this.shake, 0.1); break;
+      case "land": if (this.models && this.models[e.side]) this.models[e.side].squash = 1; break;
       case "super": {
         var name = e.side === 0 ? (this.o.player || {}).supName : (this.oppInfo.supName || "");
         this._banner((name || "Super") + " !", 900, "super");
         this.flash = 1; this.slowT = 0.35;
-        this._sound("milestone");
+        this._sfx("super");
         break;
       }
       case "ko": {
@@ -940,7 +1069,7 @@
         if (e.perfect && how === "ko") setTimeout(function (self) { if (self.root) self._banner(self.t.perfect || "Perfect!", 1000, "go"); }, 1200, this);
         if (how === "ringout" && e.side === 1) this._ringedOut = true;
         this.slowT = 0.9; this.crowd.jump = 1;
-        this._sound(e.side === 0 ? "newBest" : "gameOver");
+        this._sfx("ko", e.side === 0 ? 1 : 0.7);
         break;
       }
       case "over": if (e.winner === 0) this._confetti(); this._finishMatch(); break;
@@ -981,6 +1110,36 @@
     }
   };
 
+  // Who is who, kept light (Caro: "un peu lourd"): a thin ring at each fighter's feet (blue you, red them), and a YOU
+  // arrow over your head only for the first moments of each round.
+  Fight.prototype._markers = function () {
+    var self = this;
+    this.models.forEach(function (md, i) {
+      var col = i === 0 ? 0x3fd0ff : 0xff5a4f;
+      var ring = new T.Mesh(new T.RingGeometry(0.46, 0.5, 40), new T.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45, depthWrite: false, side: T.DoubleSide }));
+      ring.rotation.x = -Math.PI / 2; self.scene.add(ring); md.mark = ring;
+    });
+    var cv = document.createElement("canvas"); cv.width = 256; cv.height = 128;
+    var g = cv.getContext("2d");
+    g.fillStyle = "#3fd0ff"; g.strokeStyle = "#14142a"; g.lineWidth = 8;
+    g.beginPath(); g.moveTo(108, 92); g.lineTo(148, 92); g.lineTo(128, 122); g.closePath(); g.stroke(); g.fill();
+    g.font = "900 64px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.strokeText(this.t.you || "YOU", 128, 50); g.fillText(this.t.you || "YOU", 128, 50);
+    var tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace;
+    var sp = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+    sp.scale.set(0.9, 0.45, 1); sp.renderOrder = 10;
+    this.scene.add(sp); this.models[0].youTag = sp;
+  };
+  // Damage in numbers over the one who was hit (red when it is you).
+  Fight.prototype._dmgPop = function (f, n, big, mine) {
+    if (!this.camera) return;
+    var el = document.createElement("span");
+    el.className = "kr-fight-dmg" + (big ? " kr-fight-dmg--big" : "") + (mine ? " kr-fight-dmg--you" : "");
+    el.textContent = "-" + n;
+    this.popsEl.appendChild(el);
+    this.pops.push({ el: el, x: f.x + (Math.random() - 0.5) * 0.4, z: f.z, y: 1.7, life: 0.8 });
+    if (this.pops.length > 8) { var o = this.pops.shift(); if (o.el.parentNode) o.el.parentNode.removeChild(o.el); }
+  };
   // An expanding ring where a swing meets a body (or a paddle, for a block or a parry).
   Fight.prototype._ring = function (a, b, size, rgb) {
     if (!this.scene) return;
@@ -1211,13 +1370,32 @@
       var ph = tt * 9;
       P.lHX = -0.3 + Math.sin(ph) * 0.45; P.rHX = -0.3 - Math.sin(ph) * 0.45;
       P.lKX = 0.5 + Math.max(0, -Math.sin(ph)) * 0.5; P.rKX = 0.5 + Math.max(0, Math.sin(ph)) * 0.5;
+    } else if ((st === "block" || st === "bstun") && f.low) {
+      // Crouching guard: knees bent, paddle held low in front.
+      P.sX = -0.9; P.sZ = -s * 0.3; P.eX = -1.2; P.wX = -0.8; P.wZ = s * 0.3; P.weX = -1.3; P.spY = 0; P.spX = 0.3; P.hdX = -0.2;
+      P.hipsY = 0.6; P.lHX = -1.1; P.lKX = 1.7; P.rHX = -0.7; P.rKX = 1.5; P.padX = -0.4; speed = 30;
+      if (st === "bstun") P.spX = 0.15;
     } else if (st === "block" || st === "bstun") {
       P.sX = -1.45; P.sZ = -s * 0.35; P.eX = -1.75; P.wX = -1.2; P.wZ = s * 0.3; P.weX = -1.6; P.spY = 0; P.hipsY = 0.84;
+      P.lHX = -0.5; P.lKX = 0.8; P.rHX = 0.1; P.rKX = 0.6;
       if (st === "bstun") P.spX = -0.12;
     } else if (st === "step") {
       P.spZ = -f.stepDir * 0.35; P.lHZ = 0.35; P.rHZ = -0.35; P.hipsY = 0.82;
     } else if (st === "hstun") {
-      P.spX = -0.45; P.hdX = -0.3; P.sX = 0.3; P.sZ = s * 0.9; P.wX = 0.3; P.wZ = -s * 0.9; P.eX = -0.3; P.weX = -0.3; speed = 30;
+      // Hit reaction by where the hit came from: thrown back by a vertical, twisted by a horizontal, buckled by a low.
+      var kick = 1 - Math.min(1, f.st / 0.25) * 0.35;
+      if (f.hitHi === "low") { P.hipsY = 0.7; P.lKX = 1.3; P.rKX = 1.0; P.lHX = -0.8; P.spX = 0.35 * kick; P.hdX = 0.3; }
+      else if (f.hitKind === "v") { P.spX = -0.7 * kick; P.hdX = -0.5 * kick; P.hipsY = 0.84; P.lHX = 0.2; P.rHX = -0.6; }
+      else { P.spX = -0.3 * kick; P.spY = -s * 0.9 * kick; P.spZ = s * 0.3 * kick; P.hdX = -0.2; }
+      P.sX = 0.3; P.sZ = s * 0.9; P.wX = 0.3; P.wZ = -s * 0.9; P.eX = -0.3; P.weX = -0.3; speed = 32;
+    } else if (st === "throwing") {
+      // The throw: both hands on the other one, a spin.
+      var tu = Math.min(1, f.st / (En.C.THROW_TECH || 0.4));
+      P.sX = -1.5; P.eX = -0.4; P.wX = -1.5; P.weX = -0.4; P.sZ = s * 0.1; P.wZ = -s * 0.1;
+      P.spY = s * lerp(0, -1.4, tu); P.spX = 0.25; P.hipsY = 0.78; P.lHX = -0.8; P.lKX = 1.0; P.rHX = 0.4; speed = 26;
+    } else if (st === "grabbed") {
+      P.spX = -0.35; P.hdX = -0.4; P.hipsY = 0.98; P.sX = -0.6 + Math.sin(tt * 18) * 0.5; P.wX = -0.6 - Math.sin(tt * 18) * 0.5; P.eX = -0.5; P.weX = -0.5;
+      P.lHX = -0.5 + Math.sin(tt * 16) * 0.3; P.rHX = -0.1 - Math.sin(tt * 16) * 0.3; P.lKX = 0.8; P.rKX = 0.8;
     } else if (st === "crush") {
       P.spZ = Math.sin(tt * 7) * 0.25; P.spX = -0.2; P.sX = 0.1; P.sZ = s * 0.6; P.wZ = -s * 0.6; P.eX = -0.4; P.weX = -0.4;
     } else if (st === "down" || st === "rise") {
@@ -1226,26 +1404,47 @@
     } else if (st === "atk" && f.move) {
       var mv = f.move, a = f.st, p1 = mv.start, p2 = mv.start + mv.act, p3 = p2 + mv.rec, u;
       speed = 40;
-      var id = mv.id === "super" ? ({ reach: "dink3", power: "smash", sprint: "dink", touch: "spin", precision: "drive", pass: "drive" })[mv.sup] : mv.id;
-      if (id === "dink" || id === "dink2" || id === "dink3") {
+      var id = mv.anim || (mv.id === "super" ? ({ reach: "dink3", power: "smash", sprint: "dink", touch: "spin", precision: "drive", pass: "drive" })[mv.sup] : mv.id);
+      if (id === "low") {
+        // Low: down on one knee, the paddle sweeps at the ankles.
+        P.sX = -0.55; P.eX = -0.2; P.sZ = s * 0.5; P.hipsY = 0.6; P.spX = 0.55; P.hdX = -0.35;
+        P.lHX = -1.2; P.lKX = 1.7; P.rHX = 0.3; P.rKX = 1.2; P.padX = -0.5;
+        if (a < p1) { u = a / p1; P.spY = s * lerp(0.3, 1.15, u); }
+        else if (a < p2) { u = (a - p1) / mv.act; P.spY = s * lerp(1.15, -1.0, u); }
+        else { u = (a - p2) / mv.rec; P.spY = s * lerp(-1.0, 0.2, u); P.hipsY = lerp(0.6, 0.82, u); }
+      } else if (id === "throw") {
+        if (a < p2) { u = Math.min(1, a / p2); P.sX = lerp(-0.6, -1.6, u); P.wX = lerp(-0.4, -1.6, u); P.eX = -0.3; P.weX = -0.3; P.spX = 0.3 * u; P.hipsY = 0.8; P.lHX = -0.9; P.lKX = 0.9; }
+        else { u = (a - p2) / mv.rec; P.sX = lerp(-1.6, -0.6, u); P.wX = lerp(-1.6, -0.4, u); P.spX = lerp(0.4, 0, u); P.hipsY = 0.82; }
+      } else if (id === "stance") {
+        // Counter stance: paddle held out, weight back, ready.
+        P.sX = -1.65; P.eX = -0.25; P.sZ = s * 0.1; P.spY = s * 0.6; P.spX = -0.1; P.hipsY = 0.76; P.lHX = -0.7; P.lKX = 1.0; P.rHX = 0.4; P.rKX = 0.8; P.padX = 0.6;
+      } else if (id === "lunge") {
+        // A long rush: low and stretched out.
+        P.sX = -1.5; P.eX = -0.2; P.sZ = s * 0.4; P.spX = lerp(0.1, 0.55, Math.min(1, a / Math.max(0.01, p2))); P.hipsY = 0.74;
+        P.lHX = -1.0; P.lKX = 0.9; P.rHX = 0.8; P.rKX = 0.3;
+        if (a >= p1 && a < p2) { u = (a - p1) / mv.act; P.spY = s * lerp(0.9, -1.0, u); } else if (a < p1) P.spY = s * 0.9; else P.spY = s * -0.6;
+      } else if (id === "dink" || id === "dink2" || id === "dink3") {
+        // Dink: a deeper wind-up and a full follow-through.
         var dir = id === "dink2" ? -1 : 1;
         P.sX = -1.45; P.eX = -0.35; P.sZ = s * 0.55;
-        if (a < p1) { u = a / p1; P.spY = s * dir * lerp(0.2, 0.95, u); }
-        else if (a < p2) { u = (a - p1) / mv.act; P.spY = s * dir * lerp(0.95, -0.9, u); }
-        else { u = (a - p2) / mv.rec; P.spY = s * dir * lerp(-0.9, 0.3, u); P.sX = lerp(-1.45, -0.55, u); }
-        P.hipsY = 0.82; P.lHX = -0.5; P.rHX = 0.1;
-        if (id === "dink3") P.hipsY = 0.78;
+        if (a < p1) { u = a / p1; P.spY = s * dir * lerp(0.2, 1.2, u); P.hipsY = lerp(0.84, 0.76, u); }
+        else if (a < p2) { u = (a - p1) / mv.act; P.spY = s * dir * lerp(1.2, -1.15, u); P.hipsY = 0.76; P.spX = 0.15; }
+        else { u = (a - p2) / mv.rec; P.spY = s * dir * lerp(-1.15, 0.3, u); P.sX = lerp(-1.45, -0.55, u); P.hipsY = lerp(0.76, 0.84, u); }
+        P.lHX = -0.65; P.lKX = 0.9; P.rHX = 0.2;
+        if (id === "dink3") { P.hipsY -= 0.04; P.lHX = -0.9; }
         if (mv.sup === "sprint") { P.spY = s * Math.sin(a * 40) * 0.9; P.lHX = -0.3 + Math.sin(tt * 18) * 0.6; P.rHX = -0.3 - Math.sin(tt * 18) * 0.6; }
       } else if (id === "drive") {
-        if (a < p1) { u = a / p1; P.sX = lerp(-0.4, 0.8, u); P.eX = -0.4; P.spY = s * 0.6; P.hipsY = 0.8; }
-        else if (a < p2) { u = (a - p1) / mv.act; P.sX = lerp(0.8, -2.0, u); P.eX = -0.2; P.spY = s * lerp(0.6, -0.3, u); P.spX = 0.2; }
+        if (a < p1) { u = a / p1; P.sX = lerp(-0.4, 1.15, u); P.eX = -0.4; P.spY = s * lerp(0.4, 0.9, u); P.hipsY = lerp(0.84, 0.76, u); P.spX = -0.1 * u; }
+        else if (a < p2) { u = (a - p1) / mv.act; P.sX = lerp(1.15, -2.2, u); P.eX = -0.15; P.spY = s * lerp(0.9, -0.5, u); P.spX = 0.3; P.hipsY = 0.78; }
         else { u = (a - p2) / mv.rec; P.sX = lerp(-2.0, -0.6, u); P.eX = lerp(-0.2, -1.3, u); P.spY = s * lerp(-0.3, 0.3, u); }
         P.lHX = -0.7; P.rHX = 0.15; P.lKX = 0.8;
-      } else if (id === "smash") {
+      } else if (id === "smash" || id === "pound" || id === "jump") {
         if (a < p1) { u = a / p1; P.sX = lerp(-0.6, -3.05, Math.min(1, u * 1.6)); P.eX = lerp(-1.3, -1.6, u); P.spX = lerp(0, -0.35, u); P.hipsY = 0.9 + u * 0.12; P.wX = -2.2; P.weX = -0.5; }
         else if (a < p2) { u = (a - p1) / mv.act; P.sX = lerp(-3.05, -0.5, u); P.eX = -0.1; P.spX = lerp(-0.35, 0.5, u); P.hipsY = 0.8; }
         else { u = (a - p2) / mv.rec; P.sX = lerp(-0.5, -0.6, u); P.eX = -0.4; P.spX = lerp(0.5, 0, u); P.hipsY = 0.8; }
         P.lHX = -0.6; P.rHX = 0.2; P.lKX = 0.7;
+        if (id === "pound" && a >= p1) { P.hipsY = 0.6; P.spX = 0.95; P.lHX = -1.2; P.lKX = 1.6; P.rKX = 1.3; }
+        if (id === "jump" && a < p2) { P.lKX = 1.4; P.rKX = 1.4; P.lHX = -1.0; P.rHX = -0.6; }
       } else if (id === "spin") {
         P.spY = a * 22; P.sX = -1.5; P.sZ = s * 1.2; P.eX = 0; P.wX = -1.5; P.wZ = -s * 1.2;
       }
@@ -1268,9 +1467,22 @@
     md.root.rotation.x = -cur.lie * Math.PI / 2;
     md.root.position.y = cur.lie * 0.16;
     md.root.position.z = cur.lie * 0.35;
-    md.holder.position.set(f.x, f.y, f.z);
+    var hop = 0;
+    if (st === "atk" && f.move && f.move.jump) { var jp = clamp(f.st / (f.move.start + f.move.act), 0, 1); hop = Math.sin(jp * Math.PI) * 0.7; }
+    md.holder.position.set(f.x, f.y + hop, f.z);
+    // Landing squash.
+    md.squash = Math.max(0, (md.squash || 0) - dt * 6);
+    var sq = this.reduced ? 0 : md.squash * 0.14;
+    md.root.scale.set(1 + sq * 0.5, 1 - sq, 1 + sq * 0.5);
     md.holder.rotation.y = f.face;
     md.shadow.position.set(f.x, 0.015, f.z);
+    if (md.mark) { md.mark.position.set(f.x, 0.02, f.z); md.mark.visible = !f.ringout; }
+    if (md.youTag) {
+      // Shown during the round intro and 2 seconds into the round, then it fades out.
+      var showT = m.phase === "intro" ? 1 : m.phase === "fight" ? clamp((2 - m.pt) / 0.5, 0, 1) : 0;
+      md.youTag.position.set(f.x, f.y + hop + md.height + 0.45 + Math.sin(tt * 4) * 0.04, f.z);
+      md.youTag.material.opacity = showT; md.youTag.visible = showT > 0.01 && !f.ringout;
+    }
     md.shadow.visible = !f.ringout;
     md.stars.visible = !!(f.ko || st === "crush");
     if (md.stars.visible) md.stars.rotation.y += dt * 5;
