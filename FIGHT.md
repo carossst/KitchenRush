@@ -1,4 +1,4 @@
-# Le combat 3D dans Dink Duel (versions 82 à 85)
+# Le combat 3D dans Dink Duel (versions 82 à 86)
 
 ## Le principe
 
@@ -105,11 +105,27 @@ Le premier combat commence par un tutoriel de deux minutes contre le premier adv
 
 Des lignes d’aide apparaissent une seule fois par appareil au bon moment : approcher et taper, enchaîner les Dinks, esquiver un Smash, casser une garde, lancer le super, se méfier du bord. Après une défaite, une ligne dit quoi changer.
 
+## Arènes et musique (version 86)
+
+Trois arènes, chacune avec sa musique :
+
+| Arène | Décor | Musique |
+| --- | --- | --- |
+| Stade | Ciel bleu, pelouse, tours d’éclairage, arbres, nuages | 128 battements par minute, la mineur, entraînante |
+| Plage | Coucher de soleil, île de sable dans la mer, écume, palmiers, parasols, soleil bas | 108 battements par minute, ré majeur, plus détendue (claps, shaker) |
+| Toit de nuit | Ciel violet, tours de la ville aux fenêtres allumées, lune, étoiles, néons roses | 140 battements par minute, mi mineur, électro avec nappes |
+
+- Dans le menu du combat, une ligne Arène : Auto, Stade, Plage, Toit de nuit. Auto (par défaut) donne à chaque adversaire son arène à tour de rôle ; un choix reste enregistré.
+- La musique est jouée par le navigateur (Web Audio), sans fichier à charger. Elle suit le son du Duel (coupé = pas de musique) et a son propre bouton Musique : oui / non dans le menu et l’écran de pause.
+- Au dernier round, ou quand un combattant a moins d’un tiers de sa vie, une seconde ligne de mélodie et plus de cymbales arrivent.
+- La musique s’arrête en pause, à la fin du match et quand l’onglet est caché.
+
+Vérifié par `tests/fight-music.test.mjs` (chaque musique pas à pas, sans navigateur) et la partie 5 de `tests/fight-browser.mjs` (choisir chaque arène sur téléphone, la musique joue pendant le match, se coupe en pause).
+
 ## Ce qui n’est pas fait dans cette version
 
 - Pas de jetons Dink pour une victoire en combat : l’économie du Duel reste telle quelle. C’est un choix à faire.
 - Pas de combat du jour ni de partage.
-- Pas de son propre au combat : il reprend les sons du jeu (coupés par défaut, comme dans le Duel).
 
 ## Équilibrage
 
@@ -131,5 +147,5 @@ Les règles sont vérifiées par `tests/fight-engine.test.mjs` (sans navigateur)
 ## Fichiers
 
 - `fight-engine.js` : règles, coups, adversaire (sans affichage).
-- `fight.js` : l’arène 3D, les personnages, les écrans et les commandes.
+- `fight.js` : les trois arènes 3D, la musique, les personnages, les écrans et les commandes.
 - `vendor/three.module.min.js` : three.js r169 (licence MIT, `vendor/three-LICENSE.txt`), chargé seulement à l’ouverture du combat.
