@@ -2974,7 +2974,7 @@ body:has(.kr-duel) #update-toast {
 .kr-fight-btn--dink { background: rgb(60 230 140 / .7); color: #04140e; text-shadow: none; }
 .kr-fight-btn--drive { background: rgb(63 208 255 / .66); color: #04141e; text-shadow: none; }
 .kr-fight-btn--smash { background: rgb(255 122 46 / .72); color: #1e0a02; text-shadow: none; }
-.kr-fight-btn--guard { background: rgb(255 255 255 / .28); }
+.kr-fight-btn--guard { background: rgb(255 255 255 / .88); color: #14142a; text-shadow: none; }
 .kr-fight-btn--low { background: rgb(255 93 162 / .7); color: #22030f; text-shadow: none; }
 .kr-fight-btn--throw { background: rgb(185 140 255 / .62); color: #12062a; text-shadow: none; }
 .kr-fight-btn--special { background: linear-gradient(160deg, rgb(255 214 10 / .85), rgb(255 138 61 / .85)); color: #14142a; text-shadow: none; }
@@ -3069,5 +3069,6 @@ body:has(.kr-duel) #update-toast {
 }
 .kr-fight-chip[aria-pressed="true"] { background: #ffd60a; color: #14142a; border-color: #ffd60a; }
 .kr-fight-chip:focus-visible { outline: 3px solid #3fd0ff; outline-offset: 2px; }
-.kr-fight-music { min-width: 160px; }
+.kr-fight-music { min-width: 136px; }
+.kr-fight-chip--dim { opacity: .5; }
 .kr-fight-music[aria-pressed="true"] { background: rgb(60 230 140 / .16); color: rgb(var(--text)); border-color: #3ce68c; }

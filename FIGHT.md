@@ -1,4 +1,4 @@
-# Le combat 3D dans Dink Duel (versions 82 à 86)
+# Le combat 3D dans Dink Duel (versions 82 à 87)
 
 ## Le principe
 
@@ -104,6 +104,16 @@ Le premier combat commence par un tutoriel de deux minutes contre le premier adv
 - L’arène : bandes lumineuses autour de la scène (rouges aux lignes de fond), quatre tours d’éclairage derrière les tribunes, banderoles Dink Duel, deux écrans géants dans les coins avec les noms, des arbres et des nuages au loin.
 
 Des lignes d’aide apparaissent une seule fois par appareil au bon moment : approcher et taper, enchaîner les Dinks, esquiver un Smash, casser une garde, lancer le super, se méfier du bord. Après une défaite, une ligne dit quoi changer.
+
+## Téléphone (version 87)
+
+Corrections après une critique de design des écrans sur téléphone :
+
+- Téléphone tenu droit : la caméra garde moins de marge autour des combattants et tourne un peu vers votre côté (vous devant, l'adversaire un pas derrière). Les personnages passent de 15 % à 21 % de la hauteur de l'écran à 1,8 m l'un de l'autre (de 13 % à 18 % à 2,5 m). Quand quelqu'un est au sol ou en l'air, la caméra garde plus de marge pour que le corps reste dans l'image.
+- Bouton Son : oui / non dans le menu du combat et en pause, à côté de Musique. Il allume le son du Duel, coupé au départ ; sans lui on n'entendait ni musique ni bruitages.
+- Bouton Garde en blanc plein, texte foncé : il ne ressemble plus à un bouton désactivé.
+- En français, une espace insécable avant « : », « ! », « ? » dans tous les textes du combat (« Esquives : 1 » ne se coupe plus).
+- Les alertes sur le coup de l'adversaire (Smash, coup bas) disparaissent dès que ce coup est fini.
 
 ## Arènes et musique (version 86)
 
