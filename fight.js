@@ -81,6 +81,8 @@
       kick: "x...x...x...x...", snare: "....x.......x...", hat: "..x...x...x...x.", open: true, bass: "xxxxxxxxxxxxxxxx", octBass: true, arp: "0--2--3--2--1-2-" }
   };
   var CHORD = { M: [0, 4, 7, 12], m: [0, 3, 7, 12] };
+  // Phone held upright (v87): a wider lens, a quarter turn toward your side, and where the camera aims.
+  var PORTRAIT_FOV = 58, PORTRAIT_TURN = 0.32, PORTRAIT_AIM = 0.85;
   var MUSIC_VOL = 0.32;
   function midiHz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
   // What one step of a song plays: a list of { inst, note } (pure, so tests can check a song without audio).
@@ -419,9 +421,15 @@
         }).join("") + '</div>';
       if (cur === "auto") h += '<p class="kr-muted kr-fight-small" data-fight-arena-note>' + esc((t.arenaAuto || "This match: {name}").replace("{name}", names[self._arenaId()] || self._arenaId())) + '</p>';
     }
-    h += '<button type="button" class="kr-fight-chip kr-fight-music" data-fight="music" aria-pressed="' + (this.save.music !== false) + '">' + esc(this.save.music !== false ? (t.musicOn || "Music: on") : (t.musicOff || "Music: off")) + '</button>';
-    if (!this._sfxOn()) h += '<p class="kr-muted kr-fight-small">' + esc(t.soundOffNote || "The Duel's sound is off, so there is no music or sound.") + '</p>';
+    // v87: the Duel's sound is off by default, so the switch for it sits here too, next to the music one.
+    h += '<div class="kr-fight-chips">' + this._soundChip() +
+      '<button type="button" class="kr-fight-chip kr-fight-music" data-fight="music" aria-pressed="' + (this.save.music !== false) + '">' + esc(this.save.music !== false ? (t.musicOn || "Music: on") : (t.musicOff || "Music: off")) + '</button></div>';
     return h + '</div>';
+  };
+  Fight.prototype._soundChip = function () {
+    var t = this.t, on = this._sfxOn();
+    if (typeof this.o.toggleSound !== "function") return "";
+    return '<button type="button" class="kr-fight-chip kr-fight-music" data-fight="sound" aria-pressed="' + on + '">' + esc(on ? (t.soundOn || "Sound: on") : (t.soundOff || "Sound: off")) + '</button>';
   };
   Fight.prototype._showResult = function () {
     var t = this.t, m = this.match, won = m.winner === 0, opp = this.oppInfo;
@@ -452,6 +460,13 @@
       this.save.arena = id; writeSave(this.save);
       if (this.scene && !this.match && this._arenaId() !== this.arena) this._buildSet(this._arenaId());
       if (this.phase === "menu") { this._showMenu(); var b = this.panelEl.querySelector('[data-fight="' + a + '"]'); if (b) try { b.focus({ preventScroll: true }); } catch (_) { } }
+      return;
+    }
+    if (a === "sound") {
+      try { this.o.toggleSound(); } catch (_) { }
+      var sb = this.panelEl.querySelector('[data-fight="sound"]'), on = this._sfxOn(), ts = this.t;
+      if (sb) { sb.setAttribute("aria-pressed", String(on)); sb.textContent = on ? (ts.soundOn || "Sound: on") : (ts.soundOff || "Sound: off"); }
+      this._sfx("bell");   // also wakes the sound on a phone, which needs a tap first
       return;
     }
     if (a === "music") {
@@ -1432,11 +1447,16 @@
     this.tipsThisMatch[id] = true; this.save.tips[id] = true; writeSave(this.save);
     var el = this.coachEl, self = this;
     el.textContent = tips[id]; el.hidden = false;
+    // A warning about the opponent's swing (v87) goes once that swing is over, so it never outlives what it warns of.
+    this._tipThreat = (id === "smash" || id === "low") && this.match ? { at: this.match.time } : null;
     clearTimeout(this._tipT);
     this._tipT = setTimeout(function () { if (self.root) el.hidden = true; }, 4200);
   };
   Fight.prototype._coachTick = function () {
-    var m = this.match; if (!m || m.phase !== "fight" || m.practice) return;
+    var m = this.match;
+    var th = this._tipThreat;
+    if (th && m && (m.time - th.at > 0.5) && (m.f[1].state !== "atk" || m.phase !== "fight")) { this._tipThreat = null; this.coachEl.hidden = true; clearTimeout(this._tipT); }
+    if (!m || m.phase !== "fight" || m.practice) return;
     var a = m.f[0];
     if (m.time > 0.5 && m.round === 1 && m.clock < E().C.ROUND_TIME - 0.3) this._tip(this.touch ? "startTouch" : "startKeys");
     if (a.meter >= E().C.METER_MAX) this._tip("super");
@@ -1469,7 +1489,7 @@
     // In portrait the touch buttons take the bottom: aim the view a little lower so the fighters sit above them.
     this.portrait = H > W * 1.1;
     this.short = !this.portrait && H < 520;   // a phone held sideways: the health bars and the buttons take more room
-    this.camera.fov = this.portrait ? 50 : this.short ? 46 : 40;
+    this.camera.fov = this.portrait ? PORTRAIT_FOV : this.short ? 46 : 40;
     this.camera.updateProjectionMatrix();
   };
 
@@ -1482,7 +1502,12 @@
       var dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1, ax = dx / d, az = dz / d;
       var nx = -az, nz = ax;
       var tanH = Math.tan(cam.fov * Math.PI / 360) * cam.aspect;
-      var dist = clamp((d / 2 + 1.7) / tanH, this.portrait ? 6.5 : this.short ? 6.2 : 5.6, 16);
+      // v87: on a phone held upright the width is the limit, so the frame keeps less room round the fighters and the
+      // camera turns a little toward your side (you nearer, them a step back): the fighters come out half as tall again.
+      // More room when someone is down or in the air, so a body on the floor stays in the picture.
+      var por = this.portrait, margin = por ? 0.95 : 1.7, ob = por && !this.reduced ? PORTRAIT_TURN : 0;
+      if (a.state === "down" || b.state === "down" || a.y > 0.25 || b.y > 0.25) margin += por ? 0.9 : 0.3;
+      var dist = clamp((d * Math.cos(ob) / 2 + margin) / tanH, por ? 4.6 : this.short ? 6.2 : 5.6, 16);
       if (!this.camN) this.camN = { x: nx, z: nz };
       var k = 1 - Math.exp(-dt * 5);
       this.camN.x = lerp(this.camN.x, nx, k); this.camN.z = lerp(this.camN.z, nz, k);
@@ -1490,12 +1515,13 @@
       // Round intro: the camera swings in from behind the opponent. Knockout: it closes in on the one who fell.
       var swing = 0;
       if (m.phase === "intro" && !this.reduced) { var u = 1 - clamp(m.pt / C.INTRO, 0, 1); swing = u * u * 1.25; dist *= 1 + u * 0.35; }
+      swing += ob;
       if (swing) { var cs = Math.cos(swing), sn = Math.sin(swing); var rx = cnx * cs - cnz * sn, rz = cnx * sn + cnz * cs; cnx = rx; cnz = rz; }
       if (m.phase === "ko" && m.roundHow === "ko" && m.roundWinner >= 0 && !this.reduced) {
         var lf = m.f[1 - m.roundWinner], zk = clamp(m.pt / 0.6, 0, 1) * 0.6;
         mx = lerp(mx, lf.x, zk); mz = lerp(mz, lf.z, zk); dist *= 1 - zk * 0.4;
       }
-      var ty = this.portrait ? 0.55 : this.short ? 0.75 : 0.9, cy = 1.7 + dist * (this.portrait ? 0.2 : this.short ? 0.17 : 0.14);
+      var ty = this.portrait ? PORTRAIT_AIM : this.short ? 0.75 : 0.9, cy = 1.7 + dist * (this.portrait ? 0.2 : this.short ? 0.17 : 0.14);
       var want = { x: mx + cnx * dist, y: cy, z: mz + cnz * dist };
       if (!this.camPos) this.camPos = want;
       var kp = 1 - Math.exp(-dt * 6);
@@ -1505,7 +1531,7 @@
       cam.position.set(this.camPos.x + (Math.random() - 0.5) * sh, this.camPos.y + (Math.random() - 0.5) * sh, this.camPos.z);
       cam.lookAt(this.camLook.x, this.camLook.y, this.camLook.z);
       // A big hit punches the view in a little.
-      var baseFov = this.portrait ? 50 : this.short ? 46 : 40, wantFov = baseFov - (this.reduced ? 0 : (this.punch || 0) * 4);
+      var baseFov = this.portrait ? PORTRAIT_FOV : this.short ? 46 : 40, wantFov = baseFov - (this.reduced ? 0 : (this.punch || 0) * 4);
       if (Math.abs(cam.fov - wantFov) > 0.01) { cam.fov = wantFov; cam.updateProjectionMatrix(); }
       this.punch = Math.max(0, (this.punch || 0) - dt * 4);
       var self2 = this;
