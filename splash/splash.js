@@ -125,7 +125,10 @@
   }
   function scenery() {
     if (!bg) buildBackground();
-    c.drawImage(bg, 0, 0, W, H);
+    // Copié pixel pour pixel : un redimensionnement à chaque image coûte cher sur certains navigateurs.
+    var m = c.getTransform ? c.getTransform() : null;
+    if (m) { c.setTransform(1, 0, 0, 1, Math.round(m.e), Math.round(m.f)); c.drawImage(bg, 0, 0); c.setTransform(m); }
+    else c.drawImage(bg, 0, 0, W, H);
     var hor = G.farY - 62;
     for (var i = 0; i < 26; i++) {
       var x = (i * 97 + clock * (8 + i % 4 * 3)) % 460 - 20, y = hor + 5 + i * 17 % 44;
@@ -239,6 +242,7 @@
   }
   function finish(won) {
     A.play(won ? 'win' : 'lose');
+    fx.bubble = null;
     var line = won ? pick(['« Revanche. Tout de suite. »', '« J\u2019ai glissé, ça compte pas. »', '« C\u2019était l\u2019échauffement ! »'])
       : pick(['« Reviens avec un vrai bras ! »', '« Je t\u2019attends. Ou pas. »', '« Même le crabe a rigolé. »']);
     show('over', 'REVANCHE', 'Coco : ' + line + '<br>Plus long échange ' + S.longest + ' · Smashs ' + S.smashes + ' · Feintes ' + S.feints);
@@ -373,13 +377,13 @@
   /* ── Affichage ── */
   function hud() {
     var y = 14 + (window.innerWidth < 500 ? 6 : 0);
-    box(c, 10, y, 274, 50, 20, '#1b1440e6');
-    label('TOI', 40, y + 17, 15, LEMON); label('COCO', 250, y + 17, 15, '#ff92b4');
+    box(c, 10, y, 262, 50, 20, '#1b1440e6');
+    label('TOI', 40, y + 17, 15, LEMON); label('COCO', 238, y + 17, 15, '#ff92b4');
     for (var i = 0; i < E.TARGET; i++) {
       oval(c, 26 + i * 16, y + 36, 6, 6, i < S.me ? LEMON : '#ffffff2e');
-      oval(c, 268 - i * 16, y + 36, 6, 6, i < S.foe ? PINK : '#ffffff2e');
+      oval(c, 256 - i * 16, y + 36, 6, 6, i < S.foe ? PINK : '#ffffff2e');
     }
-    if (S.rally > 1) { label(String(S.rally), 147, y + 21, S.rally >= 7 ? 28 : 23, S.rally >= 7 ? '#ff9d4a' : WHITE); label(S.rally >= 7 ? 'EN FEU' : 'ÉCHANGE', 147, y + 40, 9, '#c9b8ff'); }
+    if (S.rally > 1) { label(String(S.rally), 141, y + 21, S.rally >= 7 ? 28 : 23, S.rally >= 7 ? '#ff9d4a' : WHITE); label(S.rally >= 7 ? 'EN FEU' : 'ÉCHANGE', 141, y + 40, 9, '#c9b8ff'); }
   }
   function speech() {
     var b = fx.bubble; if (!b || fx.fly && !fx.fly.done) return;
@@ -432,7 +436,7 @@
       else {
         label(over.won ? 'GAGNÉ !' : 'PERDU !', 210, H * 0.17, 58, over.won ? LEMON : PINK, 11, -0.05);
         label(S.me + ' – ' + S.foe, 210, H * 0.26, 44, WHITE, 8);
-        athlete(false, 210, H * 0.62, 4, { state: over.won ? 'slump' : 'cheer', rot: !over.won && !calm ? Math.sin(clock * 7) * 0.18 : 0 });
+        athlete(false, 210, H * 0.62, H * 0.33 / 75, { state: over.won ? 'slump' : 'cheer', rot: !over.won && !calm ? Math.sin(clock * 7) * 0.18 : 0 });
       }
     }
   }
