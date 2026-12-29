@@ -1,0 +1,30 @@
+name: Splash prototype
+
+on:
+  pull_request:
+    paths: ["splash/**", ".github/workflows/splash.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  browsers:
+    name: Phone browsers (Chromium, WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Start the static server
+        run: |
+          python3 -m http.server 8123 >/dev/null 2>&1 &
+          sleep 2
+          curl -fsS http://localhost:8123/splash/splash.html >/dev/null
+      - name: Play on phone-sized screens
+        run: node splash/browser-test.mjs
+        env:
+          SPLASH_SHOTS_LOG: "1"
