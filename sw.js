@@ -57,7 +57,12 @@ const ASSET_GROUPS = {
     "./ui.js",
     "./pwa.js",
     "./email.js",
-    "./main.js"
+    "./main.js",
+    "./simple/simple.html",
+    "./simple/simple-wording.js",
+    "./simple/simple-engine.js",
+    "./simple/simple-audio.js",
+    "./simple/simple.js"
   ],
   sharedPages: [
     "./success.html",
@@ -167,7 +172,7 @@ self.addEventListener("fetch", (event) => {
       } catch (_) {
         if (cached) return cached;
         if (req.mode === "navigate") {
-          const shell = await cache.match(url.pathname.endsWith("/fr.html") ? "./fr.html" : "./index.html");
+          const shell = await cache.match(url.pathname.endsWith("/simple.html") ? "./simple/simple.html" : url.pathname.endsWith("/fr.html") ? "./fr.html" : "./index.html");
           return shell || new Response("Offline", { status: 503 });
         }
         return new Response("", { status: 504 });

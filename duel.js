@@ -521,6 +521,7 @@
   Duel.prototype.destroy = function () {
     RNG = Math.random;
     if (this._fight) { var fi = this._fight; this._fight = null; fi.destroy(); }
+    this._closeSimple();
     this._clearScreenTimers();
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (_) { }
     cancelAnimationFrame(this.raf);
@@ -582,7 +583,7 @@
   // The level being played: the next one on the ladder, or an earlier one picked on the level map to replay.
   Duel.prototype._lv = function () { return (this.level != null && this.level < this.stage) ? this.level : this.stage; };
   Duel.prototype._replay = function () { return !this.daily && this._lv() < this.stage; };
-  Duel.prototype._twist = function () { return (this.daily || this.drill) ? "" : levelTwist(this._lv()); };
+  Duel.prototype._twist = function () { return (this.daily || this.drill || this._isSimple()) ? "" : levelTwist(this._lv()); };
   Duel.prototype._oppIdx = function () { return this.daily ? this.daily.idx : this._lv() % LADDER.length; };
   Duel.prototype._world = function () { return this.daily ? 1 : Math.floor(this._lv() / LADDER.length) + 1; };
 
@@ -643,23 +644,24 @@
       '<div class="kr-duel-card">' + head +
       '<p class="kr-duel-kicker">' + esc((this._world() > 1 && !this.daily ? (t.worldLabel || "World {w}").replace("{w}", this._world()) + " \u00b7 " : "") + (opp.boss ? (t.bossLabel || "FINAL BOSS") : (t.levelLabel || "Level {n}").replace("{n}", this._lv() + 1)) + (this._replay() ? " \u00b7 " + (t.replayTag || "replay") : "")) + '</p>' +
       '<h2 class="kr-duel-name">' + esc(opp.name) + '</h2>' +
-      '<p class="kr-muted">' + esc((t.tags && t.tags[this._oppIdx()]) || opp.tag || "") + '</p>' +
-      (opp.style && t.styles && !this.daily ? '<p class="kr-muted kr-duel-trait">' + esc((t.traitLabel || "Style: {x}").replace("{x}", t.styles[opp.style] || "")) + '</p>' :
+      (this._isSimple() ? "" : '<p class="kr-muted">' + esc((t.tags && t.tags[this._oppIdx()]) || opp.tag || "") + '</p>') +
+      (this._isSimple() ? "" : opp.style && t.styles && !this.daily ? '<p class="kr-muted kr-duel-trait">' + esc((t.traitLabel || "Style: {x}").replace("{x}", t.styles[opp.style] || "")) + '</p>' :
         opp.trait && t.traits ? '<p class="kr-muted kr-duel-trait">' + esc((t.traitLabel || "Style: {x}").replace("{x}", t.traits[opp.trait] || "")) + '</p>' : "") +
       this._twistHtml(this._twist()) + this._habitHtml() +
       (tabs.length > 1 ? '<div class="kr-duel-tabs" role="tablist">' + tabs.map(tabBtn).join("") + '</div>' : '') +
       panel("play", this._goalHtml(result) + this._streakHtml() +
-        this._dailyHtml() + this._modeHtml() + this._officialHtml() + this._difficultyHtml() + this._assistHtml() + this._nextUnlockHtml() + this._fightHtml() +
+        this._dailyHtml() + this._modeHtml() + (this._isSimple() ? "" : this._officialHtml()) + this._difficultyHtml() + (this._isSimple() ? "" : this._assistHtml()) + this._nextUnlockHtml() + this._fightHtml() +
         (this.save.picked ? '<button class="kr-btn kr-btn--secondary" data-duel="resume">' +
           esc((t.resumeMatch || "Resume: {player} · {court}").replace("{player}", this._pname(this._player()))
             .replace("{court}", (t.venues || {})[this._venueId()] || this._venueId())) + '</button>' : '') +
 
+        (this._isSimple() ? '<p class="kr-duel-how">' + esc(t.howSimple || "Drag to aim. Your player runs and hits by itself. First to 4.") + '</p>' :
         '<p class="kr-duel-how">' + esc(touch ? (t.howTouch || "Drag to move. When time slows, swipe toward where you want the ball.") : (t.howKeys || "Arrows / WASD: move. When time slows, hold a direction and press Space, or click where you want the ball.")) + '</p>' +
         '<p class="kr-duel-how">' + esc(t.capsuleHint || "Grab the falling capsules for a short power.") + '</p>' +
         '<p class="kr-duel-how">' + esc(touch ? (t.spinHowTouch || "Curve your swipe to curve the ball.") : (t.spinHowKeys || "Hold Q or R while you hit to curve the ball.")) + '</p>' +
         '<p class="kr-duel-how">' + esc(t.specialHow || "Fill your energy, then double tap: your next hit is your special shot.") + '</p>' +
         '<p class="kr-duel-how">' + esc(this._fmtText()) + '</p>' +
-        '<button class="kr-btn kr-btn--ghost" data-duel="tutorial">' + esc(t.tutorialBtn || "Replay the tutorial") + '</button>') +
+        '<button class="kr-btn kr-btn--ghost" data-duel="tutorial">' + esc(t.tutorialBtn || "Replay the tutorial") + '</button>')) +
       (tabs.length > 1 ? panel("levels", this._levelsHtml()) +
       panel("players", this._playerHtml() +
         '<button class="kr-btn kr-btn--ghost" data-duel="select">' + esc(t.selectOpen || "Open the select screen") + '</button>' +
@@ -736,7 +738,7 @@
   };
   // What makes this opponent different: the boss's signature shot, or the habit of the current world.
   Duel.prototype._habitHtml = function () {
-    if (this.daily || this.drill) return "";
+    if (this.daily || this.drill || this._isSimple()) return "";
     var t = this.t, opp = this._opp(), hb = worldHabit(this._lv());
     if (opp.sig) return '<p class="kr-duel-twist kr-duel-twist--habit"><strong>' + esc(t.bossSigName || "Signature shot") + '</strong> ' + esc(t.bossSigHow || "When a \"!\" lights up over Captain Kitchen, a deep lob is coming. Step back.") + '</p>';
     // The answer to this opponent's style (v74), then the world's habit.
@@ -1989,7 +1991,95 @@
     this.score = [0, 0];
   };
 
+  // ───────────────────────── Simple (simple/) ─────────────────────────
+  // Since v88 (Caro, 2026-12-28: "remplace juste la partie single", "garde le nom simple") a Singles match is the
+  // one-finger game in simple/, shown in a frame. The ladder, tokens, stars and history stay here.
+  // Doubles, the Daily Duel, the drills and the 3D fight are unchanged. ?single=classic brings the old Singles back.
+  var SIMPLE_TO = 4;
+  var SIMPLE_SKILL = { relaxed: 0.25, standard: 0.5, challenge: 0.72 };
+  Duel.prototype._isSimple = function () {
+    return this.mode === "singles" && !this.daily && !this.drill && !/[?&]single=classic/.test(location.search);
+  };
+  Duel.prototype._simpleConfig = function () {
+    var opp = this._opp(), p = this._player(), first = this._firstGame();
+    var skill = SIMPLE_SKILL[this.save.difficulty] == null ? SIMPLE_SKILL.standard : SIMPLE_SKILL[this.save.difficulty];
+    skill += 0.03 * this._oppIdx() + 0.08 * (this._world() - 1) + (opp.boss ? 0.1 : 0) - (first ? 0.2 : 0);
+    return {
+      type: "simple:config", lang: this.lang, sound: !!this.save.sound, skill: skill,
+      opponent: { name: opp.name, pal: Object.assign({}, opp.pal, LOOKS[opp.look % LOOKS.length]) },
+      me: { pal: Object.assign({}, HUMAN_PAL, LOOKS[this.look], p.pal, this._plook(p) || {}, this._masteryPal(p)) }
+    };
+  };
+  Duel.prototype._startSimple = function () {
+    this.panelEl.classList.remove("kr-duel-panel--on");
+    this.panelEl.innerHTML = "";
+    this._clearScreenTimers();
+    this.paused = false; this.phase = "menu";
+    this._lastResult = null; this._lastDailyIdx = null; this._lastDailyResult = null; this._lastBoss = false; this._lastEarn = 0;
+    this._m = { t0: Date.now(), maxRally: 0, caps: 0, powers: 0, pts: [] };
+    this._visitMatches = (this._visitMatches || 0) + 1;
+    this._track("duel-start");
+    if (this._visitMatches === 2) this._track("duel-second");
+    this._firstMatch = false; this._firstMatch = this._firstGame(); this._noMissions = this._firstMatch;
+    var self = this;
+    if (this._simple) { this._simple.frame.contentWindow.postMessage(this._simpleConfig(), "*"); return; }
+    var frame = document.createElement("iframe");
+    frame.className = "kr-duel-simple";
+    frame.title = (this.t.singles || "Singles");
+    frame.setAttribute("allow", "autoplay; vibrate");
+    var onMessage = function (e) {
+      if (!self._simple || e.source !== frame.contentWindow || !e.data) return;
+      self._simpleMessage(e.data);
+    };
+    window.addEventListener("message", onMessage);
+    this._simple = { frame: frame, onMessage: onMessage };
+    frame.src = "./simple/simple.html?embed=1";
+    this.root.appendChild(frame);
+  };
+  Duel.prototype._closeSimple = function () {
+    var s = this._simple; if (!s) return;
+    this._simple = null;
+    window.removeEventListener("message", s.onMessage);
+    if (s.frame.parentNode) s.frame.parentNode.removeChild(s.frame);
+  };
+  Duel.prototype._simpleMessage = function (m) {
+    var frame = this._simple.frame, t = this.t;
+    if (m.type === "simple:ready") { frame.contentWindow.postMessage(this._simpleConfig(), "*"); try { frame.focus(); } catch (_) { } return; }
+    if (m.type === "simple:sound") { this.save.sound = !!m.on; writeSave(this.save); this._updateSoundBtn(); if (this.opts.setSound) this.opts.setSound(!!m.on); return; }
+    if (m.type === "simple:over") {
+      var you = clamp(Math.floor(Number(m.me) || 0), 0, SIMPLE_TO), them = clamp(Math.floor(Number(m.foe) || 0), 0, SIMPLE_TO);
+      if (this._lastResult || Math.max(you, them) < SIMPLE_TO) return;   // one result per match
+      this.score = [you, them];
+      this._m.maxRally = clamp(Math.floor(Number(m.longest) || 0), 0, 999);
+      this._mission("points", you);
+      this._mission("rally", this._m.maxRally, true);
+      var won = this._recordMatch(this.score, SIMPLE_TO);
+      frame.contentWindow.postMessage({
+        type: "simple:result",
+        primary: won ? (t.next || "Next opponent") : (t.retry || "Rematch"),
+        earned: this._lastEarn ? (t.earned || "+{n} Dink Tokens").replace("{n}", this._lastEarn) : ""
+      }, "*");
+      return;
+    }
+    if (m.type === "simple:again" && this._lastResult) {
+      // A beaten boss shows its ending screen first, as before.
+      if (this._lastResult === "win" && this._lastBoss) { this._closeSimple(); this._showSplash("win"); return; }
+      if (this._lastResult === "win") this.level = null;
+      this._startSimple();
+      return;
+    }
+    if (m.type === "simple:menu") {
+      var result = this._lastResult;
+      this._closeSimple();
+      if (result === "win" && this._lastBoss) this._showSplash("win");
+      else this._showMenu(result);
+      return;
+    }
+    if (m.type === "simple:quit") { this._closeSimple(); this._showMenu(); }
+  };
+
   Duel.prototype._startMatch = function () {
+    if (this._isSimple()) { this._startSimple(); return; }
     this.panelEl.classList.remove("kr-duel-panel--on");
     this.paused = false;
     this._clearScreenTimers();
@@ -2959,6 +3049,23 @@
     }
     var s = this.score, lead = Math.abs(s[0] - s[1]), fmt = this._fmt();
     if ((s[0] >= fmt.to || s[1] >= fmt.to) && lead >= fmt.by) {
+      var won = this._recordMatch(s, fmt.to);
+      if (won) { if (this.fx) { this.fx.confetti(this.W, this.H); if (this._lastBoss) this.fx.confetti(this.W, this.H); } this._sound("newBest"); }
+      else this._sound("gameOver");
+      this._banner("", 0);
+      var self = this;
+      this._splashT = setTimeout(function () {
+        self._splashT = 0;
+        if (self.root && self.phase === "menu") self._showSplash(self._lastResult);
+      }, won ? 600 : 250);
+      this.phase = "menu";
+      return;
+    }
+    this._beginServe();
+  };
+
+  // Ladder, stars, tokens, history and missions after a finished match (both engines).
+  Duel.prototype._recordMatch = function (s, to) {
       var won = s[0] > s[1], sv = this.save, idx = this._oppIdx(), isDaily = !!this.daily;
       this._lastScore = [s[0], s[1]];
       this._logMatch(won, s, isDaily);
@@ -2976,7 +3083,7 @@
       this._lastStars = 0; this._newStars = 0; this._lastLevel = lv; this._advanced = false;
       if (!isDaily) {
         if (replay) earn = Math.round(earn / 2);
-        var st = starsFor(fmt.to, s[0], s[1]), prev = (sv.stars && sv.stars[lv]) || 0;
+        var st = starsFor(to, s[0], s[1]), prev = (sv.stars && sv.stars[lv]) || 0;
         this._lastStars = st;
         if (st > prev) { sv.stars = sv.stars || {}; sv.stars[lv] = st; this._newStars = st - prev; earn += 5 * (st - prev); }
       }
@@ -3000,20 +3107,9 @@
         }
       }
       if (won) this._mission("win", 1);
-      if (won) { if (this.fx) { this.fx.confetti(this.W, this.H); if (this._lastBoss) this.fx.confetti(this.W, this.H); } this._sound("newBest"); }
-      else this._sound("gameOver");
       writeSave(this.save);
       this._lastResult = won ? "win" : "lose";
-      this._banner("", 0);
-      var self = this;
-      this._splashT = setTimeout(function () {
-        self._splashT = 0;
-        if (self.root && self.phase === "menu") self._showSplash(self._lastResult);
-      }, won ? 600 : 250);
-      this.phase = "menu";
-      return;
-    }
-    this._beginServe();
+      return won;
   };
 
   Duel.prototype._stepBall = function (dt) {
@@ -4158,6 +4254,8 @@
 
   Duel.prototype._frame = function (ts) {
     if (!this.root || this._fight) return;
+    // The Simple frame covers the whole screen: drawing the old court behind it would only cost battery and speed.
+    if (this._simple) { this.lastTs = 0; return; }
     // Behind a menu the court is only a blurred backdrop: redraw it about 8 times a second instead of 60 to save battery.
     if (this.phase === "menu" && this.lastTs && ts - this.lastTs < 120 && this.panelEl.classList.contains("kr-duel-panel--on")) return;
     var dt = this.lastTs ? clamp((ts - this.lastTs) / 1000, 0, 0.05) : 0.016;

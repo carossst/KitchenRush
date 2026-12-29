@@ -28,7 +28,7 @@ async function scan(name) {
 for (const [path, name] of [["/index.html?lang=en", "landing (English)"], ["/fr.html", "landing (French, fr.html)"]]) {
   await page.goto(BASE + path); await page.waitForTimeout(700); await scan(name);
 }
-await page.goto(BASE + "/index.html?lang=en"); await page.waitForTimeout(500);
+await page.goto(BASE + "/index.html?lang=en&single=classic"); await page.waitForTimeout(500);
 await page.click('[data-action="play-duel"]'); await page.waitForTimeout(500);
 assert.equal(await page.locator('[data-duel="selok"]:visible').count(), 1);
 assert.equal(await page.getByRole("tablist").count(), 0);
