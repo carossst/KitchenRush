@@ -266,8 +266,8 @@
   alt.addEventListener('click', function () { send(mode === 'over' ? 'menu' : 'quit'); });
   go.addEventListener('click', play);
   pauseBtn.addEventListener('click', pause);
-  soundBtn.addEventListener('click', function () { var on = A.toggle(); soundBtn.textContent = on ? '♫' : '×'; soundBtn.setAttribute('aria-pressed', on); A.play('click'); send('sound', { on: on }); });
-  soundBtn.textContent = A.on ? '♫' : '×'; soundBtn.setAttribute('aria-pressed', A.on);
+  soundBtn.addEventListener('click', function () { var on = A.toggle(); soundBtn.textContent = on ? '\uD83D\uDD0A' : '\uD83D\uDD07'; soundBtn.setAttribute('aria-pressed', on); A.play('click'); send('sound', { on: on }); });
+  soundBtn.textContent = A.on ? '\uD83D\uDD0A' : '\uD83D\uDD07'; soundBtn.setAttribute('aria-pressed', A.on);
 
   /* ── Commandes : un seul doigt ── */
   function point(e) { var r = canvas.getBoundingClientRect(); return { X: (e.clientX - r.left) / r.width * W, Y: (e.clientY - r.top) / r.height * H }; }
@@ -491,7 +491,7 @@
     var m = e.data;
     if (m.type === 'simple:config') {
       cfg.lang = m.lang; cfg.opponent = m.opponent; cfg.me = m.me;
-      game.setSkill(m.skill); A.set(m.sound); soundBtn.textContent = A.on ? '♫' : '×'; soundBtn.setAttribute('aria-pressed', A.on);
+      game.setSkill(m.skill); A.set(m.sound); soundBtn.textContent = A.on ? '\uD83D\uDD0A' : '\uD83D\uDD07'; soundBtn.setAttribute('aria-pressed', A.on);
       words(); startMatch(); try { window.focus(); } catch (err) {}
     }
     // Le Duel a enregistré le match : jetons gagnés et libellé du bouton principal.

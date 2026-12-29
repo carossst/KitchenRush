@@ -14,6 +14,8 @@ async function shot(page, name) {
   await page.screenshot({ path, type: "jpeg", quality: 45, scale: "css" });
   if (process.env.SIMPLE_SHOTS_LOG) console.log(`SHOT ${name} ${readFileSync(path).toString("base64")}`);
 }
+// L'écran « VS » avance tout seul au bout de 2 s : on le touche seulement s'il est encore là.
+const skipVersus = (page) => page.locator('[data-duel="versus-go"]').click({ timeout: 2000 }).catch(() => {});
 const save = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("kr:duel") || "{}"));
 const frameOf = async (page) => (await (await page.waitForSelector(".kr-duel-simple", { timeout: 10000 })).contentFrame());
 const state = (frame) => frame.evaluate(() => window.__simple && ({ mode: window.__simple.mode(), me: window.__simple.game.state.me, foe: window.__simple.game.state.foe, time: window.__simple.game.state.time }));
@@ -56,7 +58,7 @@ for (const [engineName, engine] of [["chromium", chromium], ["webkit", webkit]])
     await page.tap('[data-action="play-duel"]');
     await page.waitForTimeout(300);
     await shot(page, `${tag}-1-versus`);
-    await page.tap('[data-duel="versus-go"]');
+    await skipVersus(page);
     let frame = await frameOf(page);
     await frame.waitForFunction(() => window.__simple && window.__simple.mode() === "play", null, { timeout: 10000 });
     await page.waitForTimeout(500);
@@ -97,7 +99,7 @@ for (const [engineName, engine] of [["chromium", chromium], ["webkit", webkit]])
   await page.click('[data-action="play-duel"]');
   await page.click('[data-duel="selok"]');
   await page.click('[data-duel="court-ok"]');
-  await page.click('[data-duel="versus-go"]');
+  await skipVersus(page);
   await page.waitForTimeout(800);
   check(await page.locator(".kr-duel-simple").count() === 0, `${engineName} : le double n'a pas changé`);
   await browser.close();
