@@ -1,5 +1,8 @@
 # Dink Duel (ex Kitchen Rush) - Product and Development Principles
 
+> Depuis le 28 décembre 2026, le site sert Dink Duel Splash (`index.html`, dossier `splash/`, voir `splash/README.md`).
+> Ce document décrit l'ancien jeu, toujours disponible à `classic.html` et `classic-fr.html`.
+
 ## A faire avant la mise en ligne (note du 14 décembre 2026)
 
 - **Le jeu s'appelle maintenant Dink Duel (version 28).** Le nom affiché a changé dans tous les écrans : jeu, pages, manifest, textes de partage, icônes (DD au lieu de KR), image de partage et captures de l'affiche.

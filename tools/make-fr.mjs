@@ -1,5 +1,6 @@
-// Generates fr.html and manifest.fr.json from index.html and manifest.json (run: node tools/make-fr.mjs).
-// fr.html is a generated file: never edit it by hand. tests/pages.test.mjs fails when it is out of date, and
+// Generates classic-fr.html and manifest.fr.json from classic.html and manifest.json (run: node tools/make-fr.mjs).
+// These are the previous game, kept at classic.html; index.html is now Dink Duel Splash.
+// classic-fr.html is a generated file: never edit it by hand. tests/pages.test.mjs fails when it is out of date, and
 // this script throws when a sentence it translates is no longer found in index.html (so the two cannot drift).
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -27,7 +28,7 @@ const R = [
 
 export function buildHtml(html) {
   for (const [a, b] of R) {
-    if (!html.includes(a)) throw new Error("make-fr: this text is no longer in index.html, update tools/make-fr.mjs: " + a.slice(0, 70));
+    if (!html.includes(a)) throw new Error("make-fr: this text is no longer in classic.html, update tools/make-fr.mjs: " + a.slice(0, 70));
     html = html.split(a).join(b);
   }
   return html;
@@ -41,7 +42,7 @@ export function buildManifest(json) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  writeFileSync(new URL("fr.html", root), buildHtml(readFileSync(new URL("index.html", root), "utf8")));
+  writeFileSync(new URL("classic-fr.html", root), buildHtml(readFileSync(new URL("classic.html", root), "utf8")));
   writeFileSync(new URL("manifest.fr.json", root), buildManifest(readFileSync(new URL("manifest.json", root), "utf8")));
-  console.log("wrote fr.html and manifest.fr.json");
+  console.log("wrote classic-fr.html and manifest.fr.json");
 }

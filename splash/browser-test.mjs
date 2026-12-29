@@ -3,7 +3,7 @@
 import { chromium, webkit } from "playwright";
 import { mkdirSync, readFileSync } from "node:fs";
 
-const URL = "http://localhost:8123/splash/splash.html";
+const URL = "http://localhost:8123/";
 const OUT = "test-results/splash";
 mkdirSync(OUT, { recursive: true });
 let failed = 0;

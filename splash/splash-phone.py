@@ -10,8 +10,8 @@ import socket
 import webbrowser
 
 PORT = 8150
-HERE = os.path.dirname(os.path.abspath(__file__))
-FILES = {"splash.html", "splash.js", "splash-engine.js", "splash-audio.js", "characters.js", "qr-vendor.js"}
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FILES = {"index.html", "splash/splash.js", "splash/splash-engine.js", "splash/splash-audio.js", "splash/characters.js", "qr-vendor.js"}
 
 
 def lan_ip():
@@ -25,7 +25,7 @@ def lan_ip():
         s.close()
 
 
-URL = "http://%s:%d/splash.html" % (lan_ip(), PORT)
+URL = "http://%s:%d/index.html" % (lan_ip(), PORT)
 QR_PAGE = """<!doctype html><meta charset="utf-8"><title>QR Dink Duel Splash</title>
 <body style="font:20px system-ui;text-align:center;padding:30px;background:#fff;color:#111">
 <h1>Scanne avec ton téléphone</h1><div id="q"></div><p>%s</p><p>Même Wi-Fi que ce Mac.</p>
@@ -35,13 +35,13 @@ QR_PAGE = """<!doctype html><meta charset="utf-8"><title>QR Dink Duel Splash</ti
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
-        super().__init__(*a, directory=HERE, **k)
+        super().__init__(*a, directory=ROOT, **k)
 
     def send_head(self):
         path = self.path.split("?")[0]
         if path in ("/", "/qr"):
             if path == "/":
-                self.path = "/splash.html"
+                self.path = "/index.html"
                 return super().send_head()
             body = QR_PAGE.encode()
             self.send_response(200)

@@ -26,6 +26,8 @@ const ASSET_GROUPS = {
   shell: [
     "./",
     "./index.html",
+    "./classic.html",
+    "./classic-fr.html",
     "./style.css",
     "./manifest.json",
     "./fr.html",
@@ -57,7 +59,11 @@ const ASSET_GROUPS = {
     "./ui.js",
     "./pwa.js",
     "./email.js",
-    "./main.js"
+    "./main.js",
+    "./splash/characters.js",
+    "./splash/splash-engine.js",
+    "./splash/splash-audio.js",
+    "./splash/splash.js"
   ],
   sharedPages: [
     "./success.html",
@@ -167,7 +173,7 @@ self.addEventListener("fetch", (event) => {
       } catch (_) {
         if (cached) return cached;
         if (req.mode === "navigate") {
-          const shell = await cache.match(url.pathname.endsWith("/fr.html") ? "./fr.html" : "./index.html");
+          const shell = await cache.match(url.pathname.endsWith("/classic-fr.html") ? "./classic-fr.html" : url.pathname.endsWith("/classic.html") ? "./classic.html" : "./index.html");
           return shell || new Response("Offline", { status: 503 });
         }
         return new Response("", { status: 504 });

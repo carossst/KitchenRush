@@ -2,7 +2,7 @@ name: Splash prototype
 
 on:
   pull_request:
-    paths: ["splash/**", ".github/workflows/splash.yml"]
+    paths: ["index.html", "splash/**", ".github/workflows/splash.yml"]
 
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
         run: |
           python3 -m http.server 8123 >/dev/null 2>&1 &
           sleep 2
-          curl -fsS http://localhost:8123/splash/splash.html >/dev/null
+          curl -fsS http://localhost:8123/ >/dev/null
       - name: Play on phone-sized screens
         run: node splash/browser-test.mjs
         env:

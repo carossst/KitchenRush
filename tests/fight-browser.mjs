@@ -22,7 +22,7 @@ async function open(name, viewport, touch, lang, fightSave) {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   await page.addInitScript((fs) => { try { localStorage.setItem("kr:duel", JSON.stringify({ picked: true, coached: true, stage: 2, history: [{ you: 7, them: 3, stage: 0 }], player: "pass", owned: { pass: true } })); if (fs) localStorage.setItem("kr:fight", JSON.stringify(fs)); } catch (_) { } }, fightSave || null);
-  await page.goto(BASE + "/index.html?lang=" + lang);
+  await page.goto(BASE + "/classic.html?lang=" + lang);
   await page.waitForTimeout(600);
   await page.evaluate(() => { const o = KR_UI.prototype._startDuel; KR_UI.prototype._startDuel = function () { window.__ui = this; return o.apply(this, arguments); }; });
   const shot = async (n) => {
@@ -183,7 +183,7 @@ async function playMatch(p, label, opts = {}) {
 {
   const p = await open("desktop-en", { width: 1280, height: 720 }, false, "en");
   const { page } = p;
-  await page.goto(BASE + "/index.html?lang=en&duel=fight");
+  await page.goto(BASE + "/classic.html?lang=en&duel=fight");
   await page.waitForTimeout(600);
   await page.evaluate(() => { const o = KR_UI.prototype._startDuel; KR_UI.prototype._startDuel = function () { window.__ui = this; return o.apply(this, arguments); }; });
   await page.click('[data-action="play-duel"]');
@@ -239,7 +239,7 @@ async function playMatch(p, label, opts = {}) {
 {
   const p = await open("landscape", { width: 844, height: 390 }, true, "fr", { tuto: true });
   const { page } = p;
-  await page.goto(BASE + "/index.html?lang=fr&duel=fight");
+  await page.goto(BASE + "/classic.html?lang=fr&duel=fight");
   await page.waitForTimeout(600);
   await page.click('[data-action="play-duel"]');
   await page.waitForFunction(() => { const b = document.querySelector('[data-fight="go"]'); return b && !b.disabled; }, null, { timeout: 30000 });
@@ -256,7 +256,7 @@ async function playMatch(p, label, opts = {}) {
 {
   const p = await open("arenas", { width: 390, height: 844 }, true, "fr", { tuto: true });
   const { page } = p;
-  await page.goto(BASE + "/index.html?lang=fr&duel=fight");
+  await page.goto(BASE + "/classic.html?lang=fr&duel=fight");
   await page.waitForTimeout(600);
   await page.evaluate(() => { const o = KR_UI.prototype._startDuel; KR_UI.prototype._startDuel = function () { window.__ui = this; return o.apply(this, arguments); }; });
   await page.click('[data-action="play-duel"]');
