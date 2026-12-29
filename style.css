@@ -1755,6 +1755,16 @@ a:focus-visible {
   -webkit-user-select: none;
 }
 
+.kr-duel-simple {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  z-index: 20;
+  background: #100e26;
+}
+
 .kr-duel-canvas {
   display: block;
   width: 100%;

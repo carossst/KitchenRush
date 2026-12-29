@@ -17,7 +17,7 @@ async function run(browser, mode, who) {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-  await page.goto(BASE + "/classic.html");
+  await page.goto(BASE + "/index.html?single=classic");
   await page.waitForTimeout(700);
   await page.evaluate(() => { const o = KR_UI.prototype._startDuel; KR_UI.prototype._startDuel = function () { window.__ui = this; return o.call(this); }; });
   // A player who has already picked a character opens on the select screen (a brand-new player goes straight to the match).

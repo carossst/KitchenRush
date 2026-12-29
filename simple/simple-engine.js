@@ -1,4 +1,4 @@
-// Dink Duel Splash : règles et physique du prototype (sans dessin, testable avec node).
+// Dink Duel, mode Simple : règles et physique du prototype (sans dessin, testable avec node).
 // Repère : x de -3.05 (gauche) à 3.05 (droite), z = distance au filet (z>0 chez Coco, z<0 chez toi).
 (function (root) {
   'use strict';
@@ -15,6 +15,7 @@
     opts = opts || {};
     var P = {}; for (var k in TUNE) P[k] = TUNE[k]; for (var k2 in opts.tune || {}) P[k2] = opts.tune[k2];
     var rnd = opts.rng || Math.random;
+    var base = opts.skill == null ? 0.5 : opts.skill;   // force de l'adversaire, de 0,15 à 0,95
     var gauss = function () { return Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(2 * Math.PI * rnd()); };
 
     var S = {
@@ -44,7 +45,7 @@
     }
 
     function skill() {
-      var s = 0.5 + 0.03 * S.me;
+      var s = base + 0.03 * S.me;
       if (S.mood === 'angry') s += 0.2;
       if (S.mood === 'cocky') s -= 0.22;
       return clamp(s, 0.15, 0.95);
@@ -271,9 +272,9 @@
       c.breath = clamp(c.breath - run * 0.016 + dt * 0.012, 0.15, 1);
     }
 
-    return { state: S, start: start, step: step, aim: aim, scatter: scatter, stretchNow: stretchNow, skill: skill };
+    return { state: S, setSkill: function (v) { if (v != null) base = v; }, start: start, step: step, aim: aim, scatter: scatter, stretchNow: stretchNow, skill: skill };
   }
 
   var api = { create: create, TUNE: TUNE, HALF: HALF, DEEP: DEEP, TARGET: TARGET };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SplashEngine = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SimpleEngine = api;
 })(this);

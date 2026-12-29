@@ -1,53 +1,155 @@
-<!doctype html>
-<html lang="fr">
+<!DOCTYPE html>
+<html lang="en">
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#201a43">
-<title>Dink Duel - Pickleball arcade à un doigt</title>
-<meta name="description" content="Glisse ton pouce pour viser, prends Coco à contre-pied et smashe. Un match de pickleball en moins d'une minute. Sans pub, sans compte.">
-<link rel="canonical" href="https://carossst.github.io/KitchenRush/">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://carossst.github.io/KitchenRush/">
-<meta property="og:title" content="Dink Duel">
-<meta property="og:description" content="Vise, feinte, smashe. Et Coco finit parfois à la mer.">
-<meta property="og:image" content="https://carossst.github.io/KitchenRush/icons/kitchen-rush-share.jpg">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Dink Duel">
-<link rel="manifest" href="./manifest.json">
-<link rel="icon" href="./icons/kr-favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/kr-icon-180x180.png">
-<style>
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#100e26;color:#fff;font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
-body{display:flex;align-items:center;justify-content:center;height:100vh;height:100dvh}
-main{position:relative;overflow:hidden;background:#201a43;container-type:inline-size}
-canvas{display:block;width:100%;height:100%;touch-action:none}
-button{font:italic 900 6cqw system-ui,sans-serif;color:#191338;border:0;border-radius:5cqw;background:#eaff51;box-shadow:0 1.4cqw #93a825;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-button:active{transform:translateY(1cqw);box-shadow:none}
-button:focus-visible{outline:4px solid #fff;outline-offset:3px}
-#tools{position:absolute;top:calc(env(safe-area-inset-top,0px) + 2.4cqw);right:3cqw;display:flex;gap:2cqw}
-#tools button{width:max(10.5cqw,44px);height:max(10.5cqw,44px);border-radius:50%;background:#211942d9;color:#fff;box-shadow:none;font-style:normal;font-size:4.6cqw}
-#panel{position:absolute;left:0;right:0;bottom:0;padding:4cqw 6cqw calc(env(safe-area-inset-bottom,0px) + 6cqw);text-align:center}
-#panel p{margin:0 0 4cqw;font:700 4.3cqw/1.45 system-ui,sans-serif;text-shadow:0 2px 6px #000a}
-#go{width:100%;height:16cqw;min-height:52px}
-[hidden]{display:none!important}
-.sr,#live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Dink Duel - Fast Pickleball Arcade</title>
+    <!-- Deployment marker: keep GitHub Pages aligned with main. -->
+
+  <!-- SEO -->
+  <meta name="description"
+    content="A fast pickleball arcade. Aim every shot in the Duel, beat the boss, and chase your best in Classic and the Daily Challenge. No ads. No account.">
+  <meta name="author" content="Dink Duel">
+
+  <!-- Canonical Link -->
+  <link rel="canonical" href="https://carossst.github.io/KitchenRush/">
+  <link rel="alternate" hreflang="en" href="https://carossst.github.io/KitchenRush/">
+  <link rel="alternate" hreflang="fr" href="https://carossst.github.io/KitchenRush/fr.html">
+  <link rel="alternate" hreflang="x-default" href="https://carossst.github.io/KitchenRush/">
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://carossst.github.io/KitchenRush/icons/kitchen-rush-share.jpg">
+  <meta name="twitter:url" content="https://carossst.github.io/KitchenRush/">
+  <meta name="twitter:title" content="Dink Duel - Fast Pickleball Arcade">
+  <meta name="twitter:description"
+    content="Aim every shot, beat the boss, and chase your best score in the Duel, Classic and the Daily Challenge.">
+
+  <!-- PWA & UI -->
+  <meta name="theme-color" content="#070b1f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dink Duel">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://carossst.github.io/KitchenRush/icons/kitchen-rush-share.jpg">
+  <meta property="og:url" content="https://carossst.github.io/KitchenRush/">
+  <meta property="og:title" content="Dink Duel - Fast Pickleball Arcade">
+  <meta property="og:description"
+    content="A fast pickleball arcade. Aim every shot in the Duel, beat the boss, and chase your best score.">
+  <meta property="og:site_name" content="Dink Duel">
+
+  <!-- Icons & manifest -->
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/kr-favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="./icons/kr-favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/kr-icon-32x32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/kr-icon-192x192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/kr-icon-180x180.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="./icons/kr-icon-152x152.png">
+
+  <!-- Styles -->
+  <link rel="preload" href="./style.css" as="style">
+  <link rel="stylesheet" href="./style.css">
 </head>
+
 <body>
-<main>
-<h1 class="sr">Dink Duel</h1>
-<canvas aria-label="Terrain de pickleball au bord de la mer. Touche ou glisse pour viser."></canvas>
-<div id="tools"><button id="pause" aria-label="Pause" hidden>Ⅱ</button><button id="sound" aria-label="Son" aria-pressed="true">♫</button></div>
-<div id="panel"><p id="text">Glisse ton pouce : tu vises.<br>Ton joueur court et frappe tout seul. Premier à 4.</p><button id="go">JOUER</button></div>
-<div id="live" role="status"></div>
-<noscript><p style="position:absolute;inset:0;display:grid;place-items:center;background:#201a43;margin:0;padding:20px;text-align:center">Dink Duel a besoin de JavaScript.</p></noscript>
-</main>
-<script src="./splash/characters.js"></script>
-<script src="./splash/splash-engine.js"></script>
-<script src="./splash/splash-audio.js"></script>
-<script src="./splash/splash.js"></script>
+  <!-- Fallback without JavaScript -->
+  <noscript>
+    <div class="kr-noscript">
+      <div class="kr-noscript-content">
+        <div class="kr-noscript-icon">&#x26A0;</div>
+        <h2>JavaScript Required</h2>
+        <p>Dink Duel requires JavaScript to run. Please enable JavaScript in your browser settings and reload this
+          page.</p>
+      </div>
+    </div>
+  </noscript>
+
+  <!-- Skip link for accessibility -->
+  <a href="#app" class="kr-skip-link" data-kr-wording="system.skipToContent">Skip to main content</a>
+
+  <!-- App shell -->
+  <div class="kr-app">
+    <main class="kr-main">
+      <div class="kr-container">
+        <div id="app" tabindex="-1" aria-live="off" aria-label="Dink Duel game content"></div>
+      </div>
+    </main>
+
+    <footer class="kr-footer" role="contentinfo">
+      <div class="kr-container">
+        <div class="kr-footer-inner">
+          <!-- Line 1: Branding -->
+          <div class="kr-footer-row kr-footer-row--brand">
+            <span class="kr-footer-creator" data-kr-brand="creatorLine"></span>
+          </div>
+
+          <!-- Line 2: Utility links -->
+          <div class="kr-footer-row kr-footer-row--links">
+            <a id="kr-contact-link" class="kr-footer-link" href="#" data-kr-wording="footer.contact"></a>
+            <span class="kr-footer-sep" aria-hidden="true">·</span>
+            <a id="kr-privacy-link" class="kr-footer-link" href="./privacy.html" target="_blank" rel="noopener"
+              data-kr-wording="footer.privacy"></a>
+            <span class="kr-footer-sep" aria-hidden="true">·</span>
+            <a id="kr-terms-link" class="kr-footer-link" href="./terms.html" target="_blank" rel="noopener"
+              data-kr-wording="footer.terms"></a>
+            <span class="kr-footer-sep" aria-hidden="true">·</span>
+            <span class="kr-footer-version" data-kr-version></span>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Modal shell -->
+    <div id="kr-modal-overlay" class="kr-backdrop kr-hidden" role="dialog" aria-modal="true" aria-hidden="true"
+      data-action="close-modal">
+      <div id="kr-modal-content" class="kr-modal kr-anim-in" role="document"></div>
+    </div>
+  </div>
+
+  <!-- Toast containers -->
+  <div id="kr-toast" class="kr-toast" role="status" aria-live="polite"></div>
+
+  <div id="update-toast" class="kr-toast" role="status" aria-live="polite">
+    <div class="kr-row kr-row--spaced kr-row--tight">
+      <span data-kr-update-text data-kr-wording="system.updateAvailable"></span>
+      <button class="kr-btn kr-btn--secondary" data-action="apply-update" data-kr-wording="system.reloadCta"></button>
+      <button class="kr-btn kr-btn--ghost" data-action="dismiss-update" data-kr-aria-label="system.dismiss"
+        data-kr-wording="system.closeIcon"></button>
+    </div>
+  </div>
+
+  <!-- Scripts (defer for performance) -->
+  <script defer src="./config.js"></script>
+  <script defer src="./wording.js"></script>
+  <script defer src="./wording-fr.js"></script>
+  <script defer src="./wording-dom.js"></script>
+  <script defer src="./config-boot.js"></script>
+  <script defer src="./analytics.js"></script>
+  <script defer src="./storage.js"></script>
+  <script defer src="./storage-ux.js"></script>
+  <script defer src="./storage-premium.js"></script>
+  <script defer src="./storage-runs.js"></script>
+  <script defer src="./game.js"></script>
+  <script defer src="./audio.js"></script>
+  <script defer src="./fx.js"></script>
+  <script defer src="./characters.js"></script>
+  <script defer src="./share-card.js"></script>
+  <script defer src="./duel.js"></script>
+  <script defer src="./fight-engine.js"></script>
+  <script defer src="./fight.js"></script>
+  <script defer src="./ui-overlays.js"></script>
+  <script defer src="./ui-modals.js"></script>
+  <script defer src="./ui-sharing.js"></script>
+  <script defer src="./ui-screens.js"></script>
+  <script defer src="./ui.js"></script>
+  <script defer src="./pwa.js"></script>
+  <script defer src="./email.js"></script>
+  <script defer src="./main.js"></script>
 </body>
+
 </html>

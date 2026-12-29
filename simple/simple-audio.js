@@ -1,8 +1,8 @@
-// Dink Duel Splash : bruitages synthétisés (aucun fichier son).
+// Dink Duel, mode Simple : bruitages synthétisés (aucun fichier son).
 (function () {
   'use strict';
   var ctx = null, out = null, noise = null, on = true;
-  try { on = localStorage.getItem('dinksplash_sound') !== 'off'; } catch (e) {}
+  try { on = localStorage.getItem('kr_simple_sound') !== 'off'; } catch (e) {}
 
   function unlock() {
     var AC = window.AudioContext || window.webkitAudioContext;
@@ -63,13 +63,14 @@
     click: function () { tone(600, 900, 0.07, 0.15, 'triangle'); }
   };
 
-  window.SplashAudio = {
+  window.SimpleAudio = {
     unlock: unlock,
     play: function (name, a, b) { if (on && ctx && SFX[name]) SFX[name](a, b); },
     get on() { return on; },
+    set: function (value) { on = !!value; },
     toggle: function () {
       on = !on;
-      try { localStorage.setItem('dinksplash_sound', on ? 'on' : 'off'); } catch (e) {}
+      try { localStorage.setItem('kr_simple_sound', on ? 'on' : 'off'); } catch (e) {}
       if (on) unlock();
       return on;
     }

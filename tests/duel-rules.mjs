@@ -9,7 +9,8 @@ const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasT
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-await page.goto(BASE + "/classic.html");
+// The old match engine (doubles, Daily, drills); ?single=classic also plays ladder singles on it.
+await page.goto(BASE + "/index.html?single=classic");
 await page.waitForTimeout(700);
 await page.evaluate(() => { const o = KR_UI.prototype._startDuel; KR_UI.prototype._startDuel = function () { window.__ui = this; return o.call(this); }; });
 // A player who has already picked a character, so the Duel opens on the select screen (a brand-new player skips it; tested below).

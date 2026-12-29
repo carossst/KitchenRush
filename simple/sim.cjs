@@ -1,5 +1,5 @@
-// Simule des profils de joueurs sur splash-engine.js. Usage : node splash/sim.cjs [matchs] [detail]
-const E = require('./splash-engine.js');
+// Simule des profils de joueurs sur simple-engine.js. Usage : node splash/sim.cjs [matchs] [detail]
+const E = require('./simple-engine.js');
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 // Un profil renvoie une cible à chaque balle qui arrive. "when" = temps restant avant le contact.

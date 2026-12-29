@@ -7,19 +7,19 @@ const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 let failed = 0, checks = 0;
 const ok = (c, m) => { checks++; if (!c) { failed++; console.error("FAIL", m); } };
 
-const index = read("classic.html"), fr = read("classic-fr.html"), sw = read("sw.js"), cfg = read("config.js");
-ok(fr === buildHtml(index), "classic-fr.html is out of date: run `node tools/make-fr.mjs`");
+const index = read("index.html"), fr = read("fr.html"), sw = read("sw.js"), cfg = read("config.js");
+ok(fr === buildHtml(index), "fr.html is out of date: run `node tools/make-fr.mjs`");
 ok(read("manifest.fr.json") === buildManifest(read("manifest.json")), "manifest.fr.json is out of date: run `node tools/make-fr.mjs`");
 
 const scripts = (h) => [...h.matchAll(/<script defer src="\.\/([^"]+)"/g)].map((m) => m[1]);
 const a = scripts(index), b = scripts(fr);
-ok(JSON.stringify(a) === JSON.stringify(b), "classic.html and classic-fr.html must load the same scripts in the same order");
+ok(JSON.stringify(a) === JSON.stringify(b), "index.html and fr.html must load the same scripts in the same order");
 ok(a.length > 15, "script list looks too short");
 for (const s of a) {
   ok(existsSync(new URL("../" + s, import.meta.url)), "script file missing: " + s);
   ok(sw.includes('"./' + s + '"'), "script not in the service-worker cache list: " + s);
 }
-for (const f of ["./classic.html", "./classic-fr.html", "./fr.html", "./manifest.fr.json", "./index.html", "./manifest.json", "./style.css"]) ok(sw.includes('"' + f + '"'), "not in the service-worker shell list: " + f);
+for (const f of ["./fr.html", "./manifest.fr.json", "./index.html", "./manifest.json", "./style.css"]) ok(sw.includes('"' + f + '"'), "not in the service-worker shell list: " + f);
 
 ok(/<html lang="fr">/.test(fr) && /name="kr-lang" content="fr"/.test(fr), "fr.html must declare French");
 ok(/rel="canonical" href="https:\/\/carossst\.github\.io\/KitchenRush\/fr\.html"/.test(fr), "fr.html canonical");
@@ -52,16 +52,6 @@ const duel = read("duel.js");
 ok(/visibilitychange[\s\S]{0,40}_onVis|_onVis = function \(\) \{ if \(document\.hidden && self\._inMatch\(\)\) self\._pause\(\)/.test(duel), "leaving the app during a match must pause it");
 ok(/kr-duel-exit"\)\.addEventListener\("click", function \(\) \{ if \(self\._inMatch\(\) && !self\.paused\) self\._pause\(\)/.test(duel), "the exit button asks before leaving a match");
 ok(/if \(this\.paused\) dt = 0;/.test(duel), "game time must stand still while paused");
-
-// The root page is Dink Duel Splash; fr.html only forwards old French links to it.
-const home = read("index.html");
-const homeScripts = [...home.matchAll(/<script src="\.\/([^"]+)"/g)].map((m) => m[1]);
-ok(homeScripts.includes("splash/splash.js") && homeScripts.includes("splash/splash-engine.js"), "index.html must load Splash");
-for (const s of homeScripts) {
-  ok(existsSync(new URL("../" + s, import.meta.url)), "script file missing: " + s);
-  ok(sw.includes('"./' + s + '"'), "script not in the service-worker cache list: " + s);
-}
-ok(/location\.replace\("\.\/"\)/.test(read("fr.html")), "fr.html must forward to the home page");
 
 console.log(checks + " checks, " + failed + " failed");
 process.exit(failed ? 1 : 0);

@@ -1,10 +1,10 @@
-// Dink Duel Splash : dessin, effets et commandes. Les règles sont dans splash-engine.js.
+// Dink Duel, mode Simple : dessin, effets et commandes. Les règles sont dans simple-engine.js.
 (function () {
   'use strict';
-  var E = window.SplashEngine, A = window.SplashAudio, CH = window.KR_CHARACTERS;
+  var E = window.SimpleEngine, A = window.SimpleAudio, CH = window.KR_CHARACTERS;
   var $ = function (s) { return document.querySelector(s); };
   var main = $('main'), canvas = $('canvas'), c = canvas.getContext('2d');
-  var go = $('#go'), pauseBtn = $('#pause'), soundBtn = $('#sound'), panel = $('#panel'), text = $('#text');
+  var alt = $('#alt'), go = $('#go'), pauseBtn = $('#pause'), soundBtn = $('#sound'), panel = $('#panel'), text = $('#text');
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var game = E.create(), S = game.state;
 
@@ -17,16 +17,11 @@
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
   var lerp = function (a, b, t) { return a + (b - a) * t; };
 
-  var LINES = {
-    start: ['On joue ou tu bronzes ?', 'Attention, ça mouille.', 'J\u2019ai jamais perdu un jeudi.'],
-    cocoWins: ['Trop facile !', 'Merci pour le cadeau !', 'Tu cours bien !', 'Ma grand-mère vise mieux.', 'Et hop !'],
-    cocoLoses: ['Aïe, mes genoux !', 'C\u2019est le soleil !', 'Le vent. Évidemment.', 'Pas mal... pas mal.'],
-    plouf: ['Glou glou...', 'Elle est bonne !', 'Mes lunettes !'],
-    feint: ['Quoi ?!', 'Tricherie !', 'Pas ça !'],
-    read: ['Je te vois venir !', 'Encore là ?', 'Je connais la suite.'],
-    angry: ['Là, je m\u2019énerve !', 'Fini de rire !'],
-    cocky: ['Je fais une sieste ?', 'Regarde ma danse !']
-  };
+  // Dans le Duel, la page tourne dans un cadre : le Duel envoie l'adversaire et enregistre le résultat.
+  var embed = /[?&]embed=1/.test(location.search) && window.parent !== window;
+  var cfg = { lang: /[?&]lang=en/.test(location.search) ? 'en' : 'fr', opponent: { name: 'Coco', pal: { hairStyle: 'curly', acc: 'glasses', jerseyA: '#ff9858', jerseyB: '#fb4079', skin: '#e2ab82' } }, me: { pal: { hairStyle: 'ponytail', acc: 'visor', capColor: '#eaff51' } } };
+  var T = window.SimpleWording[cfg.lang];
+  var send = function (type, data) { if (!embed) return; var m = data || {}; m.type = 'simple:' + type; window.parent.postMessage(m, '*'); };
 
   /* ── Mise en page et repère ── */
   function layout() {
@@ -166,7 +161,7 @@
     }
   }
   function banner(str, col, size, y) { fx.banner = { str: str, col: col, size: size || 40, t: 0, y: y || H * 0.158 }; $('#live').textContent = str + ' ' + S.me + ' à ' + S.foe; }
-  function bubble(key, dur) { fx.bubble = { str: pick(LINES[key]), t: dur || 1.5 }; }
+  function bubble(key, dur) { fx.bubble = { str: pick(T[key]), t: dur || 1.5 }; }
   function shake(v) { if (!calm) fx.shake = Math.max(fx.shake, v); }
   function buzz(ms) { if (!calm && navigator.vibrate) navigator.vibrate(ms); }
   function ballScreen() {
@@ -193,7 +188,7 @@
       if (e.kind === 'smash') {
         A.play('smash'); fx.stop = calm ? 0 : 0.11; shake(14); fx.flash = 0.5; buzz(45);
         burst(X, Y, 42, [WHITE, GOLD, '#ff804f'], 380, 90, 8);
-        banner('SMASH !', GOLD, 46);
+        banner(T.smash, GOLD, 46);
       } else {
         A.play('hit', e.rally, mine);
         if (e.kind === 'drop') A.play('drop'); if (e.kind === 'lob' || e.kind === 'float') A.play('lob');
@@ -202,24 +197,24 @@
         burst(X, Y, 9, [WHITE, LEMON], 190, 40, 5);
       }
       fx.rings.push({ x: X, y: Y, t: 0, col: mine ? LEMON : PINK });
-      if (e.kind === 'float' && !mine) banner('CADEAU ! SMASHE !', LEMON, 30);
+      if (e.kind === 'float' && !mine) banner(T.gift, LEMON, 30);
     }
     if (e.type === 'dive') {
       var me = e.who === 'me';
       if (me) fx.diveMe = 0.55; else fx.diveCo = 0.55;
       A.play('dive'); burst(px(e.x, e.z), py(e.z) + (me ? 6 : 2), 20, ['#ffe0ad', '#f0b27a', WHITE], 190, 90, 6);
     }
-    if (e.type === 'fire') { banner('BALLE EN FEU !', '#ff8a3d', 34); A.play('fire'); shake(6); }
-    if (e.type === 'giant') { banner('BALLE DE MATCH GÉANTE !', GOLD, 27); A.play('fire'); fx.jump = 1; }
-    if (e.type === 'feint') { banner('FEINTE !', PINK, 36); bubble('feint', 1.1); fx.dizzy = 0.9; }
+    if (e.type === 'fire') { banner(T.fire, '#ff8a3d', 34); A.play('fire'); shake(6); }
+    if (e.type === 'giant') { banner(T.giant, GOLD, 27); A.play('fire'); fx.jump = 1; }
+    if (e.type === 'feint') { banner(T.feint, PINK, 36); bubble('feintLine', 1.1); fx.dizzy = 0.9; }
     if (e.type === 'read') { bubble('read', 1.1); A.play('taunt'); }
     if (e.type === 'point') {
       var won = e.winner === 'me', how = e.how, b = S.ball;
       X = px(clamp(e.x, -4, 4), clamp(e.z, -7.5, 7.5)); Y = py(clamp(e.z, -7.5, 7.5));
       var words = won
-        ? { smash: 'SMASH GAGNANT !', plouf: 'PLOUF !', winner: 'IMPARABLE !', out: 'COCO SORT !', net: 'COCO AU FILET !' }
-        : { out: 'DEHORS !', net: 'DANS LE FILET !', ace: 'TROP LOIN !', smash: 'SMASHÉ !' };
-      banner(words[how] || (won ? 'POINT !' : 'RATÉ !'), won ? LEMON : PINK, 42);
+        ? { smash: T.wonSmash, plouf: T.wonPlouf, winner: T.wonWinner, out: T.wonOut, net: T.wonNet }
+        : { out: T.lostOut, net: T.lostNet, ace: T.lostAce, smash: T.lostSmash };
+      banner(words[how] || (won ? T.wonPoint : T.lostPoint), won ? LEMON : PINK, 42);
       fx.jump = 0.9; shake(won ? 9 : 5); buzz(won ? [30, 40, 30] : 60);
       var v = ballScreen();
       fx.dead = { x: v.x, y: v.gy - (how === 'out' || how === 'net' ? 4 : 10), gy: Math.max(v.gy, G.farY), vx: (b.to.x - b.from.x) * 26, vy: -200, k: v.k, giant: b.giant };
@@ -235,19 +230,22 @@
   }
 
   /* ── Menus ── */
-  function show(m, button, html) {
+  function show(m, button, html, other) {
     mode = m; panel.hidden = false; go.textContent = button; text.innerHTML = html;
+    alt.hidden = !(embed && other); alt.textContent = other || '';
     pauseBtn.hidden = true; held = null;
     go.focus({ preventScroll: true });
   }
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (ch) { return '&#' + ch.charCodeAt(0) + ';'; }); };
   function finish(won) {
     A.play(won ? 'win' : 'lose');
     fx.bubble = null;
-    var line = won ? pick(['« Revanche. Tout de suite. »', '« J\u2019ai glissé, ça compte pas. »', '« C\u2019était l\u2019échauffement ! »'])
-      : pick(['« Reviens avec un vrai bras ! »', '« Je t\u2019attends. Ou pas. »', '« Même le crabe a rigolé. »']);
-    show('over', 'REVANCHE', 'Coco : ' + line + '<br>Plus long échange ' + S.longest + ' · Smashs ' + S.smashes + ' · Feintes ' + S.feints);
-    $('#live').textContent = (won ? 'Gagné ' : 'Perdu ') + S.me + ' à ' + S.foe;
-    over.won = won; over.t = 0;
+    var line = pick(won ? T.endWon : T.endLost);
+    var body = esc(cfg.opponent.name) + ' : « ' + line + ' »<br>' + T.stats.replace('{l}', S.longest).replace('{s}', S.smashes).replace('{f}', S.feints);
+    show('over', T.again, body, T.menu);
+    over.body = body; over.won = won; over.t = 0;
+    $('#live').textContent = (won ? T.won : T.lost) + ' ' + S.me + ' - ' + S.foe;
+    send('over', { me: S.me, foe: S.foe, longest: S.longest });
     // Un doigt encore en mouvement ne doit pas relancer avant que tu aies vu la chute.
     go.style.pointerEvents = 'none'; setTimeout(function () { go.style.pointerEvents = ''; }, 500);
   }
@@ -255,19 +253,26 @@
   function play() {
     A.unlock(); A.play('click');
     if (mode === 'pause') { mode = 'play'; panel.hidden = true; pauseBtn.hidden = false; return; }
+    // Dans le Duel, la suite (revanche ou adversaire suivant) est décidée par le Duel.
+    if (embed && mode === 'over') { send('again'); return; }
+    startMatch();
+  }
+  function startMatch() {
     mode = 'play'; panel.hidden = true; pauseBtn.hidden = false;
     fx.parts = []; fx.banner = null; fx.fly = null; fx.dead = null; fx.trail = []; fx.rings = [];
     game.start(); bubble('start', 1.7); handle();
   }
-  function pause() { if (mode === 'play') show('pause', 'REPRENDRE', 'Pause. Coco fait semblant de s\u2019étirer.'); else if (mode === 'pause') play(); }
+  function pause() { if (mode === 'play') show('pause', T.resume, T.pause, T.quit); else if (mode === 'pause') play(); }
+  alt.addEventListener('click', function () { send(mode === 'over' ? 'menu' : 'quit'); });
   go.addEventListener('click', play);
   pauseBtn.addEventListener('click', pause);
-  soundBtn.addEventListener('click', function () { var on = A.toggle(); soundBtn.textContent = on ? '♫' : '×'; soundBtn.setAttribute('aria-pressed', on); A.play('click'); });
+  soundBtn.addEventListener('click', function () { var on = A.toggle(); soundBtn.textContent = on ? '♫' : '×'; soundBtn.setAttribute('aria-pressed', on); A.play('click'); send('sound', { on: on }); });
   soundBtn.textContent = A.on ? '♫' : '×'; soundBtn.setAttribute('aria-pressed', A.on);
 
   /* ── Commandes : un seul doigt ── */
   function point(e) { var r = canvas.getBoundingClientRect(); return { X: (e.clientX - r.left) / r.width * W, Y: (e.clientY - r.top) / r.height * H }; }
   function steer() { if (held && mode === 'play') { var a = fromScreen(held.X, held.Y); game.aim(a.x, a.z); if (S.aim) padHint = false; } }
+  canvas.addEventListener('pointerup', function () { A.unlock(); });
   canvas.addEventListener('pointerdown', function (e) { if (e.button > 0) return; e.preventDefault(); A.unlock(); held = point(e); if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId); steer(); });
   canvas.addEventListener('pointermove', function (e) { if (held) { held = point(e); steer(); } });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { canvas.addEventListener(n, function () { held = null; }); });
@@ -297,8 +302,7 @@
       x: 0, y: -23 * s, now: calm ? 0 : clock * 1000, scale: s, state: state, side: ballX >= p.x ? 1 : -1, swingT: swing / 0.26,
       facing: human ? 'back' : 'front', role: human ? 'player' : 'opponent', lookX: S.ball && !human ? clamp((S.ball.to.x - p.x) / 3, -1, 1) : 0,
       aura: human ? (S.ball && S.ball.kind === 'float' && S.ball.by === 'coco' && S.phase === 'rally' ? '255,210,63' : '') : (S.mood === 'angry' ? '255,70,70' : ''),
-      palette: human ? { hairStyle: 'ponytail', acc: 'visor', capColor: LEMON }
-        : { hairStyle: 'curly', acc: 'glasses', jerseyA: '#ff9858', jerseyB: '#fb4079', skin: S.mood === 'angry' ? '#ee8a72' : '#e2ab82' }
+      palette: human ? cfg.me.pal : cfg.opponent.pal
     });
     c.restore();
   }
@@ -370,20 +374,21 @@
     c.lineWidth = 6; c.strokeStyle = INK; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.stroke();
     c.lineWidth = 3; c.strokeStyle = col; c.stroke();
     oval(c, x, y, 4.5, 2.6, col);
-    if (gold) label('SMASH !', x, y - ry - 14, 18, GOLD, 5);
-    else if (sig > 0.34) label('RISQUÉ', x, y - ry - 12, 13, '#ff8080', 4);
+    if (gold) label(T.smashCue, x, y - ry - 14, 18, GOLD, 5);
+    else if (sig > 0.34) label(T.risky, x, y - ry - 12, 13, '#ff8080', 4);
   }
 
   /* ── Affichage ── */
   function hud() {
     var y = 14 + (window.innerWidth < 500 ? 6 : 0);
     box(c, 10, y, 262, 50, 20, '#1b1440e6');
-    label('TOI', 40, y + 17, 15, LEMON); label('COCO', 238, y + 17, 15, '#ff92b4');
+    label(T.you, 40, y + 17, 15, LEMON);
+    var name = cfg.opponent.name.toUpperCase().split(' ').pop(); label(name.slice(0, 9), 232, y + 17, name.length > 6 ? 12 : 15, '#ff92b4');
     for (var i = 0; i < E.TARGET; i++) {
       oval(c, 26 + i * 16, y + 36, 6, 6, i < S.me ? LEMON : '#ffffff2e');
       oval(c, 256 - i * 16, y + 36, 6, 6, i < S.foe ? PINK : '#ffffff2e');
     }
-    if (S.rally > 1) { label(String(S.rally), 141, y + 21, S.rally >= 7 ? 28 : 23, S.rally >= 7 ? '#ff9d4a' : WHITE); label(S.rally >= 7 ? 'EN FEU' : 'ÉCHANGE', 141, y + 40, 9, '#c9b8ff'); }
+    if (S.rally > 1) { label(String(S.rally), 141, y + 21, S.rally >= 7 ? 28 : 23, S.rally >= 7 ? '#ff9d4a' : WHITE); label(S.rally >= 7 ? T.hot : T.rally, 141, y + 40, 9, '#c9b8ff'); }
   }
   function speech() {
     var b = fx.bubble; if (!b || fx.fly && !fx.fly.done) return;
@@ -397,7 +402,7 @@
     if (mode !== 'play' || !padHint || held) return;
     var y = H * 0.885, x = 210 + Math.sin(clock * 2.4) * 110;
     box(c, 45, H * 0.835, 330, H * 0.11, 26, '#1b144066');
-    label('GLISSE POUR VISER', 210, H * 0.855, 16, WHITE, 5);
+    label(T.hint, 210, H * 0.855, 16, WHITE, 5);
     oval(c, x, y + 8, 17, 17, '#ffffff55'); oval(c, x, y + 8, 10, 10, WHITE);
   }
   function introDemo() {
@@ -405,7 +410,7 @@
     var x = px(a.x, a.z), y = py(a.z);
     c.lineWidth = 3; c.strokeStyle = LEMON; c.beginPath(); c.ellipse(x, y, 18, 8, 0, 0, Math.PI * 2); c.stroke();
     label('DINK DUEL', 210, H * 0.062, 24, WHITE, 7);
-    label('SPLASH !', 210, H * 0.148, 60, LEMON, 11, -0.04);
+    label(T.mode, 210, H * 0.148, 60, LEMON, 11, -0.04);
     ball(318, H * 0.215 + Math.sin(clock * 3) * 8, 17, clock * 2);
   }
 
@@ -432,9 +437,9 @@
     padGuide();
     if (mode === 'pause' || mode === 'over') {
       c.fillStyle = 'rgba(20,14,48,0.55)'; c.fillRect(0, 0, W, H);
-      if (mode === 'pause') label('PAUSE', 210, H * 0.34, 46, LEMON, 9);
+      if (mode === 'pause') label(T.paused, 210, H * 0.34, 46, LEMON, 9);
       else {
-        label(over.won ? 'GAGNÉ !' : 'PERDU !', 210, H * 0.17, 58, over.won ? LEMON : PINK, 11, -0.05);
+        label(over.won ? T.won : T.lost, 210, H * 0.17, 58, over.won ? LEMON : PINK, 11, -0.05);
         label(S.me + ' – ' + S.foe, 210, H * 0.26, 44, WHITE, 8);
         athlete(false, 210, H * 0.62, H * 0.33 / 75, { state: over.won ? 'slump' : 'cheer', rot: !over.won && !calm ? Math.sin(clock * 7) * 0.18 : 0 });
       }
@@ -476,8 +481,28 @@
     update(dt); draw();
     window.requestAnimationFrame(frame);
   }
+  function words() {
+    T = window.SimpleWording[cfg.lang === 'en' ? 'en' : 'fr'];
+    document.documentElement.lang = cfg.lang;
+    if (mode === 'intro') { go.textContent = T.play; text.innerHTML = T.intro.replace('{n}', E.TARGET); }
+  }
+  window.addEventListener('message', function (e) {
+    if (!embed || e.source !== window.parent || !e.data) return;
+    var m = e.data;
+    if (m.type === 'simple:config') {
+      cfg.lang = m.lang; cfg.opponent = m.opponent; cfg.me = m.me;
+      game.setSkill(m.skill); A.set(m.sound); soundBtn.textContent = A.on ? '♫' : '×'; soundBtn.setAttribute('aria-pressed', A.on);
+      words(); startMatch(); try { window.focus(); } catch (err) {}
+    }
+    // Le Duel a enregistré le match : jetons gagnés et libellé du bouton principal.
+    if (m.type === 'simple:result' && mode === 'over') {
+      go.textContent = m.primary;
+      text.innerHTML = over.body + (m.earned ? '<br>' + esc(m.earned) : '');
+    }
+  });
   layout();
-  go.focus({ preventScroll: true });
+  words();
+  if (embed) { panel.hidden = true; send('ready'); } else go.focus({ preventScroll: true });
   window.requestAnimationFrame(frame);
-  window.__splash = { game: game, fx: fx, layout: layout, mode: function () { return mode; }, fromScreen: fromScreen };
+  window.__simple = { game: game, fx: fx, layout: layout, mode: function () { return mode; }, fromScreen: fromScreen };
 })();

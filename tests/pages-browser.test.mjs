@@ -15,7 +15,7 @@ async function open(path, setup, reducedMotion = 'no-preference') {
   return { page, ctx, errors };
 }
 
-let t = await open("/classic-fr.html");
+let t = await open("/fr.html");
 ok(await t.page.evaluate(() => document.documentElement.lang === "fr" && window.KR_LANG === "fr"), "fr.html opens in French");
 ok((await t.page.innerText("body")).includes("L'arcade du pickleball"), "fr.html shows the French landing text");
 ok(await t.page.locator(".kr-landing-body button[data-action]").count() === 1, "first landing has a single game CTA");
@@ -30,7 +30,7 @@ ok((await t.page.innerText("body")).includes("Fast pickleball arcade"), "English
 await t.ctx.close();
 
 // v73: the "How to play" help describes the duel in short numbered steps, and fits a 390 px phone without a sideways scroll.
-for (const path of ["/classic-fr.html", "/classic.html?lang=en"]) {
+for (const path of ["/fr.html", "/index.html?lang=en"]) {
   t = await open(path);
   const help = await t.page.evaluate(() => {
     const fake = { wording: window.KR_WORDING, _store: () => true, openModal: KR_UI.prototype.openModal, _redeemCode() {} };
@@ -48,7 +48,7 @@ for (const path of ["/classic-fr.html", "/classic.html?lang=en"]) {
 
 // v66: the player profile's "Back to home" button closes the profile (the modal sits outside #app, whose click handler
 // never saw it), while a click on the profile's text keeps it open.
-t = await open("/classic-fr.html");
+t = await open("/fr.html");
 const profileOpen = () => t.page.evaluate(() => { const o = document.getElementById("kr-modal-overlay"); return !!o && !o.classList.contains("kr-hidden"); });
 await t.page.click(".kr-landing-cast li:first-child a"); await t.page.waitForTimeout(300);
 const opened = await profileOpen();
@@ -62,15 +62,15 @@ ok(await profileOpen(), "a second profile opens after the first was closed with 
 ok(t.errors.length === 0, "profile console errors: " + t.errors.join(" | "));
 await t.ctx.close();
 
-t = await open("/classic-fr.html", () => { try { localStorage.setItem("kr:lang", "en"); } catch (e) { } });
+t = await open("/fr.html", () => { try { localStorage.setItem("kr:lang", "en"); } catch (e) { } });
 ok(await t.page.evaluate(() => window.KR_LANG === "fr"), "fr.html beats a saved English choice (French links open in French)");
 await t.ctx.close();
 
-t = await open("/classic.html?lang=fr");
+t = await open("/index.html?lang=fr");
 ok(await t.page.evaluate(() => window.KR_LANG === "fr" && localStorage.getItem("kr:lang") === "fr"), "?lang=fr is applied and remembered");
 await t.ctx.close();
 
-t = await open("/classic.html?src=Test%20Coach");
+t = await open("/index.html?src=Test%20Coach");
 ok(await t.page.evaluate(() => localStorage.getItem("kr:src") === "test-coach" && KR_Analytics.getSrc() === "test-coach"), "source tag is captured from the link");
 const img = await t.page.evaluate(() => { const c = KR_CARD.render({ lang: "fr", you: 5, them: 2, name: "Rookie Rae", date: "2026-11-18", urlText: "x" }); const p = c.getContext("2d").getImageData(540, 100, 1, 1).data; return [c.width, c.height, p[3]]; });
 ok(img[0] === 1080 && img[1] === 1350 && img[2] === 255, "the share card renders a 1080x1350 opaque picture");
@@ -92,23 +92,23 @@ ok(/src=club-img-src-x-onerror-alert-1$/.test(safe.url) && safe.imgs === 0, "a h
 ok(t.errors.length === 0, "poster console errors: " + t.errors.join(" | "));
 await t.ctx.close();
 
-t = await open("/classic-fr.html?duel=deep&src=club-test");
+t = await open("/fr.html?duel=deep&src=club-test");
 await t.page.locator('[data-action="play-duel"]').click();
 ok(await t.page.locator(".kr-duel-score").textContent() === "0 cibles · 0/5 balles", "the club link starts the French five-ball drill");
 await t.ctx.close();
 
-t = await open("/classic.html?lang=en&duel=daily&src=daily-share");
+t = await open("/index.html?lang=en&duel=daily&src=daily-share");
 await t.page.locator('[data-action="play-duel"]').click();
 ok(await t.page.locator('[data-duel="versus-go"] [data-portrait="base"]').count() === 1, "the shared link opens Daily with the neutral character");
 await t.ctx.close();
 
-t = await open("/classic.html?lang=en", () => {
+t = await open("/index.html?lang=en", () => {
   localStorage.setItem("kr:duel", JSON.stringify({ history: [{ you: 5, them: 2 }] }));
 });
 ok(await t.page.locator('[data-action="play"]').count() === 0, "secondary modes stay hidden after a completed Duel");
 await t.ctx.close();
 
-t = await open("/classic.html?lang=en", null, "reduce");
+t = await open("/index.html?lang=en", null, "reduce");
 const cast = t.page.locator(".kr-landing-cast");
 const firstPosition = await cast.evaluate((el) => el.scrollLeft);
 await t.page.waitForTimeout(1100);
