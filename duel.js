@@ -4254,6 +4254,8 @@
 
   Duel.prototype._frame = function (ts) {
     if (!this.root || this._fight) return;
+    // The Simple frame covers the whole screen: drawing the old court behind it would only cost battery and speed.
+    if (this._simple) { this.lastTs = 0; return; }
     // Behind a menu the court is only a blurred backdrop: redraw it about 8 times a second instead of 60 to save battery.
     if (this.phase === "menu" && this.lastTs && ts - this.lastTs < 120 && this.panelEl.classList.contains("kr-duel-panel--on")) return;
     var dt = this.lastTs ? clamp((ts - this.lastTs) / 1000, 0, 0.05) : 0.016;

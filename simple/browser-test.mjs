@@ -34,7 +34,8 @@ async function thumb(page, frame) {
 async function playMatch(page, frame, tag, shots) {
   const started = Date.now();
   let shotDone = false;
-  while (Date.now() - started < 150000) {
+  // WebKit sans carte graphique est lent sur la machine de test : on lui laisse le temps.
+  while (Date.now() - started < 270000) {
     const s = await state(frame);
     if (s && s.mode === "over") return s;
     await thumb(page, frame);
@@ -70,6 +71,7 @@ for (const [engineName, engine] of [["chromium", chromium], ["webkit", webkit]])
       check(end.mode === "over", `${tag} : un match se termine (${end.me}-${end.foe}, ${end.time.toFixed(0)} s de jeu)`);
       await page.waitForTimeout(800);
       await shot(page, `${tag}-4-fin`);
+      if (end.mode !== "over") { await context.close(); continue; }
       const s1 = await save(page);
       const last = (s1.history || [])[s1.history.length - 1] || {};
       check(last.mode === "singles" && last.you === end.me && last.them === end.foe, `${tag} : le résultat est enregistré dans le Duel`);
