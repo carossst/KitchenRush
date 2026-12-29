@@ -1,6 +1,102 @@
 # Kitchen Rush — handoff notes
 
-## START HERE (state at version 16, 2026-11-16)
+## Reprise prioritaire pour Claude Code — Dink Duel Splash · 28 décembre 2026
+
+**Commencer par [splash.html](splash.html).** Carole a validé la direction arcade et cartoon pour un essai indépendant. Le Duel actuel lui semble difficile à contrôler, lent et frustrant, même après une victoire. Le critère de réussite est simple. Après une défaite, a-t-elle envie de sourire, de toucher « Revanche » puis de faire essayer le jeu à quelqu’un ?
+
+### Périmètre et état du dépôt
+
+- Lire le `AGENTS.md` du dossier parent et le [README](README.md). Travailler uniquement dans `KitchenRush-github/` sur `main`. Les anciennes consignes de création de branche ci-dessous sont historiques.
+- Conserver le jeu original intact. Modifier uniquement les fichiers dédiés à Splash. La page utilise [characters.js](characters.js) en lecture seule pour dessiner les joueurs. Elle ne dépend ni du menu ni des sauvegardes du Duel.
+- Au 28 décembre après synchronisation, `main` local est à `fe2c0d5`, deux commits devant `origin/main` à `473bc9f`. Seul `splash.html` diffère entre ces deux versions, ajouté dans `a9c3387`. Splash est déjà suivi par Git en local. Il est absent de cette version distante. Vérifier de nouveau avant de travailler. Aucun commit, envoi ou déploiement sans accord de Carole.
+
+### Essayer la version actuelle
+
+Depuis `KitchenRush-github/`, lancer `python3 -m http.server 8137 --bind 127.0.0.1` puis ouvrir [Splash sur le Mac](http://127.0.0.1:8137/splash.html). Pour un essai sur téléphone, vérifier l’adresse Wi-Fi actuelle du Mac et servir uniquement `splash.html` et `characters.js` sur le réseau local. L’ancien serveur était temporaire. Aucune confirmation de jeu sur téléphone réel à ce stade.
+
+- Match solo de 40 secondes contre Coco sur un terrain tropical. Toucher une moitié du terrain, utiliser les boutons ou les flèches du clavier. Le personnage se déplace et frappe seul. On peut préparer et corriger la direction avant le contact.
+- Au deuxième renvoi de l’échange, Coco protège un côté. Le jeu indique où viser. Tous les trois renvois du joueur, la balle géante passe la garde. La charge se conserve entre les points. Sons synthétiques, plongeon de Coco, pause et revanche sont déjà présents.
+- Pour reprendre le code, lire `choose()` et `incoming()` pour la visée et la garde, `strike()` et `tick()` pour la frappe et le score, `actor()` et `draw()` pour le rendu.
+
+### Prochain essai à mener
+
+1. Jouer trois manches avant toute modification. Comparer une visée toujours identique, une alternance mécanique et une stratégie qui observe Coco. Mesurer les scores et la longueur des échanges. Une simulation en visant toujours du même côté gagnait encore 6 à 3 après ajout de la garde. Ce résultat isolé est à reproduire.
+2. Tester en priorité la lecture des mouvements de Coco. L’indication « VISE À GAUCHE / DROITE » donne actuellement la réponse. Chercher à rendre le contre-pied satisfaisant tout en gardant le premier échange facile à une main.
+3. Travailler le rythme, la sensation d’impact et les réactions comiques. Essayer une surprise à la fois. Raquette géante, balle de feu et multiballe restent des pistes à tester. Garder la boutique, les comptes, les niveaux et les récompenses hors de cet essai.
+
+**Vérifications déjà faites.** Essais automatisés dans Chrome en 320 × 568, 390 × 844, 844 × 390 et 1366 × 768, avec commandes tactiles simulées, clavier, pause, score et revanche. Vérifications ponctuelles en clair, sombre et mouvement réduit. Aucun test automatisé dédié à Splash enregistré dans le dépôt. Le plaisir de jeu reste à valider avec Carole sur téléphone.
+
+## Prompt de Carole pour Claude Code — Dink Duel Splash
+
+Je souhaite poursuivre le développement de mon jeu Dink Duel (anciennement Kitchen Rush).
+
+### Dossier de travail
+
+`/Users/carole/Documents/ApplicationsHTML/KR Kitchen Rush /KitchenRush-github/`
+
+Lis d’abord `AGENTS.md` à la racine du workspace, puis `HANDOFF.md` et `README.md`.
+
+- Travaille exclusivement dans `KitchenRush-github/`.
+- Conserve intégralement le jeu actuel. Ne modifie pas les fichiers du jeu original.
+- Ne publie rien et ne fais aucun commit sans mon accord.
+- Préserve les modifications locales existantes.
+
+### Prototype à reprendre
+
+Codex a créé un prototype expérimental indépendant appelé Dink Duel Splash, dans `splash.html`.
+
+C’est cette direction que je souhaite poursuivre. Examine le code existant et teste-le avant de commencer. Tu peux créer des fichiers supplémentaires dédiés au prototype si nécessaire.
+
+### Pourquoi ce changement ?
+
+Le jeu original est trop compliqué, difficile à contrôler, frustrant, trop lent et finalement peu amusant, même lorsque l’on gagne.
+
+Je souhaite retrouver le plaisir immédiat d’un excellent jeu mobile arcade, avec une dimension complètement délirante.
+
+### La direction créative
+
+Un mélange de pickleball arcade et de jeu cartoon déjanté.
+
+- Jouable avec un seul doigt.
+- Déplacements et frappes automatiques.
+- Le joueur décide principalement où envoyer la balle.
+- Possibilité de préparer son coup à l’avance.
+- Prise en main intuitive en moins de 5 secondes, sans apprentissage fastidieux.
+- Matchs courts de 30 à 60 secondes et revanche immédiate.
+
+### Ce que je veux améliorer en priorité
+
+1. **Le plaisir de frapper.** Des impacts satisfaisants, des bruitages variés, des accélérations, des traînées de balle, des effets visuels et des smashs spectaculaires. Chaque frappe doit procurer une sensation agréable.
+2. **Le rythme.** Des échanges dynamiques, une intensité progressive, peu de temps morts et des retournements de situation. Évite les séquences répétitives.
+3. **Les personnages.** Des personnages expressifs et attachants avec des personnalités originales. Ils peuvent courir, plonger, glisser, rater une balle de manière ridicule, célébrer, bouder ou provoquer gentiment leur adversaire.
+4. **Le côté délirant.** Explore la balle géante déjà présente, une raquette gigantesque, une balle qui prend feu ou se divise, un adversaire projeté dans le décor ou un terrain qui réserve des surprises. Sélectionne les meilleures idées sans surcharger le jeu.
+5. **La stratégie.** Le joueur doit sentir qu’il est responsable de ses victoires. Faire courir l’adversaire, le prendre à contre-pied, exploiter une ouverture et déclencher un smash doivent être naturels et gratifiants. Évite que le jeu se résume à appuyer alternativement sur deux boutons ou à suivre des indications à l’écran. Le joueur doit pouvoir observer son adversaire et prendre de vraies décisions.
+6. **La qualité visuelle.** Conserve l’univers tropical et coloré du prototype et pousse la qualité graphique vers celle d’un véritable jeu mobile professionnel. Travaille les animations, les proportions, la profondeur, les ombres, les expressions et la fluidité.
+7. **Le mobile.** Le téléphone en portrait est la priorité absolue. Vérifie la jouabilité à une main, la visibilité de la balle, les zones tactiles et les performances sur différents formats d’écran.
+
+### Méthode de travail
+
+Commence par analyser le prototype actuel avec un regard critique de game designer expérimenté. Identifie ce qui risque de devenir ennuyeux après trois parties.
+
+Puis améliore concrètement le prototype. Tu as carte blanche pour expérimenter dans les fichiers qui lui sont exclusivement dédiés, sans toucher au jeu original.
+
+Teste réellement le résultat dans un navigateur, simule plusieurs profils de joueurs et plusieurs matchs. Vérifie notamment qu’une stratégie répétitive ne permet pas de gagner systématiquement.
+
+Prépare-moi également un accès depuis mon téléphone sur le même réseau Wi-Fi que mon Mac, avec un QR code si possible.
+
+Ne développe pas encore de boutique, de monnaie, de comptes, de classements, de niveaux complexes ou de systèmes de récompenses. Notre priorité est de rendre une seule minute de jeu véritablement amusante.
+
+### Le critère de réussite
+
+Je veux perdre une partie, sourire et appuyer immédiatement sur « Revanche ».
+
+Je veux aussi avoir envie de tendre mon téléphone à quelqu’un en lui disant « Tiens, essaie ça ! ».
+
+Sois créatif, ambitieux et critique. Si une mécanique existante du prototype ne fonctionne pas, ose la repenser.
+
+Réponds-moi en français et reste concis.
+
+## Historique du jeu original — version 16, 2026-11-16
 
 **Where things are**
 - Everything is merged into `main` (PRs #2 to #8). Live site (GitHub Pages, deploys from `main`, takes 1-2 minutes):
