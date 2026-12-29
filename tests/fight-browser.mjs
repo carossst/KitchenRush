@@ -261,7 +261,12 @@ async function playMatch(p, label, opts = {}) {
   await page.evaluate(() => { const o = KR_UI.prototype._startDuel; KR_UI.prototype._startDuel = function () { window.__ui = this; return o.apply(this, arguments); }; });
   await page.click('[data-action="play-duel"]');
   await page.waitForFunction(() => { const b = document.querySelector('[data-fight="go"]'); return b && !b.disabled; }, null, { timeout: 30000 });
-  await page.evaluate(() => { window.__ui._duel.save.sound = true; });
+  // v87: the Duel's sound is off at first; the fight menu has its own switch for it.
+  const snd0 = await page.getAttribute('[data-fight="sound"]', "aria-pressed").catch(() => null);
+  if (snd0 !== "false") fail("arenas: no Sound switch showing off in the menu (" + snd0 + ")");
+  await page.click('[data-fight="sound"]');
+  const snd1 = await page.evaluate(() => ({ duel: !!window.__ui._duel.save.sound, chip: document.querySelector('[data-fight="sound"]').getAttribute("aria-pressed") }));
+  if (!snd1.duel || snd1.chip !== "true") fail("arenas: the Sound switch did not turn the Duel's sound on " + JSON.stringify(snd1));
   const chips = await page.$$eval('[data-fight^="arena:"]', (b) => b.map((x) => x.textContent));
   if (chips.length !== 4) fail("arenas: expected 4 arena buttons, got " + chips.join(","));
   if (!(await page.$('[data-fight="music"]'))) fail("arenas: no music switch in the menu");
@@ -279,6 +284,10 @@ async function playMatch(p, label, opts = {}) {
     const mu = await page.evaluate(() => { const f = window.__ui._duel._fight; return { arena: f.arena, music: f.mus ? f.mus.id : "", step: f.mus ? f.mus.step : -1 }; });
     if (mu.arena !== id) fail("arenas: the match is not in " + id + ": " + JSON.stringify(mu));
     if (mu.music !== id || mu.step < 1) fail("arenas: no music in " + id + ": " + JSON.stringify(mu));
+    // v87: on a phone held upright the fighters fill at least a sixth of the screen's height when close.
+    const size = await page.evaluate(() => { const f = window.__ui._duel._fight, m = f.match, V = f.camera.position.constructor;
+      return { d: m.dist(), h: m.f.map((x) => { const a = new V(x.x, 0, x.z).project(f.camera), b = new V(x.x, 1.75, x.z).project(f.camera); return (b.y - a.y) / 2; }) }; });
+    if (size.d < 2.6 && Math.min(...size.h) < 0.16) fail("arenas: fighters too small on a phone: " + JSON.stringify(size));
     await page.click(".kr-fight-exit");
     if (!(await page.$('.kr-fight-panel [data-fight="music"]'))) fail("arenas: no music switch on the pause screen");
     const paused = await page.evaluate(() => !window.__ui._duel._fight.mus);
