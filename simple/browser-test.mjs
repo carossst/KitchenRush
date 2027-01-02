@@ -119,8 +119,9 @@ for (const [engineName, engine] of [["chromium", chromium], ["webkit", webkit]])
   await page.waitForTimeout(900);
   await page.click('[data-action="howto"]');
   await page.waitForTimeout(400);
-  const help = await page.evaluate(() => { const c = document.getElementById("kr-modal-content"); return { n: c.querySelectorAll(".kr-howto-steps li").length, fits: document.documentElement.scrollWidth <= window.innerWidth }; });
+  const help = await page.evaluate(() => { const c = document.getElementById("kr-modal-content"), first = c.querySelector(".kr-howto-steps li").getBoundingClientRect(); return { n: c.querySelectorAll(".kr-howto-steps li").length, fits: document.documentElement.scrollWidth <= window.innerWidth, top: first.top >= 0 && first.bottom <= window.innerHeight }; });
   check(help.n === 14 && help.fits, `${engineName} : l'aide tient sur un petit téléphone (${help.n} étapes)`);
+  check(help.top, `${engineName} : l'aide s'ouvre sur sa première étape`);
   await shot(page, `${engineName}-320-aide`);
   await browser.close();
 }

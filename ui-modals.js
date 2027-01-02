@@ -116,7 +116,7 @@
       var w = this.wording?.howto || {};
       var premium = !!(this._store("isPremium"));
 
-      var h = '<h2 class="kr-h2">' + escapeHtml(w.title || "") + '</h2>';
+      var h = '<h2 class="kr-h2" tabindex="-1">' + escapeHtml(w.title || "") + '</h2>';
       var lines = Array.isArray(w.lines) && w.lines.length ? w.lines : [w.line1, w.line2, w.line3];   // v73: one line per step
       var steps = function (list) { return '<ol class="kr-howto-steps">' + list.map(function (l) { return '<li>' + escapeHtml(l || "") + '</li>'; }).join("") + '</ol>'; };
       if (Array.isArray(w.lines) && w.lines.length) {
@@ -143,6 +143,9 @@
       h += '<div class="kr-actions"><button data-action="close-modal" class="kr-btn kr-btn--secondary">' + escapeHtml(this.wording?.system?.close || "") + '</button></div>';
 
       this.openModal(h);
+      // Open on the first step: the default focus is the code box at the bottom, which scrolled the help past its start.
+      var heading = document.querySelector("#kr-modal-content h2");
+      if (heading) try { heading.focus(); } catch (_) { }
 
       var self = this;
       var redeemBtn = el("kr-howto-redeem");
