@@ -66,6 +66,13 @@ for (const [engineName, engine] of [["chromium", chromium], ["webkit", webkit]])
     await shot(page, `${tag}-2-service`);
     const box = await page.locator(".kr-duel-simple").boundingBox();
     check(Math.round(box.width) === w && Math.round(box.height) === h, `${tag} : le Simple remplit l'écran`);
+    // Le nom du coup s'affiche sur la cible : on vise court puis long, avec le pouce.
+    await frame.waitForFunction(() => { const S = window.__simple.game.state; return S.phase === "rally" && S.ball.by === "coco"; }, null, { timeout: 15000 });
+    for (const [shotName, at] of [["lob", 0.57], ["drop", 0.92]]) {
+      await page.touchscreen.tap(box.x + box.width * 0.5, box.y + box.height * at);
+      const aimed = await frame.evaluate(() => { const S = window.__simple.game.state; return S.aim ? window.SimpleEngine.shotAt(S.aim.z) : ""; });
+      if (aimed) { check(aimed === shotName, `${tag} : le pouce ${shotName === "lob" ? "en haut vise un lob" : "en bas vise un amorti"} (${aimed})`); await shot(page, `${tag}-2-cible-${shotName}`); }
+    }
     if (full) {
       const end = await playMatch(page, frame, tag, true);
       check(end.mode === "over", `${tag} : un match se termine (${end.me}-${end.foe}, ${end.time.toFixed(0)} s de jeu)`);
@@ -104,6 +111,15 @@ for (const [engineName, engine] of [["chromium", chromium], ["webkit", webkit]])
   await skipVersus(page);
   await page.waitForTimeout(800);
   check(await page.locator(".kr-duel-simple").count() === 0, `${engineName} : le double n'a pas changé`);
+  // L'aide « ? » en entier, à la largeur d'un petit téléphone.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(URL + "?lang=fr");
+  await page.waitForTimeout(900);
+  await page.click('[data-action="howto"]');
+  await page.waitForTimeout(400);
+  const help = await page.evaluate(() => { const c = document.getElementById("kr-modal-content"); return { n: c.querySelectorAll(".kr-howto-steps li").length, fits: document.documentElement.scrollWidth <= window.innerWidth }; });
+  check(help.n === 14 && help.fits, `${engineName} : l'aide tient sur un petit téléphone (${help.n} étapes)`);
+  await shot(page, `${engineName}-320-aide`);
   await browser.close();
 }
 process.exit(failed ? 1 : 0);

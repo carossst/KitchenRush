@@ -374,8 +374,13 @@
     c.lineWidth = 6; c.strokeStyle = INK; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.stroke();
     c.lineWidth = 3; c.strokeStyle = col; c.stroke();
     oval(c, x, y, 4.5, 2.6, col);
-    if (gold) label(T.smashCue, x, y - ry - 14, 18, GOLD, 5);
-    else if (sig > 0.34) label(T.risky, x, y - ry - 12, 13, '#ff8080', 4);
+    // Le nom du coup qui part : amorti, drive ou lob, selon la profondeur visée.
+    var tx = clamp(x, 70, 350);
+    if (gold) label(T.smashCue, tx, y - ry - 14, 18, GOLD, 5);
+    else {
+      var name = T.shots[E.shotAt(a.z)], risky = sig > 0.34;
+      label(risky ? name + ' \u00b7 ' + T.risky : name, tx, y - ry - 13, risky ? 14 : 17, risky ? '#ff8080' : WHITE, 5);
+    }
   }
 
   /* ── Affichage ── */

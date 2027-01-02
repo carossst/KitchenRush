@@ -44,8 +44,9 @@ ok(duel.powerNames.length === 6 && duel.powerDescs.length === 6, "6 power names 
 // How to play (v73): describes the duel as it is now, one short step per line, no lives and no falling balls.
 for (const [lang, h] of [["en", en.KR_WORDING.howto], ["fr", fr.KR_WORDING.howto]]) {
   ok(Array.isArray(h.lines) && h.lines.length >= 6 && h.lines.length <= 8, lang + ": howto.lines must list 6 to 8 steps");
-  for (const l of h.lines || []) ok(typeof l === "string" && l.length > 0 && l.length <= 100, lang + ": help step too long for a phone (100 max): " + l);
-  const all = [h.title, ...(h.lines || []), h.ruleTitle, h.ruleSentence].join(" ");
+  ok(Array.isArray(h.moreLines) && h.moreLines.length >= 6 && h.moreLines.length <= 8, lang + ": howto.moreLines (other modes) must list 6 to 8 steps");
+  for (const l of [...(h.lines || []), ...(h.moreLines || []), h.linesNote]) ok(typeof l === "string" && l.length > 0 && l.length <= 100, lang + ": help step too long for a phone (100 max): " + l);
+  const all = [h.title, h.linesTitle, ...(h.lines || []), h.linesNote, h.moreTitle, ...(h.moreLines || []), h.ruleTitle, h.ruleSentence].join(" ");
   ok(!/\b(lives?|vies?)\b/i.test(all) && !/tombent|drop onto/i.test(all), lang + ": help still talks about lives or falling balls");
   ok(/(Kitchen|cuisine)/.test(h.ruleSentence) && /(bounce|rebond)/.test(h.ruleSentence), lang + ": help keeps the bounce and Kitchen rules");
 }

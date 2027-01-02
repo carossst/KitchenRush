@@ -8,8 +8,11 @@
   var lerp = function (a, b, t) { return a + (b - a) * t; };
   var dist = function (a, b) { return Math.hypot(a.x - b.x, a.z - b.z); };
 
-  // Réglages d'équilibre, calés avec sim/bots.cjs.
-  var TUNE = { cSpeed: 4.036, cSkill: 1.287, cAcc: 17.319, cReact: 0.218, cReach: 0.771, cDive: 0.703, myT: 0.921, cT: 1.02, cTskill: 0.25, pSpeed: 3.72, pReach: 0.8, pDive: 0.632, readW: 0.468, habitW: 0.629, readAt: 0.568, lateS: 0.292, distrust: 0.626, smashT: 0.811, pace: 0.022, fireAt: 5, floatAt: 0.4 };
+  // Réglages d'équilibre, calés avec sim.cjs.
+  var TUNE = { cSpeed: 4.036, cSkill: 1.287, cAcc: 17.319, cReact: 0.218, cReach: 0.771, cDive: 0.703, myT: 0.921, cT: 1.02, cTskill: 0.25, pSpeed: 3.72, pReach: 0.8, pDive: 0.632, readW: 0.468, habitW: 0.629, readAt: 0.568, lateS: 0.292, distrust: 0.626, smashT: 0.811, pace: 0.022, fireAt: 5, floatAt: 0.4, dropT: 1.15, driveT: 0.8, lobT: 1.38, lobBack: 0.62 };
+
+  // Le nom du coup d'après la profondeur visée chez l'adversaire.
+  function shotAt(z) { return z < 2.1 ? 'drop' : z > 5 ? 'lob' : 'drive'; }
 
   function create(opts) {
     opts = opts || {};
@@ -74,7 +77,7 @@
     function launch(from, to, T, by, kind) {
       S.ball = { from: { x: from.x, z: from.z }, to: { x: to.x, z: to.z }, t: 0, T: T, by: by, kind: kind,
         fire: fire(), giant: S.giant,
-        peak: kind === 'smash' ? 0.25 : kind === 'float' ? 2.4 : kind === 'lob' ? 2.1 : kind === 'drop' ? 0.8 : 1.1 };
+        peak: kind === 'smash' ? 0.25 : kind === 'float' ? 2.4 : kind === 'lob' ? 2.6 : kind === 'drop' ? 0.9 : kind === 'drive' ? 0.6 : 1.1 };
     }
 
     function serve() {
@@ -145,8 +148,9 @@
       var land = { x: target.x + gauss() * sig, z: target.z + gauss() * sig };
       S.rally++;
       if (stretched) emit('dive', { who: 'me', x: p.x, z: p.z });
-      var kind = smash ? 'smash' : lazy || stretched ? 'soft' : land.z < 2.1 ? 'drop' : land.z > 5 ? 'lob' : 'normal';
-      var T = smash ? 0.5 : P.myT * (kind === 'soft' ? 1.4 : kind === 'drop' ? 1.05 : kind === 'lob' ? 1.18 : 1);
+      // Le coup suit la cible choisie, pas le point de chute : le nom affiché sur la cible est celui qui part.
+      var kind = smash ? 'smash' : lazy || stretched ? 'soft' : shotAt(target.z);
+      var T = smash ? 0.5 : P.myT * (kind === 'soft' ? 1.4 : kind === 'drop' ? P.dropT : kind === 'lob' ? P.lobT : P.driveT);
       T *= smash ? 1 : pace() * (fire() ? 0.9 : 1) * (S.giant ? 1.12 : 1);
       if (!lazy) learn(target.x, target.z);
       var read = S.read;
@@ -262,7 +266,9 @@
       } else {
         move(p, { x: b.to.x * 0.2, z: -4.5 }, 4.2, 20, dt);
         var react = P.cReact * (1.5 - sk);
-        if (b.t > react) run = move(c, { x: b.to.x, z: clamp(b.to.z + 0.3, 1.1, 7) }, c.vz > 0.5 || b.to.z > c.z ? cv * 0.82 : cv, P.cAcc + 2, dt);
+        // Reculer sous un lob prend plus de temps que courir sur les autres coups.
+        var back = b.kind === 'lob' && b.to.z > c.z ? P.lobBack : c.vz > 0.5 || b.to.z > c.z ? 0.82 : 1;
+        if (b.t > react) run = move(c, { x: b.to.x, z: clamp(b.to.z + 0.3, 1.1, 7) }, cv * back, P.cAcc + 2, dt);
         else run = move(c, S.read ? { x: S.read.x, z: clamp(S.read.z, 2, 5.6) } : { x: c.x + c.vx * 0.2, z: c.z }, cv * 0.85, P.cAcc, dt);
         if (b.t >= b.T) {
           if (b.fault) return point('coco', b.fault, b.to);
@@ -275,6 +281,6 @@
     return { state: S, setSkill: function (v) { if (v != null) base = v; }, start: start, step: step, aim: aim, scatter: scatter, stretchNow: stretchNow, skill: skill };
   }
 
-  var api = { create: create, TUNE: TUNE, HALF: HALF, DEEP: DEEP, TARGET: TARGET };
+  var api = { create: create, shotAt: shotAt, TUNE: TUNE, HALF: HALF, DEEP: DEEP, TARGET: TARGET };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SimpleEngine = api;
 })(this);

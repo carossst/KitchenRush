@@ -842,7 +842,11 @@
     var t = this.t, sv = this.save;
     return '<div class="kr-duel-chips" aria-label="' + esc(t.collection || "Opponents beaten") + '">' + LADDER.map(function (o, i) {
       return (sv.beaten && sv.beaten[i]) ? '<span class="kr-duel-chip kr-duel-chip--on">\u2713 ' + esc(o.name) + '</span>' : '<span class="kr-duel-chip">?</span>';
-    }).join("") + '</div>' + this._powerLine();
+    }).join("") + '</div>' + this._powerLine() + this._simpleNote();
+  };
+  // Strengths and supers belong to the old match engine: say so wherever they are shown while Singles is selected.
+  Duel.prototype._simpleNote = function () {
+    return this._isSimple() ? '<p class="kr-muted kr-duel-nosimple">' + esc(this.t.powerNotSimple || "Strength and super: not active in Singles yet.") + '</p>' : "";
   };
 
   Duel.prototype._openTrainingPanel = function (html, focusAction) {
@@ -1452,6 +1456,7 @@
       '<p class="kr-duel-shirt-slogan">“' + esc(slogans[P.id] || "") + '”</p>' +
       '<p class="kr-duel-skill"><strong>' + esc(t.skillLabel || "Strength") + esc(t.labelSep || ":") + '</strong> ' + esc(sk[P.id] || "") + '</p>' +
       '<p class="kr-duel-super">' + esc(sup) + '</p>' + (supFx ? '<p class="kr-duel-super-effect">' + esc(supFx) + '</p>' : '') +
+      this._simpleNote() +
       (this.matchSetup && equipped ? '<p class="kr-duel-equipped">' + esc(label) + '</p>' :
         '<button class="kr-btn kr-btn--secondary" data-duel="selact-' + P.id + '"' + ((equipped || (!owned && !afford)) ? " disabled" : "") + '>' + esc(label) + '</button>') + '</div></div>' +
       '<div class="kr-duel-roster" role="group" aria-label="' + esc(t.playerLabel || "My player") + '">' + tiles + '</div>' +
