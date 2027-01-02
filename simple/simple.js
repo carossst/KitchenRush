@@ -356,6 +356,9 @@
     if ((hot || smash) && !calm && fx.parts.length < 150) fx.parts.push({ x: v.x + rand(-r, r), y: v.y + rand(-r, r), vx: rand(-25, 25), vy: rand(-70, -10), t: 0.35, col: pick(['#ff5a2a', '#ff9d2e', GOLD]), s: rand(3, 8), g: -60 });
     ball(v.x, v.y, r, clock * 12);
   }
+  // Le texte au-dessus de la cible, dessiné après les joueurs et le filet : une cible au fond passe derrière l'adversaire.
+  var tag = null;
+  function aimTag() { if (tag) label(tag.str, tag.x, tag.y, tag.size, tag.col, 5); }
   function reticle() {
     if (mode !== 'play' || S.phase !== 'rally') return;
     var b = S.ball, gold = b.by === 'coco' && b.kind === 'float';
@@ -376,10 +379,10 @@
     oval(c, x, y, 4.5, 2.6, col);
     // Le nom du coup qui part : amorti, drive ou lob, selon la profondeur visée.
     var tx = clamp(x, 70, 350);
-    if (gold) label(T.smashCue, tx, y - ry - 14, 18, GOLD, 5);
+    if (gold) tag = { str: T.smashCue, x: tx, y: y - ry - 14, size: 18, col: GOLD };
     else {
       var name = T.shots[E.shotAt(a.z)], risky = sig > 0.34;
-      label(risky ? name + ' \u00b7 ' + T.risky : name, tx, y - ry - 13, risky ? 14 : 17, risky ? '#ff8080' : WHITE, 5);
+      tag = { str: risky ? name + ' \u00b7 ' + T.risky : name, x: tx, y: y - ry - 13, size: risky ? 14 : 17, col: risky ? '#ff8080' : WHITE };
     }
   }
 
@@ -424,12 +427,14 @@
     c.save();
     if (fx.shake > 0.3) c.translate(rand(-fx.shake, fx.shake) * 0.6, rand(-fx.shake, fx.shake) * 0.6);
     scenery();
+    tag = null;
     if (mode === 'intro') introDemo(); else reticle();
     cocoDraw();
     if (S.ball && S.phase === 'rally' && ballScreen().z > 0) { ballDraw(); net(); meDraw(); }
     else { net(); meDraw(); if (mode !== 'intro') ballDraw(); }
     fx.rings.forEach(function (r) { c.strokeStyle = r.col; c.globalAlpha = Math.max(0, 1 - r.t / 0.28); c.lineWidth = 4; c.beginPath(); c.arc(r.x, r.y, 8 + r.t * 150, 0, Math.PI * 2); c.stroke(); c.globalAlpha = 1; });
     fx.parts.forEach(function (p) { oval(c, p.x, p.y, p.s / 2, p.s / 2, p.col); });
+    aimTag();
     c.restore();
     if (fx.flash > 0) { c.fillStyle = 'rgba(255,250,220,' + Math.min(0.55, fx.flash) + ')'; c.fillRect(0, 0, W, H); }
     if (mode !== 'intro') hud();
