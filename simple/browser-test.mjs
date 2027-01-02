@@ -113,6 +113,8 @@ for (const [engineName, engine] of [["chromium", chromium], ["webkit", webkit]])
   check(await page.locator(".kr-duel-simple").count() === 0, `${engineName} : le double n'a pas changé`);
   // L'aide « ? » en entier, à la largeur d'un petit téléphone.
   await page.setViewportSize({ width: 320, height: 568 });
+  // Le bouton n'apparaît qu'à quelqu'un qui a déjà joué.
+  await page.evaluate(() => localStorage.setItem("kr:duel", JSON.stringify({ picked: true, coached: true, history: [{ d: Date.now(), stage: 0, mode: "singles", you: 4, them: 2 }] })));
   await page.goto(URL + "?lang=fr");
   await page.waitForTimeout(900);
   await page.click('[data-action="howto"]');
