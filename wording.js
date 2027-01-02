@@ -115,6 +115,7 @@
       modeAria: "Match type",
       singles: "Singles",
       howSimple: "Drag your thumb to aim. Your player runs and hits by itself. First to 4.",
+      powerNotSimple: "Strength and super: not active in Singles yet.",
       doublesLeft: "Doubles \u00b7 Left",
       doublesRight: "Doubles \u00b7 Right",
       howTouch: "Left half: drag to move. Right half: tap to hit down the middle, or swipe to aim.",
@@ -239,7 +240,7 @@
         net: "Into the net", winner: "The ball bounced twice", twoBounce: "Wait for the bounce", kitchen: "Volley in the kitchen"
       },
       shopNative: "Use character super",
-      shopRule: "Equip one super for classic matches. Bought powers can be equipped again for free.",
+      shopRule: "Equip one super. It does not work in Singles yet. Bought powers can be equipped again for free.",
       drillStart: "Practise",
       drillNames: { deep: "Deep return", angle: "Placement", soft: "Short shot" },
       drillGoals: { deep: "Return deep into the marked zone.", angle: "Aim for the highlighted side.", soft: "Land a soft shot in the kitchen." },
@@ -605,6 +606,7 @@
       modeAria: "Type de match",
       singles: "Simple",
       howSimple: "Glissez le pouce pour viser. Votre joueur court et frappe tout seul. Premier à 4.",
+      powerNotSimple: "Atout et super : pas encore actifs en Simple.",
       doublesLeft: "Double \u00b7 Gauche",
       doublesRight: "Double \u00b7 Droite",
       howTouch: "À gauche, glissez pour vous déplacer. À droite, touchez pour frapper au milieu ou glissez pour viser.",
@@ -729,7 +731,7 @@
         net: "Balle dans le filet", winner: "La balle a rebondi deux fois", twoBounce: "Attendez le rebond", kitchen: "Volée dans la cuisine"
       },
       shopNative: "Utiliser le super du personnage",
-      shopRule: "Équipez un seul super pour un match classique. Un super acheté peut être rééquipé gratuitement.",
+      shopRule: "Équipez un seul super. Il ne joue pas encore en Simple. Un super acheté peut être rééquipé gratuitement.",
       drillStart: "S’entraîner",
       drillNames: { deep: "Retour profond", angle: "Placement latéral", soft: "Balle courte" },
       drillGoals: { deep: "Renvoyez au fond, dans la zone marquée.", angle: "Visez le côté indiqué.", soft: "Déposez une balle douce dans la cuisine." },
@@ -1358,7 +1360,18 @@
 
     howto: {
       title: "How to play",
+      linesTitle: "Singles",
       lines: [
+        "Drag your thumb to aim. Your player runs and hits by itself.",
+        "The target names your shot: drop near the net, drive in the middle, lob deep.",
+        "Gold ring: a free ball. Aim and your player smashes it.",
+        "Your opponent reads your aim. Switch sides late to fake them; your shot gets less precise.",
+        "A red target is a risky shot: you are stretched or late, or your finger is wiggling.",
+        "First to 4. Every rally you win is a point."
+      ],
+      linesNote: "Character strengths and supers do not work in Singles yet.",
+      moreTitle: "Doubles, Daily Duel and drills",
+      moreLines: [
         "Move to the ball (left half of the screen, or arrows / WASD).",
         "Tap once as the ball comes (right half, click or Space): you hit when it reaches you.",
         "Aim as you hit: swipe toward a side, hold an arrow, or click where you want the ball.",
@@ -1369,7 +1382,7 @@
         "Full gauge: double tap (or Space twice) for your special shot."
       ],
 
-      ruleTitle: "Two pickleball rules",
+      ruleTitle: "Two rules in those modes",
       ruleSentence: "The serve and the return must bounce once. No volleys in the Kitchen, the zone near the net: let the ball bounce first.",
 
       premiumTitle: "Premium",

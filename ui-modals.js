@@ -104,6 +104,7 @@
       h += '<div><dt>' + escapeHtml(labels.skillLabel || "Strength") + '</dt><dd>' + escapeHtml(profile.skill) + '</dd></div>';
       h += '<div><dt>' + escapeHtml((labels.playerProfilePower || "Super") + " " + (profile.superName || "")) + '</dt><dd>' + escapeHtml(profile.superCard || profile.power) + '</dd></div>';
       h += '</dl>';
+      if (labels.powerNotSimple) h += '<p class="kr-muted">' + escapeHtml(labels.powerNotSimple) + '</p>';
       h += '<button data-action="close-modal" class="kr-btn kr-btn--secondary">' + escapeHtml(labels.playerProfileClose || w.system?.close || "Close") + '</button>';
       h += '</div>';
       this.openModal(h);
@@ -115,10 +116,15 @@
       var w = this.wording?.howto || {};
       var premium = !!(this._store("isPremium"));
 
-      var h = '<h2 class="kr-h2">' + escapeHtml(w.title || "") + '</h2>';
+      var h = '<h2 class="kr-h2" tabindex="-1">' + escapeHtml(w.title || "") + '</h2>';
       var lines = Array.isArray(w.lines) && w.lines.length ? w.lines : [w.line1, w.line2, w.line3];   // v73: one line per step
+      var steps = function (list) { return '<ol class="kr-howto-steps">' + list.map(function (l) { return '<li>' + escapeHtml(l || "") + '</li>'; }).join("") + '</ol>'; };
       if (Array.isArray(w.lines) && w.lines.length) {
-        h += '<ol class="kr-howto-steps">' + lines.map(function (l) { return '<li>' + escapeHtml(l || "") + '</li>'; }).join("") + '</ol>';
+        if (w.linesTitle) h += '<h3 class="kr-h3">' + escapeHtml(w.linesTitle) + '</h3>';
+        h += steps(lines);
+        if (w.linesNote) h += '<p class="kr-muted">' + escapeHtml(w.linesNote) + '</p>';
+        // Singles is played with one finger; the other modes keep their own controls, listed after it.
+        if (Array.isArray(w.moreLines) && w.moreLines.length) h += '<h3 class="kr-h3">' + escapeHtml(w.moreTitle || "") + '</h3>' + steps(w.moreLines);
       } else {
         lines.forEach(function (l) { if (l) h += '<p>' + escapeHtml(l) + '</p>'; });
       }
@@ -137,6 +143,9 @@
       h += '<div class="kr-actions"><button data-action="close-modal" class="kr-btn kr-btn--secondary">' + escapeHtml(this.wording?.system?.close || "") + '</button></div>';
 
       this.openModal(h);
+      // Open on the first step: the default focus is the code box at the bottom, which scrolled the help past its start.
+      var heading = document.querySelector("#kr-modal-content h2");
+      if (heading) try { heading.focus(); } catch (_) { }
 
       var self = this;
       var redeemBtn = el("kr-howto-redeem");

@@ -192,7 +192,18 @@
     },
     howto: {
       title: "Comment jouer",
+      linesTitle: "Simple",
       lines: [
+        "Glissez le pouce pour viser. Votre joueur court et frappe tout seul.",
+        "La cible nomme votre coup : amorti près du filet, drive au milieu, lob au fond.",
+        "Anneau doré : balle offerte. Visez et votre joueur la smashe.",
+        "L’adversaire lit votre cible. Changez de côté au dernier moment : feinte, mais coup moins précis.",
+        "Cible rouge : coup risqué. Vous êtes étiré ou en retard, ou votre doigt s’agite.",
+        "Premier à 4. Chaque échange gagné vaut un point."
+      ],
+      linesNote: "Les atouts et supers des personnages ne jouent pas encore en Simple.",
+      moreTitle: "Double, Duel du jour et exercices",
+      moreLines: [
         "Allez vers la balle (moitié gauche de l’écran, ou flèches / WASD).",
         "Tapez une fois quand la balle vient (à droite, clic ou Espace) : la frappe part quand elle arrive.",
         "Visez en frappant : glissez vers un côté, tenez une flèche ou cliquez où vous voulez la balle.",
@@ -202,7 +213,7 @@
         "Dès le niveau 4 : glissez vers le haut (ou visez au fond) pour un top spin.",
         "Jauge pleine : double tap (ou Espace deux fois) pour votre coup spécial."
       ],
-      ruleTitle: "Deux règles du pickleball",
+      ruleTitle: "Deux règles dans ces modes",
       ruleSentence: "Le service et le retour doivent rebondir une fois. Pas de volée dans la cuisine, la zone près du filet : attendez le rebond.",
       premiumTitle: "Premium",
       alreadyPremium: "Premium est déjà actif.",

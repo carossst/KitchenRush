@@ -40,7 +40,7 @@ for (const path of ["/fr.html", "/index.html?lang=en"]) {
     return { n: items.length, text: c.innerText, wide, page: document.documentElement.scrollWidth <= window.innerWidth,
       fits: items.every((li) => li.getBoundingClientRect().right <= window.innerWidth) };
   });
-  ok(help.n === 8 && help.fits && help.page && help.wide === 0, path + ": help shows 8 steps that fit the phone width " + JSON.stringify([help.n, help.fits, help.page, help.wide]));
+  ok(help.n === 14 && help.fits && help.page && help.wide === 0, path + ": help shows 6 Singles steps and 8 for the other modes that fit the phone width " + JSON.stringify([help.n, help.fits, help.page, help.wide]));
   ok(!/\b(lives?|vies?)\b/i.test(help.text) && /(Kitchen|cuisine)/.test(help.text), path + ": help has no lives and keeps the Kitchen rule");
   ok(t.errors.length === 0, path + " help console errors: " + t.errors.join(" | "));
   await t.ctx.close();

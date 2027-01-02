@@ -1,4 +1,4 @@
-// Simule des profils de joueurs sur simple-engine.js. Usage : node splash/sim.cjs [matchs] [detail]
+// Simule des profils de joueurs sur simple-engine.js. Usage : [SKILL=0.25] node simple/sim.cjs [matchs] [detail]
 const E = require('./simple-engine.js');
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
@@ -37,6 +37,9 @@ const PROFILES = {
   'alterne gauche/droite': profile({ delay: 0.3, pick: (S, r, alt) => ({ x: 2.5 * alt, z: 4.5 }) }),
   'alterne court/long': profile({ delay: 0.3, pick: (S, r, alt) => ({ x: 2.3 * alt, z: alt > 0 ? 1.2 : 6 }) }),
   'les quatre coins au hasard': profile({ delay: 0.35, pick: (S, r) => ({ x: r() < .5 ? -2.5 : 2.5, z: r() < .5 ? 1.3 : 5.8 }) }),
+  'que des amortis': profile({ delay: 0.3, pick: (S, r) => ({ x: r() < .5 ? -2.5 : 2.5, z: 1.2 }) }),
+  'que des drives': profile({ delay: 0.3, pick: (S, r) => ({ x: r() < .5 ? -2.5 : 2.5, z: 4.5 }) }),
+  'que des lobs': profile({ delay: 0.3, pick: (S, r) => ({ x: r() < .5 ? -2.5 : 2.5, z: 6 }) }),
   'touche n\'importe où': profile({ delay: 0.4, pick: (S, r) => ({ x: (r() - .5) * 5.6, z: .8 + r() * 5.4 }) }),
   'débutant qui regarde Coco': profile({ delay: 0.65, miss: 0.15, noise: 1.2, pick: (S, r) => openSide(S, r, 1.8) }),
   'joueur qui regarde Coco': profile({ delay: 0.45, noise: 0.5, pick: (S, r) => openSide(S, r, 2.3) }),
@@ -45,7 +48,7 @@ const PROFILES = {
 };
 
 function match(make, seed, tune) {
-  const rnd = mulberry(seed), game = E.create({ rng: mulberry(seed * 7 + 1), tune }), bot = make(rnd), S = game.state;
+  const rnd = mulberry(seed), game = E.create({ rng: mulberry(seed * 7 + 1), tune, skill: process.env.SKILL ? +process.env.SKILL : undefined }), bot = make(rnd), S = game.state;
   const out = { how: {}, rallies: [], feints: 0, smashes: 0, comeback: false };
   game.start(); let worst = 0;
   for (let i = 0; i < 60 * 150 && S.phase !== 'over'; i++) {
